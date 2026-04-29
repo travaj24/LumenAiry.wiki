@@ -1,0 +1,102 @@
+# Quickstart
+
+A minimal "Hello, world" — propagate a Gaussian beam through free
+space and show the diffracted intensity:
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import lumenairy as lm
+
+# ---------- Grid + source ---------------------------------------------------
+N         = 1024              # square grid (Ny=Nx=N)
+dx        = 5e-6              # 5 µm pixel pitch
+wl        = 1550e-9           # 1550 nm
+sigma_0   = 1.0e-3            # 1 mm field-1/e width
+
+E0 = lm.create_gaussian_beam(N, dx, sigma=sigma_0, wavelength=wl)
+
+# ---------- Propagate 100 mm in free space ---------------------------------
+E1 = lm.angular_spectrum_propagate(E0, z=0.100, wavelength=wl, dx=dx)
+
+# ---------- Plot intensity --------------------------------------------------
+lm.plot_intensity(E1, dx=dx, title='Gaussian after 100 mm')
+plt.show()
+```
+
+That's it.  The grid is `(N, N)`, all spatial units are SI metres,
+and the field returned by every propagator/lens function is a
+complex `ndarray` of the same shape as the input.
+
+## Add a thin lens
+
+Drop a converging thin lens in front of the beam, then propagate
+to the geometric focus:
+
+```python
+f  = 0.100                                         # 100 mm focal length
+
+E_after_lens = lm.apply_thin_lens(E0, f=f, wavelength=wl, dx=dx)
+E_focus      = lm.angular_spectrum_propagate(E_after_lens, z=f,
+                                             wavelength=wl, dx=dx)
+
+lm.plot_intensity(E_focus, dx=dx, title='Focal-plane intensity')
+```
+
+`apply_thin_lens` adds the paraxial lens phase but does **not**
+propagate — propagation always happens explicitly, so there's no
+hidden distance accumulation.
+
+## Use a real (multi-surface) lens
+
+Replace the thin-lens phase with a full prescription that captures
+spherical aberration, in-glass diffraction, and finite thickness:
+
+```python
+# Built-in singlet: f = 100 mm, BK7, plano-convex, 25 mm dia
+prescription = lm.make_singlet(focal_length=0.100, glass='N-BK7',
+                                diameter=0.025, shape='plano-convex',
+                                wavelength=wl)
+
+E_after = lm.apply_real_lens(E0, prescription, wavelength=wl, dx=dx)
+E_focus = lm.angular_spectrum_propagate(E_after, z=f,
+                                        wavelength=wl, dx=dx)
+```
+
+For high-NA or strongly aberrated lenses, swap to
+`apply_real_lens_traced` (per-pixel ray launch) — same call signature
+plus a `ray_subsample` parameter.
+
+## Where the speed comes from
+
+LumenAiry will use whatever optional backends you have installed,
+without you having to do anything:
+
+```python
+print(lm.PYFFTW_AVAILABLE)      # True if pyFFTW is installed
+print(lm.NUMEXPR_AVAILABLE)     # True if numexpr is installed
+print(lm.CUPY_AVAILABLE)        # True if cupy is installed
+```
+
+To turn on the GPU explicitly:
+
+```python
+E1 = lm.angular_spectrum_propagate(E0, z=0.1, wavelength=wl,
+                                   dx=dx, use_gpu=True)
+```
+
+To run in single precision (half the memory, ~2x speed on most
+hardware, fine for most propagation tasks):
+
+```python
+lm.set_default_complex_dtype(np.complex64)
+```
+
+## What to read next
+
+- **[[Theory and Conventions]]** — sign conventions, unit policy,
+  and the math behind ASM / `apply_real_lens`.
+- **[[Tutorial: First Propagation]]** — a longer walk-through that
+  builds a complete TX/RX chain end to end.
+- The `validation/` folder in the repo has 16 self-contained test
+  files that double as worked examples for every public function.

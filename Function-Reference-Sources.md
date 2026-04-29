@@ -1,0 +1,272 @@
+# Function Reference — Sources
+
+The `lumenairy.sources` module generates the input fields you
+feed into propagators and lenses.  Every function returns a
+complex `(N, N)` array plus the 1-D x/y coordinate arrays that
+match it.  Energy is **power-normalised by default** (Gaussian and
+mode-family beams) so `beam_power` returns 1 unless you scale
+the output.
+
+| You want… | Use |
+|---|---|
+| Standard Gaussian beam (TEM₀₀) | [`create_gaussian_beam`](#create_gaussian_beam) |
+| Hermite-Gaussian higher-order mode | [`create_hermite_gauss`](#create_hermite_gauss) |
+| Laguerre-Gaussian (donut / OAM) mode | [`create_laguerre_gauss`](#create_laguerre_gauss) |
+| Off-axis collimated source | [`create_tilted_plane_wave`](#create_tilted_plane_wave) |
+| Diverging or converging spherical wave | [`create_point_source`](#create_point_source) |
+| Several tilted plane waves at once | [`create_multi_field_sources`](#create_multi_field_sources) |
+| Uniform / flat-top circular beam | [`create_top_hat_beam`](#create_top_hat_beam) |
+| Annulus | [`create_annular_beam`](#create_annular_beam) |
+| Single-mode fiber output | [`create_fiber_mode`](#create_fiber_mode) |
+| Lambertian LED with sampled emission cone | [`create_led_source`](#create_led_source) |
+| Ideal Bessel beam (`J₀` profile) | [`create_bessel_beam`](#create_bessel_beam) |
+| Hermite or Laguerre polynomial values | [`hermite_physicist`](#hermite_physicist), [`laguerre_generalized`](#laguerre_generalized) |
+
+---
+
+## `create_gaussian_beam`
+
+```python
+create_gaussian_beam(N, dx, sigma, wavelength=None, x0=0, y0=0,
+                     use_gpu=False)
+```
+
+Fundamental Gaussian beam (TEM₀₀) at the waist with flat phase.
+
+- **`N`** *(int or `(Ny, Nx)`)* — grid size.
+- **`sigma`** *(float, m)* — field standard deviation.  Note this
+  is `σ`, not the more common `w₀` — relate them via
+  `w₀ = σ · √2`.
+- **`wavelength`** *(float, optional, m)* — currently unused
+  (the field is returned at the waist with flat phase); reserved
+  for future-curvature support.
+- **`x0`, `y0`** *(float, m)* — beam centre offset.
+- **`use_gpu`** *(bool)* — return a CuPy array.
+
+**Returns** the field only (not `(E, x, y)`) — this one is
+asymmetric vs. the rest of the module and was left that way for
+backward compatibility.  Build coordinates with
+`x = (np.arange(N) - N/2) * dx` if you need them.
+
+---
+
+## `create_hermite_gauss`
+
+```python
+create_hermite_gauss(N, dx, w0, wavelength, m=0, n=0, x0=0, y0=0)
+```
+
+Hermite-Gaussian mode `HG_mn` at the waist:
+
+```
+E_mn(x, y) = H_m(√2 x / w₀) · H_n(√2 y / w₀) · exp(-(x²+y²)/w₀²)
+```
+
+- **`w0`** *(float, m)* — beam waist (1/e² **intensity** radius).
+- **`m`, `n`** *(int)* — transverse mode indices.  `(0, 0)` =
+  fundamental Gaussian.
+
+Power-normalised; returns `(E, x, y)`.
+
+---
+
+## `create_laguerre_gauss`
+
+```python
+create_laguerre_gauss(N, dx, w0, wavelength, p=0, l=0, x0=0, y0=0)
+```
+
+Laguerre-Gaussian mode `LG_pl`, complex-valued (carries OAM):
+
+```
+E_pl(r, θ) = (r√2/w₀)^|l| · L_p^|l|(2r²/w₀²)
+              · exp(-r²/w₀²) · exp(i l θ)
+```
+
+- **`p`** *(int)* — radial index (number of radial nodes).
+- **`l`** *(int)* — azimuthal index / topological charge / OAM.
+  Sign of `l` determines the helicity of the spiral phase.
+
+Power-normalised; returns `(E, x, y)`.
+
+---
+
+## `create_tilted_plane_wave`
+
+```python
+create_tilted_plane_wave(N, dx, wavelength, angle_x=0.0, angle_y=0.0,
+                         amplitude=1.0, dy=None)
+```
+
+Collimated beam arriving at field angles `(angle_x, angle_y)` from
+the optical axis.  Linear phase ramp across the pupil:
+
+```
+E(x, y) = A · exp(i k₀ (sin(angle_x)·x + sin(angle_y)·y))
+```
+
+The standard input for off-axis imaging studies — feed it through
+`apply_real_lens` and compare exit-pupil OPD or PSF to the on-axis
+case.  Returns `(E, x, y)`.
+
+---
+
+## `create_point_source`
+
+```python
+create_point_source(N, dx, wavelength, x0=0.0, y0=0.0, z0=0.0,
+                    amplitude=1.0, dy=None)
+```
+
+Spherical wave evaluated on the grid plane at `z = 0` from a point
+source at `(x0, y0, z0)`:
+
+```
+E(x, y) = A · exp(i k₀ r) / r,   r = √((x-x0)² + (y-y0)² + z0²)
+```
+
+- `z0 < 0` — source **before** the grid (diverging wave).
+- `z0 > 0` — source **after** the grid (converging wave).
+- `z0 = 0` — delta-like spike at `(x0, y0)`.
+
+Returns `(E, x, y)`.
+
+---
+
+## `create_multi_field_sources`
+
+```python
+create_multi_field_sources(N, dx, wavelength, field_angles,
+                           amplitude=1.0, dy=None)
+```
+
+Convenience batch wrapper around `create_tilted_plane_wave`.
+
+- **`field_angles`** — sequence where each element is either a
+  scalar (interpreted as `angle_y`) or `(angle_x, angle_y)`.
+
+Returns `(sources, x, y)` where `sources` is a list of
+`(E, angle_x, angle_y)` — note the different return shape from
+the scalar source helpers.
+
+---
+
+## `create_top_hat_beam`
+
+```python
+create_top_hat_beam(N, dx, diameter, wavelength=None, x0=0, y0=0)
+```
+
+Uniform-intensity circular beam (flat-top); zero outside the
+specified diameter.  Power-normalised.  `wavelength` is reserved.
+Returns `(E, x, y)`.
+
+## `create_annular_beam`
+
+```python
+create_annular_beam(N, dx, outer_diameter, inner_diameter,
+                    wavelength=None, x0=0, y0=0)
+```
+
+Donut / annulus — uniform between the inner and outer diameters,
+zero elsewhere.  Power-normalised.  Returns `(E, x, y)`.
+
+---
+
+## `create_fiber_mode`
+
+```python
+create_fiber_mode(N, dx, mode_field_diameter, wavelength,
+                  x0=0, y0=0, na=0.12)
+```
+
+Single-mode-fiber output, modelled as a Gaussian with
+`w₀ = MFD / 2`.
+
+- **`mode_field_diameter`** *(float, m)* — the 1/e² **intensity**
+  diameter.
+- **`na`** *(float, default 0.12)* — informational only; the
+  near-field profile is determined entirely by MFD.
+
+Returns `(E, x, y)`.
+
+---
+
+## `create_led_source`
+
+```python
+create_led_source(N, dx, diameter, divergence_angle, wavelength,
+                  x0=0, y0=0)
+```
+
+Lambertian LED with both spatial and angular extent.
+
+- **`diameter`** *(float, m)* — emitting-area diameter.
+- **`divergence_angle`** *(float, rad)* — half-angle of the
+  emission cone.
+
+Returns `(E, source_angles, x, y)`.  The amplitude envelope `E` is
+a uniform disk; `source_angles` is a list of `(angle_x, angle_y)`
+samples covering the divergence cone (~21 samples in 3 rings) —
+feed them through `koehler_image` or `extended_source_image` to
+compute the partially-coherent field at a target plane.
+
+---
+
+## `create_bessel_beam`
+
+```python
+create_bessel_beam(N, dx, wavelength, cone_angle, x0=0, y0=0)
+```
+
+Idealised Bessel beam: `E ∝ J₀(k·sin(cone_angle)·r)`.  In practice
+produced by an axicon or annular aperture; this function gives the
+analytic profile.  Returns `(E, x, y)`.
+
+---
+
+## Polynomial helpers
+
+These are also exported in case you need them directly (e.g. for
+custom mode-decomposition work).
+
+### `hermite_physicist`
+
+```python
+hermite_physicist(n, x)
+```
+
+Evaluates the physicist's Hermite polynomial `H_n(x)` via the
+three-term recurrence
+
+```
+H_0(x) = 1,  H_1(x) = 2x,
+H_n(x) = 2x H_{n-1}(x) - 2(n-1) H_{n-2}(x)
+```
+
+`x` may be a scalar or ndarray.
+
+### `laguerre_generalized`
+
+```python
+laguerre_generalized(p, l_abs, x)
+```
+
+Generalised Laguerre polynomial `L_p^|l|(x)` via:
+
+```
+L_0^l(x) = 1,  L_1^l(x) = 1 + l - x,
+L_k^l(x) = ((2k-1+l-x) L_{k-1}^l - (k-1+l) L_{k-2}^l) / k
+```
+
+`p` is the radial index (integer ≥ 0); `l_abs` is `|l|`.
+
+---
+
+## See also
+
+- [[Function Reference Lenses]] — what to do with a generated
+  field once it hits a lens.
+- `validation/test_sources.py` in the repo — round-trip tests
+  for every source above (orthogonality of HG/LG modes, far-field
+  consistency of fiber/Gaussian, etc.).
