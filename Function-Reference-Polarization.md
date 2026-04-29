@@ -47,7 +47,7 @@ import lumenairy as lm
 N, dx, wl = 1024, 5e-6, 1550e-9
 
 # Scalar Gaussian envelope
-E_scalar = lm.create_gaussian_beam(N, dx, sigma=1.0e-3, wavelength=wl)
+E_scalar, _, _ = lm.create_gaussian_beam(N, dx, sigma=1.0e-3, wavelength=wl)
 
 # Lift to a JonesField, polarized along x
 jf = lm.create_linear_polarized(E_scalar, dx, angle=0.0)

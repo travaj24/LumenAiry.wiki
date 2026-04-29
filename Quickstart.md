@@ -14,7 +14,7 @@ dx        = 5e-6              # 5 µm pixel pitch
 wl        = 1550e-9           # 1550 nm
 sigma_0   = 1.0e-3            # 1 mm field-1/e width
 
-E0 = lm.create_gaussian_beam(N, dx, sigma=sigma_0, wavelength=wl)
+E0, x, y = lm.create_gaussian_beam(N, dx, sigma=sigma_0, wavelength=wl)
 
 # ---------- Propagate 100 mm in free space ---------------------------------
 E1 = lm.angular_spectrum_propagate(E0, z=0.100, wavelength=wl, dx=dx)

@@ -42,7 +42,7 @@ N, dx, wl = 1024, 5e-6, 1550e-9
 f_target = 0.100
 
 # Source + exit-pupil field
-E0    = lm.create_gaussian_beam(N, dx, sigma=1.5e-3, wavelength=wl)
+E0, _, _ = lm.create_gaussian_beam(N, dx, sigma=1.5e-3, wavelength=wl)
 lens  = lm.make_singlet(R1=51.5e-3, R2=np.inf, d=4.1e-3, glass='N-BK7')
 E_exit = lm.apply_real_lens(E0, lens, wavelength=wl, dx=dx)
 

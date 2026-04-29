@@ -50,7 +50,7 @@ A 1 mm-σ Gaussian centred on the optical axis:
 
 ```python
 sigma_0 = 1.0e-3                 # 1 mm field-1/e² waist
-E_src = lm.create_gaussian_beam(N, dx, sigma=sigma_0, wavelength=wl)
+E_src, _, _ = lm.create_gaussian_beam(N, dx, sigma=sigma_0, wavelength=wl)
 
 print(f"Input D4σ width = {lm.beam_d4sigma(E_src, dx):.3e} m")
 print(f"Input total power = {lm.beam_power(E_src, dx):.3e}")

@@ -43,10 +43,10 @@ Fundamental Gaussian beam (TEM₀₀) at the waist with flat phase.
 - **`x0`, `y0`** *(float, m)* — beam centre offset.
 - **`use_gpu`** *(bool)* — return a CuPy array.
 
-**Returns** the field only (not `(E, x, y)`) — this one is
-asymmetric vs. the rest of the module and was left that way for
-backward compatibility.  Build coordinates with
-`x = (np.arange(N) - N/2) * dx` if you need them.
+**Returns** `(E, x, y)` — the complex field, plus the 1-D `x`
+and `y` coordinate arrays for convenience.  Like the rest of the
+source helpers in this module, you can ignore the coordinate
+arrays with `E, _, _ = lm.create_gaussian_beam(...)`.
 
 ---
 
