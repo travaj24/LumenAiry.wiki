@@ -1,0 +1,366 @@
+# Function Reference — Prescriptions
+
+The `lumenairy.prescriptions` module is the bridge between
+LumenAiry's wave/ray optics engine and the rest of the optics
+ecosystem.  It builds **prescription dicts** — the canonical data
+format that `apply_real_lens`, `apply_real_lens_traced`, the ray
+tracer, and the optimizer all consume — from three sources:
+
+1. Hand-built singlets / doublets / cylindrical / biconic lenses.
+2. The bundled Thorlabs catalog.
+3. Imported Zemax (`.zmx`, `.txt`) and CodeV (`.seq`) files.
+
+Plus exporters in the other direction.
+
+## The prescription dict format
+
+Every public LumenAiry function that consumes a "lens" expects this
+shape:
+
+```python
+{
+    'name': 'Demo singlet',                # optional, for display
+    'aperture_diameter': 0.025,            # global clear aperture [m]
+    'stop_index': 0,                       # optional — which surface holds the stop
+    'surfaces': [
+        {
+            'radius': 0.0865,              # R [m]; np.inf for flat
+            'conic': 0.0,                  # 0 = sphere
+            'aspheric_coeffs': None,       # or {4: A4, 6: A6, ...}
+            'radius_y': None,              # biconic: independent y-axis radius
+            'conic_y': None,
+            'aspheric_coeffs_y': None,
+            'glass_before': 'air',
+            'glass_after':  'N-BK7',
+            # Optional per-surface realism:
+            'clear_aperture': 0.025,
+            'decenter': (0.0, 0.0),
+            'tilt':     (0.0, 0.0),
+            'form_error': None,            # ndarray of additive sag [m]
+        },
+        # ... more surfaces ...
+    ],
+    'thicknesses': [0.005],                # spacing between adjacent surfaces [m]
+}
+```
+
+Three things to notice:
+
+- **Glass is a string, not a number.**  `'N-BK7'`, `'air'`,
+  `'fused_silica'`, etc.  Indices are resolved at runtime from
+  `lumenairy.glass.GLASS_REGISTRY` at the wavelength you are
+  propagating.  This is what makes a single prescription work
+  across wavelengths without recomputation.
+- **One surface = one refracting interface.**  A singlet has 2
+  surfaces; a cemented doublet has 3 (front, cement junction,
+  back); a triplet has 4.  `len(thicknesses) == len(surfaces) - 1`.
+- **Radius sign convention follows Zemax / CodeV.**  Positive `R`
+  means the centre of curvature lies on the **transmission** side
+  of the surface (so a biconvex lens has `R1 > 0, R2 < 0`).  Use
+  `np.inf` (or `float('inf')`) for a flat surface.
+
+For a biconic / toroidal / cylindrical surface, set `radius_y` /
+`conic_y` / `aspheric_coeffs_y` to give that axis its own values;
+omit them (or set to `None`) for a rotationally-symmetric surface.
+
+## Quick chooser
+
+| You want… | Use |
+|---|---|
+| Build a simple singlet | [`make_singlet`](#make_singlet) |
+| Build a cemented doublet | [`make_doublet`](#make_doublet) |
+| Build a cylindrical lens | [`make_cylindrical`](#make_cylindrical) |
+| Build an anamorphic / biconic / toroidal element | [`make_biconic`](#make_biconic) |
+| Look up a Thorlabs catalog part | [`thorlabs_lens`](#thorlabs_lens) |
+| List all bundled Thorlabs parts | [`THORLABS_CATALOG`](#thorlabs_catalog) |
+| Import a Zemax `.zmx` file | [`load_zmx_prescription`](#load_zmx_prescription) |
+| Import a Zemax "Prescription Data" `.txt` export | [`load_zemax_prescription_txt`](#load_zemax_prescription_txt) |
+| Import a CodeV `.seq` file | [`load_codev_seq`](#load_codev_seq) |
+| Export to Zemax `.zmx` | [`export_zemax_zmx`](#export_zemax_zmx) |
+| Export to a Zemax-style readable lens-data text | [`export_zemax_lens_data`](#export_zemax_lens_data) |
+| Export to CodeV `.seq` | [`export_codev_seq`](#export_codev_seq) |
+| Pretty-print a prescription | `lumenairy.prescription_summary` (in [[Function Reference Raytrace]]) |
+
+---
+
+## Builders
+
+### `make_singlet`
+
+```python
+make_singlet(R1, R2, d, glass, aperture=25.4e-3, name=None) -> dict
+```
+
+Build a single-element prescription.
+
+- **`R1`, `R2`** *(float, m)* — surface radii.  Use
+  `float('inf')` (or `np.inf`) for flat.  Sign convention: `+R1`
+  = convex front, `-R2` = convex back (biconvex).
+- **`d`** *(float, m)* — centre thickness.
+- **`glass`** *(str)* — name from `GLASS_REGISTRY` (`'N-BK7'`,
+  `'fused_silica'`, `'CaF2'`, …).
+- **`aperture`** *(float, default 25.4 mm)* — clear aperture
+  diameter.
+- **`name`** *(str, optional)* — human-readable label.
+
+A few common shapes (BK7, 25.4 mm aperture):
+
+```python
+import numpy as np, lumenairy as lm
+plano_convex = lm.make_singlet(R1=51.5e-3, R2=np.inf, d=4e-3,  glass='N-BK7')
+biconvex     = lm.make_singlet(R1=60e-3,    R2=-60e-3, d=5e-3,  glass='N-BK7')
+meniscus     = lm.make_singlet(R1=30e-3,    R2=80e-3,  d=4e-3,  glass='N-BK7')
+plano_concav = lm.make_singlet(R1=np.inf,   R2=50e-3,  d=3e-3,  glass='N-BK7')
+```
+
+### `make_doublet`
+
+```python
+make_doublet(R1, R2, R3, d1, d2, glass1, glass2,
+             aperture=25.4e-3, name=None) -> dict
+```
+
+Cemented (or air-spaced — set the gap via the prescription if you
+need it later) achromatic doublet.
+
+- **`R1`, `R2`, `R3`** — three surface radii [m]: front, cement
+  junction, back.
+- **`d1`, `d2`** — centre thicknesses of the two elements [m].
+- **`glass1`, `glass2`** — typically a crown / flint pair (e.g.
+  `'N-BAF10'`, `'N-SF6HT'`).
+
+The cement-junction surface (`R2`) has `glass_before=glass1`,
+`glass_after=glass2`.
+
+### `make_cylindrical`
+
+```python
+make_cylindrical(R_focus, d, glass, axis='x',
+                 aperture=25.4e-3, name=None) -> dict
+```
+
+Cylindrical lens — flat on one face, curved on the other, focuses
+in **one axis only**.
+
+- **`R_focus`** *(float, m)* — radius of the curved axis.
+- **`axis`** — `'x'` (focuses in x, flat in y) or `'y'`
+  (transposed).
+
+The curved surface gets `radius_y = inf` (or vice-versa) so it
+reads naturally through the biconic-aware sag code.  Used by
+`apply_cylindrical_lens` (paraxial) and `apply_real_lens` (full
+sag) alike.
+
+### `make_biconic`
+
+```python
+make_biconic(R1_x, R1_y, R2_x, R2_y, d, glass,
+             conic1_x=0.0, conic1_y=0.0,
+             conic2_x=0.0, conic2_y=0.0,
+             aperture=25.4e-3, name=None) -> dict
+```
+
+Anamorphic biconic / toroidal singlet: each surface has independent
+x- and y-axis radii and conics.
+
+```
+z(x, y) = C_x x² / (1 + sqrt(1 - (1+K_x) C_x² x²))
+        + C_y y² / (1 + sqrt(1 - (1+K_y) C_y² y²))
+```
+
+Pass `inf` for any radius to make that axis flat.  If `R_y` equals
+`R_x` and conics match, the surface reduces to rotationally-
+symmetric — in that case use `make_singlet` for efficiency.
+
+---
+
+## Catalog
+
+### `thorlabs_lens`
+
+```python
+thorlabs_lens(part_number) -> dict
+```
+
+Look up a Thorlabs catalog part by part number and return a
+prescription dict.
+
+```python
+lens = lm.thorlabs_lens('AC254-100-C')   # 100 mm achromat, C-coat
+```
+
+Raises `ValueError` if the part is unknown — the registry is
+intentionally small and curated, not a wholesale Thorlabs database
+clone.
+
+### `THORLABS_CATALOG`
+
+```python
+from lumenairy import THORLABS_CATALOG
+print(list(THORLABS_CATALOG.keys()))
+```
+
+Dict mapping part number → entry dict.  Each entry carries the
+`type` (`'singlet'` or `'doublet'`), the radii, thicknesses, glass
+names, and aperture — same fields the builders consume.
+
+Currently bundled (1050–1700 nm C-coated):
+
+- **Plano-convex singlets:** `LA1050-C` (f=100 mm, BK7),
+  `LA1509-C` (f=200 mm), `LA1301-C` (f=250 mm).
+- **Achromatic doublets:** `AC254-050-C` (f=50 mm),
+  `AC254-100-C` (f=100 mm), `AC254-200-C` (f=200 mm).
+
+PRs adding more parts (especially other coatings and 1" / 2"
+dimensions) are welcome.
+
+---
+
+## Importers
+
+### `load_zmx_prescription`
+
+```python
+load_zmx_prescription(filepath, surface_range=None, name=None) -> dict
+```
+
+Parse a Zemax `.zmx` sequential lens file.  Handles standard
+spherical surfaces and even-aspheric (`EVENASPH`) surfaces;
+supports the `STOP`/`STO` aperture-stop tag, glass-name resolution
+from the `GLASS_REGISTRY`, and pickup-solve translation for
+common cases.
+
+- **`surface_range`** *(`(int, int)`, optional)* — restrict the
+  imported surfaces to a Zemax surface-number range
+  (inclusive).  Useful for extracting a single element from a
+  larger system.
+
+### `load_zemax_prescription_txt`
+
+```python
+load_zemax_prescription_txt(filepath, surface_range=None, name=None) -> dict
+```
+
+Parse a Zemax **Prescription Data** text export — the
+tab-separated report from `Analyze → Reports → Prescription Data`.
+This is often the easiest path because it gives the radius
+directly (no curvature/pickup-solve logic) and is human-readable.
+
+The parser:
+
+- Auto-detects encoding (UTF-16 / UTF-16-LE / UTF-8 / latin-1).
+- Reads the primary wavelength and lens units (`Millimeters`,
+  `Centimeters`, `Meters`, `Inches`) from the header and
+  converts radii / thicknesses / diameters to metres.
+- Filters out `COORDBRK` rows (geometric transforms).
+- Tags `MIRROR` surfaces in `'elements'` (so they are visible to
+  the ray-trace path) but excludes them from the
+  refraction-only `'surfaces'` list consumed by
+  `apply_real_lens`.
+- Reads the `Conic` column directly.
+
+Returns a richer dict than `load_zmx_prescription`:
+
+```python
+{
+    'name', 'aperture_diameter',
+    'surfaces', 'thicknesses',          # refracting only — feeds apply_real_lens
+    'elements', 'all_thicknesses',      # full element list including mirrors
+    'wavelength',                       # primary wavelength [m]
+    'units',                            # original units string
+}
+```
+
+### `load_codev_seq`
+
+```python
+load_codev_seq(filepath, name=None) -> dict
+```
+
+Parse a CodeV `.seq` sequential lens file.  Same output structure
+as `load_zmx_prescription`.
+
+---
+
+## Exporters
+
+### `export_zemax_zmx`
+
+```python
+export_zemax_zmx(prescription, path, wavelength=1.31e-6, ...)
+```
+
+Write a fully-formed `.zmx` file from a LumenAiry prescription —
+including `SURF` blocks, glass tags, conic constants, and aspheric
+coefficients.  The output opens directly in Zemax OpticStudio.
+
+- **`wavelength`** *(float, m)* — primary wavelength to encode in
+  the `WAVE` block.
+
+### `export_zemax_lens_data`
+
+```python
+export_zemax_lens_data(prescription, path, wavelength=1.31e-6, ...)
+```
+
+Write a Zemax-style **lens-data text report** (the human-readable
+equivalent of `Analyze → Reports → Prescription Data`).  Useful for
+inclusion in design-review docs and PR descriptions where the
+recipient doesn't have Zemax open.
+
+### `export_codev_seq`
+
+```python
+export_codev_seq(prescription, path, wavelength=1.31e-6, ...)
+```
+
+Write a CodeV `.seq` file.  Round-trips through `load_codev_seq`.
+
+---
+
+## Round-tripping with the optimizer
+
+The typical workflow:
+
+```python
+import lumenairy as lm
+
+# 1. Import an existing design
+pres = lm.load_zemax_prescription_txt('vendor_design.txt')
+
+# 2. Free up the parameters you want to tune
+param = lm.DesignParameterization(
+    pres,
+    free_vars=[('surfaces', i, 'radius') for i in range(len(pres['surfaces']))],
+    bounds=[(-0.5, 0.5)] * len(pres['surfaces']),
+)
+
+# 3. Optimise (see Function Reference: Optimization)
+result = lm.design_optimize(param, [...], wavelength=1.31e-6)
+
+# 4. Export the optimised prescription back to Zemax for review
+lm.export_zemax_zmx(result.prescription, 'optimized.zmx',
+                     wavelength=1.31e-6)
+```
+
+The exporter preserves enough metadata that re-importing
+`optimized.zmx` round-trips bit-for-bit through
+`load_zmx_prescription` (modulo glass-name capitalisation
+differences, which both import paths normalise).
+
+---
+
+## See also
+
+- [[Function Reference Lenses]] — `apply_real_lens` and friends,
+  the consumers of the prescription dict.
+- [[Function Reference Raytrace]] — `surfaces_from_prescription`,
+  `prescription_summary`, `trace_prescription` for the ray-trace
+  side.
+- [[Function Reference Optimization]] — `DesignParameterization`,
+  `MultiPrescriptionParameterization`, `design_optimize`.
+- `lumenairy.glass.GLASS_REGISTRY` — the glass-name namespace
+  every prescription draws from.
+- `validation/test_prescriptions.py`,
+  `validation/test_zemax_import.py`, `validation/test_codev_io.py`
+  in the repo for round-trip tests.

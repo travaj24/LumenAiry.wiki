@@ -14,10 +14,15 @@
   - [[Function Reference Sources]]
   - [[Function Reference Analysis]]
   - [[Function Reference Raytrace]]
+  - [[Function Reference Optimization]]
+  - [[Function Reference Polarization]]
+  - [[Function Reference Prescriptions]]
+  - [[Function Reference Through-Focus]]
+  - [[Function Reference Storage]]
 
 ### Project
 
-- [Source on GitHub](https://github.com/travaj24/Lumenairy)
-- [Issues](https://github.com/travaj24/Lumenairy/issues)
-- [CI status](https://github.com/travaj24/Lumenairy/actions)
-- [CONTRIBUTING.md](https://github.com/travaj24/Lumenairy/blob/main/CONTRIBUTING.md)
+- [Source on GitHub](https://github.com/travaj24/LumenAiry)
+- [Issues](https://github.com/travaj24/LumenAiry/issues)
+- [CI status](https://github.com/travaj24/LumenAiry/actions)
+- [CONTRIBUTING.md](https://github.com/travaj24/LumenAiry/blob/main/CONTRIBUTING.md)

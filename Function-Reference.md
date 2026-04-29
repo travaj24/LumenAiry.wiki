@@ -28,6 +28,23 @@ short descriptions.
 - **[[Function Reference Raytrace]]** — sequential ray tracer,
   Seidel coefficients, ABCD, spot diagrams, ray fans,
   through-focus.
+- **[[Function Reference Optimization]]** — `design_optimize` plus
+  the merit-term zoo (focal length, Strehl, RMS wavefront,
+  match-ideal-system, Zernike-coefficient, tolerance-aware, …)
+  and the parameterization classes.
+- **[[Function Reference Polarization]]** — `JonesField`, Jones
+  matrices, polarizers, waveplates, Stokes / DOP / ellipse
+  analysis.
+- **[[Function Reference Prescriptions]]** — prescription dict
+  format, builders (`make_singlet`, `make_doublet`,
+  `make_cylindrical`, `make_biconic`), Thorlabs catalog, Zemax
+  `.zmx` / `.txt` and CodeV `.seq` import-export.
+- **[[Function Reference Through-Focus]]** — through-focus scan,
+  best-focus search, `Perturbation` / `apply_perturbations`,
+  `tolerancing_sweep`, `monte_carlo_tolerancing`.
+- **[[Function Reference Storage]]** — unified HDF5 / Zarr API,
+  `append_plane`, `load_planes`, `JonesField` persistence,
+  `TempFieldStore`.
 
 The remaining modules are summarised below.
 
@@ -47,20 +64,10 @@ The remaining modules are summarised below.
 
 ## Polarization (`lumenairy.polarization`)
 
-| Symbol | Role |
-|---|---|
-| `JonesField(Ex, Ey, dx, wavelength)` | Container for a vector field; same grid as a scalar field, but two complex components. |
-| `apply_jones_matrix(JF, J)` | Multiply by a 2×2 Jones matrix, optionally varying spatially. |
-| `apply_polarizer(JF, axis_deg)` | Linear polarizer at the given axis. |
-| `apply_waveplate(JF, retardance_rad, axis_deg)` | General linear retarder. |
-| `apply_half_wave_plate(JF, axis_deg)`, `apply_quarter_wave_plate(JF, axis_deg)` | Convenience wrappers. |
-| `apply_rotator(JF, angle_deg)` | Polarization rotator. |
-| `create_linear_polarized(N, dx, wavelength, axis_deg)` | Construct a linearly-polarized plane wave. |
-| `create_circular_polarized(N, dx, wavelength, handedness)` | Right- or left-handed circular state. |
-| `create_elliptical_polarized(N, dx, wavelength, axis_deg, ellipticity)` | Arbitrary elliptical state. |
-| `stokes_parameters(JF)` | `(S0, S1, S2, S3)` per pixel. |
-| `degree_of_polarization(JF)` | `√(S1² + S2² + S3²) / S0`. |
-| `polarization_ellipse(JF)` | Ellipse parameters `(a, b, ψ, χ)` per pixel. |
+See **[[Function Reference Polarization]]** for the deep page.
+Covers `JonesField`, Jones matrices, polarizers, waveplates, the
+polarized-source helpers, and Stokes / DOP / polarization-ellipse
+analysis.
 
 ## Vector diffraction (`lumenairy.vector_diffraction`)
 
@@ -144,43 +151,11 @@ The remaining modules are summarised below.
 
 ## Through-focus / tolerancing (`lumenairy.through_focus`)
 
-| Symbol | Role |
-|---|---|
-| `single_plane_metrics(E, dx, ...)` | RMS spot, Strehl, encircled energy at one z-plane. |
-| `diffraction_limited_peak(...)` | Reference Airy peak for Strehl normalisation. |
-| `through_focus_scan(E_in, prescription, z_range, ...)` | Sweep z, compute per-plane metrics. |
-| `find_best_focus(scan_result)` | Locate the z that maximises Strehl / minimises RMS. |
-| `plot_through_focus(scan_result, ax=None)` | Standard plot. |
-| `ThroughFocusResult` | Dataclass returned by `through_focus_scan`. |
-| `Perturbation(kind, surface_idx, value)` | Description of a tolerance perturbation. |
-| `apply_perturbations(prescription, perturbations)` | Return a perturbed copy of a prescription. |
-| `tolerancing_sweep(prescription, perturbations, ...)` | Deterministic sensitivity sweep. |
-| `monte_carlo_tolerancing(prescription, distributions, n_trials, ...)` | Random sampling over perturbation distributions. |
+See **[[Function Reference Through-Focus]]** for the deep page.
 
 ## Hybrid wave/ray design optimization (`lumenairy.optimize`)
 
-The optimizer is built from composable **merit terms**.  Build a
-`CompositeMerit` from any subset, attach it to a
-`DesignParameterization`, and call `design_optimize`.
-
-| Symbol | Role |
-|---|---|
-| `DesignParameterization(prescription, free_params)` | Maps a flat parameter vector to a perturbed prescription. |
-| `MultiPrescriptionParameterization(...)` | Same for multi-element / multi-config systems. |
-| `MeritTerm` | Abstract base class. |
-| `FocalLengthMerit`, `BackFocalLengthMerit`, `MaxFNumberMerit`, `MinBackFocalLengthMerit` | Geometric targets. |
-| `SphericalSeidelMerit`, `StrehlMerit`, `RMSWavefrontMerit`, `SpotSizeMerit` | Image-quality terms. |
-| `ChromaticFocalShiftMerit` | Axial colour. |
-| `MatchIdealThinLensMerit`, `MatchIdealSystemMerit`, `MatchTargetOPDMerit` | Pull a real prescription toward an ideal target. |
-| `ZernikeCoefficientMerit` | Constrain individual Zernike modes of the wavefront. |
-| `MultiWavelengthMerit`, `MultiFieldMerit` | Average a child term over wavelengths / field angles. |
-| `MinThicknessMerit`, `MaxThicknessMerit` | Manufacturability bounds. |
-| `ToleranceAwareMerit(child, perturbations, ...)` | Wraps a child merit so the optimizer minimises the worst-case metric over the given perturbations. |
-| `CompositeMerit(terms, weights)` | Sum weighted children. |
-| `CallableMerit(callable)` | User-defined Python callable wrapped as a merit term. |
-| `EvaluationContext` | Per-call cache passed through the optimizer (avoids re-tracing for repeat metrics). |
-| `DesignResult` | Returned by `design_optimize`: `prescription`, `params`, `merit`, `history`. |
-| `design_optimize(parameterization, merit, method='LBFGS', ...)` | Run the optimizer. |
+See **[[Function Reference Optimization]]** for the deep page.
 
 ## Lens prescriptions (`lumenairy.prescriptions`)
 
@@ -194,7 +169,10 @@ The optimizer is built from composable **merit terms**.  Build a
 | `THORLABS_CATALOG` | Dict of all bundled parts. |
 | `load_zmx_prescription(path)`, `load_zemax_prescription_txt(path)` | Import Zemax `.zmx` and `.txt`. |
 | `export_zemax_lens_data(prescription, path)`, `export_zemax_zmx(prescription, path)` | Export to Zemax. |
-| `load_codev_seq(path)`, `export_codev_seq(prescription, path)` | CODE V `.seq` round-trip. |
+| `load_codev_seq(path)`, `export_codev_seq(prescription, path)` | CodeV `.seq` round-trip. |
+
+See **[[Function Reference Prescriptions]]** for the prescription
+dict format, full parameter detail, and round-trip examples.
 
 ## DOE / I/O (`lumenairy.doe`)
 
@@ -238,18 +216,9 @@ The optimizer is built from composable **merit terms**.  Build a
 
 ## Storage (`lumenairy.storage`)
 
-Unified HDF5 / Zarr backend.  Works with any storage path; the
-backend is auto-selected by extension or set globally.
-
-| Function | What it does |
-|---|---|
-| `set_storage_backend('hdf5' \| 'zarr')`, `get_storage_backend()` | Global backend switch. |
-| `default_extension()` | Returns `'.h5'` or `'.zarr'`. |
-| `append_plane(path, label, E, metadata=None)` | Append one z-plane of a field stack (constant-memory writer). |
-| `load_planes(path)`, `list_planes(path)`, `load_plane_by_label(path, label)`, `load_plane_slice(path, slc)` | Read accessors. |
-| `write_sim_metadata(path, dict)`, `read_sim_metadata(path)` | Top-level run metadata. |
-| `save_field_h5`, `load_field_h5`, `save_planes_h5`, `load_planes_h5`, `save_jones_field_h5`, `load_jones_field_h5`, `append_plane_h5`, `list_h5_contents` | HDF5-only direct helpers (`[hdf5]` extra required). |
-| `TempFieldStore` | Context-managed scratch store that auto-deletes. |
+See **[[Function Reference Storage]]** for the deep page — unified
+HDF5 / Zarr API, multi-plane append/load, JonesField persistence,
+`TempFieldStore`, and the backwards-compatible aliases.
 
 ## Memory-aware batching (`lumenairy.memory`)
 
