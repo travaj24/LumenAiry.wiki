@@ -1,5 +1,9 @@
 # LumenAiry
 
+[![PyPI](https://img.shields.io/pypi/v/lumenairy.svg)](https://pypi.org/project/lumenairy/)
+[![Validate](https://github.com/travaj24/LumenAiry/actions/workflows/validate.yml/badge.svg)](https://github.com/travaj24/LumenAiry/actions/workflows/validate.yml)
+[![Python](https://img.shields.io/pypi/pyversions/lumenairy.svg)](https://pypi.org/project/lumenairy/)
+
 LumenAiry is a Python library for **coherent optical beam propagation,
 geometric ray tracing, and real-lens modeling** based on the Angular
 Spectrum Method (ASM).  It is designed for physicists and optical
@@ -59,18 +63,22 @@ with classical ray-trace prescriptions in the same workflow.
 | Understand the math conventions | [[Theory and Conventions]] |
 | Walk through a real end-to-end design | [[Tutorial: First Propagation]] |
 | Validate your install or a contribution | the `validation/` folder in the repo |
-| Contribute a fix or feature | the [CONTRIBUTING.md](https://github.com/travaj24/Lumenairy/blob/main/CONTRIBUTING.md) in the repo |
+| Contribute a fix or feature | the [CONTRIBUTING.md](https://github.com/travaj24/LumenAiry/blob/main/CONTRIBUTING.md) in the repo |
 
 ## Project links
 
-- **Source:** https://github.com/travaj24/Lumenairy
-- **Issues:** https://github.com/travaj24/Lumenairy/issues
-- **CI:** https://github.com/travaj24/Lumenairy/actions
+- **Source:** https://github.com/travaj24/LumenAiry
+- **Issues:** https://github.com/travaj24/LumenAiry/issues
+- **CI:** https://github.com/travaj24/LumenAiry/actions
 - **License:** MIT
 
 ## Status
 
-`v3.2.14.1` — Beta.  ~16 validation files / ~298 assertions, full
-matrix CI on Python 3.11/3.12/3.13 (Ubuntu + Windows).  API is
-stable but the library is still evolving — see the CHANGELOG in
-the repo for the running list of changes.
+Beta.  ~16 validation files / ~298 assertions, full matrix CI on
+Python 3.11/3.12/3.13 (Ubuntu + Windows).  API is stable but the
+library is still evolving — for the current version and a running
+list of changes, see
+[GitHub Releases](https://github.com/travaj24/LumenAiry/releases)
+or the
+[![PyPI](https://img.shields.io/pypi/v/lumenairy.svg)](https://pypi.org/project/lumenairy/)
+badge on the README.

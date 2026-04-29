@@ -29,7 +29,7 @@ pip install lumenairy[all,gui,dev]
 ## From source (current path)
 
 ```bash
-git clone https://github.com/travaj24/Lumenairy.git
+git clone https://github.com/travaj24/LumenAiry.git
 cd Lumenairy
 python -m venv .venv
 . .venv/bin/activate            # Windows: .venv\Scripts\activate
@@ -73,7 +73,7 @@ GPU.
 
 ```bash
 python -c "import lumenairy; print(lumenairy.__version__)"
-# 3.2.14.1
+# (whatever PyPI's latest is — see the badge on the README)
 ```
 
 To run the full validation suite (~2 minutes):
