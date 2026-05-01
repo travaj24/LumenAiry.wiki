@@ -184,6 +184,12 @@ dict format, full parameter detail, and round-trip examples.
 | `load_phase_file(path)`, `save_phase_file(path, phase)` | Plain-text or NumPy phase round-trip. |
 | `load_fits_field(path)`, `save_fits_field(path, E)` | FITS round-trip (requires `[fits]` extra). |
 
+> See **[[Diffractive Optical Elements]]** for how DOEs flow through
+> the simulation, the split-and-inject workflow pattern, and the
+> silent-drop pitfall to avoid when passing prescriptions containing
+> a `Diffractive` element to `apply_real_lens` / `apply_real_lens_traced` /
+> `apply_real_lens_maslov`.
+
 ## Phase retrieval (`lumenairy.phase_retrieval`)
 
 | Function | What it does |

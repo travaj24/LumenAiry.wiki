@@ -151,6 +151,14 @@ propagation through the glass between them.  Captures exact
 surface sag, in-glass diffraction, finite thicknesses, and
 compound elements (doublets, triplets, …) in a single call.
 
+> ⚠️ **Diffractive elements are silently dropped.**  If your
+> prescription contains a `Diffractive` / DOE element, this function
+> treats it as a flat air-to-air surface and applies zero phase —
+> losing all diffraction-order content.  Split the chain at the DOE,
+> propagate the refractive sub-prescriptions through `apply_real_lens`,
+> and inject the DOE phase as a wave-domain multiply between segments.
+> See [[Diffractive Optical Elements]] for the full pattern.
+
 ### Prescription dictionary
 
 ```python
@@ -271,6 +279,13 @@ interface systems.  In practice the OPD agrees with a geometric
 ray trace to the sampling limit of the grid, at the cost of one
 ray trace per pixel (~3-10x slowdown vs. `apply_real_lens`).
 
+> ⚠️ **Same diffractive-element silent-drop pitfall as `apply_real_lens`.**
+> The ray tracer accumulates only geometric optical path length;
+> diffractive surfaces have no grating period or order index in the
+> prescription, so the chief-ray OPL across a `Diffractive` element
+> is the zeroth-order OPL only — diffraction-order content is lost.
+> Split the chain at the DOE; see [[Diffractive Optical Elements]].
+
 ### Critical sampling rule
 
 ```
@@ -387,6 +402,13 @@ grid of rays from the entrance plane to the exit plane, fits a
 4-variable Chebyshev tensor-product polynomial to the back-map
 `s1(s2, v2)` and the wavefront `OPD(s2, v2)`, then evaluates the
 Maslov integral
+
+> ⚠️ **Same diffractive-element silent-drop pitfall as `apply_real_lens`.**
+> The polynomial fit is over geometric OPL — no grating phase or
+> order-index information enters.  Don't pass a multi-element
+> prescription containing a `Diffractive` element; split at the DOE
+> and apply the wave-domain phase mask separately.  See
+> [[Diffractive Optical Elements]].
 
 ```
 E(s2) = ∫ E_in(s1(s2, v2)) * exp(2πi · OPD(s2, v2))

@@ -8,6 +8,7 @@
 ### Reference
 
 - [[Theory and Conventions]]
+- [[Diffractive Optical Elements]]
 - [[Function Reference]] (index)
   - [[Function Reference Lenses]]
   - [[Function Reference Propagation]]
