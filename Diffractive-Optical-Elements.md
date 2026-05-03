@@ -168,7 +168,7 @@ The sequential ray tracer in `lumenairy.raytrace` accumulates only **geometric o
 - The OPL accumulated through a chain that includes a diffractive surface is the **zeroth-order** OPL only.
 - Functions that consume the ray tracer's OPL (`apply_real_lens_traced`, `apply_real_lens_maslov`) inherit this limitation.
 
-This is the LumenAiry analog of a known issue with Zemax's `OPTH` operand.  See *Neurophos OPDGPU, `docs/maslov_zemax_merit.tex`* for the Zemax-specific discussion.  The fix for the **wave-leg pipeline** — for both Zemax (per the OPDGPU paper) and LumenAiry — is the same: **don't ray-trace across a diffractive surface**.  Split the chain, propagate refractive segments via the ray-tracer-backed propagators, and inject the DOE phase as a wave-domain multiply between segments.
+This is the LumenAiry analog of a known issue with Zemax's `OPTH` operand.  The fix for the **wave-leg pipeline** is the same in both tools: **don't ray-trace across a diffractive surface**.  Split the chain, propagate refractive segments via the ray-tracer-backed propagators, and inject the DOE phase as a wave-domain multiply between segments.
 
 ---
 

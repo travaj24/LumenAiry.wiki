@@ -179,5 +179,3 @@ end-to-end paths:
 - [Hybrid Wave/Ray Design Optimization](Function-Reference-Optimization)
 - [`apply_real_lens_maslov`](Function-Reference-Lenses#apply_real_lens_maslov)
   — the direct-quadrature counterpart
-- Neurophos design notes: `maslov_zemax_merit`,
-  `small_waist_asymptotic`

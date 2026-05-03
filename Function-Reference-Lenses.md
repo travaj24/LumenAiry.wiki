@@ -450,9 +450,8 @@ This is a CPU-only prototype implementation; for very large grids
 plan on `output_subsample = 4` or `8`.  GPU acceleration is on the
 roadmap.
 
-**References:** Neurophos OPDGPU `docs/maslov_zemax_merit.tex`;
-Kravtsov & Orlov, *Caustics, Catastrophes and Wave Fields* (1999);
-Forbes & Alonso, *JOSA A* 15, 1341 (1998).
+**References:** Kravtsov & Orlov, *Caustics, Catastrophes and Wave Fields*
+(1999); Forbes & Alonso, *JOSA A* 15, 1341 (1998).
 
 ---
 
