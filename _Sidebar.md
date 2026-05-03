@@ -9,6 +9,7 @@
 
 - [[Theory and Conventions]]
 - [[Diffractive Optical Elements]]
+- [[Phase-Space Asymptotic Propagator]]
 - [[Function Reference]] (index)
   - [[Function Reference Lenses]]
   - [[Function Reference Propagation]]
@@ -16,6 +17,7 @@
   - [[Function Reference Analysis]]
   - [[Function Reference Raytrace]]
   - [[Function Reference Optimization]]
+  - [[Function Reference Asymptotic]]
   - [[Function Reference Polarization]]
   - [[Function Reference Prescriptions]]
   - [[Function Reference Through-Focus]]

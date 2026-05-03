@@ -31,8 +31,13 @@ short descriptions.
   (`apply_doe_phase_traced`).
 - **[[Function Reference Optimization]]** — `design_optimize` plus
   the merit-term zoo (focal length, Strehl, RMS wavefront,
-  match-ideal-system, Zernike-coefficient, tolerance-aware, …)
-  and the parameterization classes.
+  match-ideal-system, Zernike-coefficient, **`LGAberrationMerit`**,
+  tolerance-aware, …) and the parameterization classes.
+- **[[Function Reference Asymptotic]]** — phase-space asymptotic
+  propagator: `fit_canonical_polynomials`, `aberration_tensor`,
+  `propagate_modal_asymptotic`, `LGAberrationMerit`, plus LG / HG
+  basis utilities and Wick moments.  See also the conceptual
+  overview at [[Phase-Space Asymptotic Propagator]].
 - **[[Function Reference Polarization]]** — `JonesField`, Jones
   matrices, polarizers, waveplates, Stokes / DOP / ellipse
   analysis.
