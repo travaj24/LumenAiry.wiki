@@ -27,6 +27,9 @@ Status flags returned in `TraceResult.status`:
 - `RAY_APERTURE` — clipped by a clear aperture
 - `RAY_MISSED_SURFACE` — no real intersection (sag too steep, ray off-axis)
 - `RAY_NAN` — numerical failure
+- `RAY_EVANESCENT` — diffraction order does not propagate
+  (`L'² + M'² > 1` after a grating k-shift); set by
+  [`apply_doe_phase_traced`](#apply_doe_phase_traced)
 
 ## Quick chooser
 
@@ -38,6 +41,7 @@ Status flags returned in `TraceResult.status`:
 | A 2-D ray grid (square, hex, …) | [`make_grid`](#make_grid) |
 | Concentric rings (good for spot diagrams) | [`make_rings`](#make_rings) |
 | Trace through a `surfaces` list | [`trace`](#trace) |
+| Split rays into grating diffraction orders | [`apply_doe_phase_traced`](#apply_doe_phase_traced) |
 | Do all of the above for a full prescription | [`trace_prescription`](#trace_prescription) |
 | Convert a prescription to `Surface` objects | [`surfaces_from_prescription`](#surfaces_from_prescription) |
 | Find the aperture stop in a surface list | [`find_stop`](#find_stop) |
@@ -136,6 +140,122 @@ decenter and tilt per surface.
 The return is a `TraceResult` with arrays of shape
 `(N_surfaces+1, N_rays)` for positions and direction cosines —
 `result.x[i, k]` is x-coordinate of ray `k` at surface `i`.
+
+### `apply_doe_phase_traced`
+
+```python
+apply_doe_phase_traced(rays, order_x, order_y=0, *,
+                       period_x, period_y=None,
+                       wavelength=None) -> RayBundle
+```
+
+Apply a thin-grating / DOE diffraction-order direction shift to a ray
+bundle.  Each ray's transverse direction cosines are updated by the
+grating equation:
+
+```
+L_new = L + order_x * lambda / period_x
+M_new = M + order_y * lambda / period_y
+```
+
+`N` is recomputed from `L² + M² + N² = 1`.  Orders for which
+`L_new² + M_new² > 1` are evanescent (do not propagate); those rays
+are flagged `alive=False` with `error_code = RAY_EVANESCENT`.
+
+Ray positions `(x, y, z)` and the OPL accumulator are *not*
+modified — the grating is treated as a thin diffractive surface
+that only redirects each ray.  The constant grating-order phase
+shift is *not* added to `opd`; if you need it, accumulate it
+manually after the call.
+
+**Two calling conventions:**
+
+1. **Single order** — pass scalar `order_x` and `order_y`.  The
+   returned bundle has the same length as `rays`.
+
+2. **Order array** — pass 1-D arrays of equal length for `order_x`
+   and `order_y`.  The returned bundle is replicated `n_orders`
+   times in *order-major* layout:
+
+   ```
+   out[order=k, ray=i] = out[k * n_rays + i]
+   ```
+
+   i.e. all rays for order 0, then all rays for order 1, ...
+   This is the form to use when splitting a single pre-grating
+   bundle into a set of orders for a single downstream `trace()`
+   call through the post-grating optics.
+
+**Parameters**
+
+- **`rays`** : `RayBundle`
+  Input bundle.  Not modified in place.
+- **`order_x`** : `float`, `int`, or 1-D array-like
+  Diffraction order along the grating's x-axis.  Half-integer
+  orders are allowed (e.g. for even-N Dammann splitters).
+- **`order_y`** : `float`, `int`, or 1-D array-like, default `0`
+  Diffraction order along the grating's y-axis.  When passing
+  arrays, `order_x` and `order_y` must broadcast to the same 1-D
+  length.
+- **`period_x`** : `float` (keyword-only, required)
+  Grating period along x [m].
+- **`period_y`** : `float`, optional
+  Grating period along y [m].  Defaults to `period_x` (square
+  crossed grating).  Use `np.inf` to disable diffraction along
+  one axis (1-D grating).
+- **`wavelength`** : `float`, optional
+  Vacuum wavelength [m].  Defaults to `rays.wavelength`.
+
+**Example — single order**
+
+```python
+import numpy as np
+import lumenairy as op
+
+rays = op.make_grid(semi_aperture=2e-3, n_across=9,
+                    wavelength=1.31e-6)
+diff = op.apply_doe_phase_traced(rays, order_x=1, order_y=0,
+                                 period_x=10e-6)
+print(f"alive: {diff.alive.sum()} / {diff.n_rays}")
+print(f"max dL = {(diff.L - rays.L).max():.4e}")
+```
+
+**Example — split bundle into a 5x5 order grid for one trace**
+
+```python
+m = np.linspace(-2, 2, 5)
+mx, my = np.meshgrid(m, m, indexing='xy')
+mx = mx.flatten(); my = my.flatten()    # length 25
+
+# Trace through the pre-grating optics first
+res_pre = op.trace(rays, surfaces[:DOE_IDX + 1], lam,
+                   output_filter='last')
+
+# Replicate the bundle, one copy per order, all in order-major
+split = op.apply_doe_phase_traced(res_pre.image_rays,
+                                  order_x=mx, order_y=my,
+                                  period_x=PERIOD,
+                                  wavelength=lam)
+# split.n_rays == 25 * res_pre.image_rays.n_rays
+
+# One trace call covers all orders
+res_post = op.trace(split, surfaces[DOE_IDX + 1:], lam,
+                    output_filter='last')
+```
+
+**Notes**
+
+The grating equation is the small-angle / paraxial direction-cosine
+form: `sin(theta_diff) − sin(theta_in) = m * lambda / Lambda`
+expressed as `L_new = L_in + m * lambda / Lambda`.  This is the
+standard 1st-order DOE / Dammann ray-tracing convention; it
+neglects the cosine factor that distinguishes `sin` from the
+direction cosine for very large grating angles.  For modest
+deflections (sub-100 mrad) the two are interchangeable to <1% even
+at the pupil edge.
+
+See also: [`trace`](#trace),
+[Diffractive Optical Elements](Diffractive-Optical-Elements).
 
 ### `trace_prescription`
 

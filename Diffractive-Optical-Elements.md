@@ -160,21 +160,52 @@ For your typical TX/RX optical-system DOE at 1310-1550 nm with paraxial input th
 
 ---
 
-## Why the ray tracer ignores DOEs
+## Why the ray tracer ignores DOEs by default
 
 The sequential ray tracer in `lumenairy.raytrace` accumulates only **geometric optical path length** (`n_medium · t`) along each ray.  At a `Diffractive` surface it has no grating period, no order index, and no phase profile to consult — that information lives in the wave-domain DOE phase mask, which is built and applied *outside* the prescription dict.  So:
 
-- The ray tracer does not bend rays into diffraction orders.
+- The bare `trace()` call does not bend rays into diffraction orders.
 - The OPL accumulated through a chain that includes a diffractive surface is the **zeroth-order** OPL only.
 - Functions that consume the ray tracer's OPL (`apply_real_lens_traced`, `apply_real_lens_maslov`) inherit this limitation.
 
-This is the LumenAiry analog of a known issue with Zemax's `OPTH` operand.  See *Neurophos OPDGPU, `docs/maslov_zemax_merit.tex`* for the Zemax-specific discussion.  The fix — for both Zemax (per the OPDGPU paper) and LumenAiry — is the same: **don't ray-trace across a diffractive surface**.  Split the chain, propagate refractive segments via the ray-tracer-backed propagators, and inject the DOE phase as a wave-domain multiply between segments.
+This is the LumenAiry analog of a known issue with Zemax's `OPTH` operand.  See *Neurophos OPDGPU, `docs/maslov_zemax_merit.tex`* for the Zemax-specific discussion.  The fix for the **wave-leg pipeline** — for both Zemax (per the OPDGPU paper) and LumenAiry — is the same: **don't ray-trace across a diffractive surface**.  Split the chain, propagate refractive segments via the ray-tracer-backed propagators, and inject the DOE phase as a wave-domain multiply between segments.
+
+---
+
+## Pure raytrace path: `apply_doe_phase_traced`
+
+For *purely geometric* analyses (lens-design optimization, distortion mapping, edge-frame chief-ray studies) where amplitude and wave-domain phase are not needed, lumenairy provides a thin-grating direction-shift primitive: [`apply_doe_phase_traced`](Function-Reference-Raytrace#apply_doe_phase_traced).  This *does* bend rays into diffraction orders — but only at the bundle level, by adding `m·λ/Λ` to each ray's transverse direction cosine.  Workflow:
+
+```python
+# Trace pre-grating optics
+res_pre = trace(rays, surfaces[:DOE_IDX + 1], lam,
+                output_filter='last')
+
+# Bend the bundle into one or more orders
+split = apply_doe_phase_traced(res_pre.image_rays,
+                               order_x=mx_arr, order_y=my_arr,
+                               period_x=PERIOD,
+                               wavelength=lam)
+
+# Continue tracing through post-grating optics
+res_post = trace(split, surfaces[DOE_IDX + 1:], lam,
+                 output_filter='last')
+```
+
+Use this when you need:
+
+- **Geometric distortion** of edge-frame chief rays (where each frame lands at the image plane vs its theoretical grid position)
+- **Lens-design optimization** with diffraction orders in the merit function (e.g. minimizing field distortion across a Dammann-splitter array)
+- **Spot-size (geometric) analysis** at off-axis orders
+
+Do *not* use this when you need diffraction efficiency, amplitude balance between orders, residual wavefront error from the DOE phase, or thin-DOE-approximation breakdown effects — those require the wave-leg split-and-inject workflow above.
 
 ---
 
 ## See also
 
 - **[`lumenairy.doe`](Function-Reference#doe--io-lumenairydoe)** — `create_periodic_phase_mask`, `create_microlens_array`, `makedammann2d`, `load_phase_file`, `save_phase_file`.
+- **[`apply_doe_phase_traced`](Function-Reference-Raytrace#apply_doe_phase_traced)** — geometric ray-trace direction shift for thin gratings (chief-ray distortion analysis, optimization merit functions).
 - **[[Function Reference Lenses]]** — `apply_real_lens` and friends; the silent-drop pitfall is documented on each function's page.
 - **[[Theory and Conventions]]** — sign convention, units, ASM math.
 - **[`lumenairy.rcwa`](Function-Reference#rcwa-gratings-lumenairyrcwa)** — `rcwa_1d` for rigorous (vector, finite-thickness) treatment when the thin scalar model breaks down.

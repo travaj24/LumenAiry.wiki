@@ -27,7 +27,8 @@ short descriptions.
   PSF/MTF, OPD extraction, Zernike decomposition.
 - **[[Function Reference Raytrace]]** — sequential ray tracer,
   Seidel coefficients, ABCD, spot diagrams, ray fans,
-  through-focus.
+  through-focus, grating diffraction-order shift
+  (`apply_doe_phase_traced`).
 - **[[Function Reference Optimization]]** — `design_optimize` plus
   the merit-term zoo (focal length, Strehl, RMS wavefront,
   match-ideal-system, Zernike-coefficient, tolerance-aware, …)

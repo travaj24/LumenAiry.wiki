@@ -23,7 +23,8 @@ with classical ray-trace prescriptions in the same workflow.
   Maslov-method variant for caustic-region accuracy.
 - **Geometric ray tracing** — full sequential ray trace with Seidel
   coefficients, ABCD matrices, spot diagrams, ray fans, OPD fans,
-  through-focus scans, and tolerancing.
+  through-focus scans, tolerancing, and grating diffraction-order
+  direction shifts (`apply_doe_phase_traced`).
 - **Hybrid wave/ray design optimization** — composable merit
   functions (Strehl, RMS wavefront, spot size, focal length, Zernike
   coefficients, chromatic shift, ...) with `design_optimize`.
