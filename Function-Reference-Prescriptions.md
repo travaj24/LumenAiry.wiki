@@ -76,9 +76,11 @@ omit them (or set to `None`) for a rotationally-symmetric surface.
 | Import a Zemax `.zmx` file | [`load_zmx_prescription`](#load_zmx_prescription) |
 | Import a Zemax "Prescription Data" `.txt` export | [`load_zemax_prescription_txt`](#load_zemax_prescription_txt) |
 | Import a CodeV `.seq` file | [`load_codev_seq`](#load_codev_seq) |
+| Import a Quadoa Optikos `.qos` file (best-effort) | [`load_quadoa_qos`](#load_quadoa_qos) |
 | Export to Zemax `.zmx` | [`export_zemax_zmx`](#export_zemax_zmx) |
 | Export to a Zemax-style readable lens-data text | [`export_zemax_lens_data`](#export_zemax_lens_data) |
 | Export to CodeV `.seq` | [`export_codev_seq`](#export_codev_seq) |
+| Export to Quadoa Optikos `.qos` (best-effort) | [`export_quadoa_qos`](#export_quadoa_qos) |
 | Pretty-print a prescription | `lumenairy.prescription_summary` (in [[Function Reference Raytrace]]) |
 
 ---
@@ -280,6 +282,23 @@ load_codev_seq(filepath, name=None) -> dict
 Parse a CodeV `.seq` sequential lens file.  Same output structure
 as `load_zmx_prescription`.
 
+### `load_quadoa_qos`
+
+```python
+load_quadoa_qos(filepath, name=None) -> dict
+```
+
+Parse a Quadoa Optikos `.qos` JSON system file (lumenairy schema
+version `QUADOA_SCHEMA_VERSION`).  Returns the standard
+prescription dict and round-trips losslessly with
+`export_quadoa_qos`.  Unknown JSON fields are preserved on each
+surface under `surf['_extras']` so callers can introspect them.
+
+> **Note.**  Quadoa's official schema is not fully publicly
+> documented; this loader reads the lumenairy-defined JSON layout.
+> Files written by Quadoa itself may need a thin shim until a
+> reference `.qos` is supplied.
+
 ---
 
 ## Exporters
@@ -315,6 +334,29 @@ export_codev_seq(prescription, path, wavelength=1.31e-6, ...)
 ```
 
 Write a CodeV `.seq` file.  Round-trips through `load_codev_seq`.
+
+### `export_quadoa_qos`
+
+```python
+export_quadoa_qos(prescription, path, wavelength=1.31e-6,
+                  stop_surface=0, aperture_diameter=None,
+                  back_focal_length=None, name=None, units='M')
+```
+
+Write a Quadoa-Optikos-style `.qos` JSON system file.  The output
+captures every field a lumenairy prescription holds — radii (incl.
+biconic Y), conics, asphere coefficients (per axis), glasses on
+both sides of each surface, thicknesses, semi-diameters, comments,
+aperture diameter, stop index, wavelength, units.  Round-trips
+losslessly through `load_quadoa_qos`.
+
+> **Caveat.**  Quadoa Optikos's official `.qos` schema is not
+> fully publicly documented.  The file produced by this exporter
+> uses a self-defined JSON layout (schema version
+> `QUADOA_SCHEMA_VERSION = '1.0'`) intended for round-tripping
+> inside lumenairy.  External Quadoa-readability is **not yet
+> verified**; for verified interchange with Quadoa Optikos
+> itself, validate against a known-good reference `.qos` first.
 
 ---
 

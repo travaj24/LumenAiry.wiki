@@ -21,6 +21,7 @@ spatial inputs are SI metres.
 | A multi-surface real lens (singlet, doublet, triplet, …) | [`apply_real_lens`](#apply_real_lens) |
 | The same, but with per-pixel ray-traced OPD (high-NA, off-axis) | [`apply_real_lens_traced`](#apply_real_lens_traced) |
 | Same, but with caustic-region accuracy (Maslov method) | [`apply_real_lens_maslov`](#apply_real_lens_maslov) |
+| Pre-flight: confirm prescription apertures fit inside the grid | [`check_grid_vs_apertures`](#check_grid_vs_apertures) |
 | A cylindrical focus | [`apply_cylindrical_lens`](#apply_cylindrical_lens) |
 | A GRIN rod | [`apply_grin_lens`](#apply_grin_lens) |
 | An axicon (Bessel-beam generator) | [`apply_axicon`](#apply_axicon) |
@@ -549,6 +550,51 @@ curvatures along x and y.  Covers:
 
 Aspheric coefficients may be given per-axis for fully general
 freeform surfaces.
+
+---
+
+## `check_grid_vs_apertures`
+
+```python
+check_grid_vs_apertures(prescription, N, dx, *, safety_factor=1.0) -> list[tuple]
+```
+
+Pre-flight check that returns every prescription surface whose
+`semi_diameter` exceeds `safety_factor * N * dx / 2` — i.e. whose
+clear aperture extends beyond the simulation grid's half-extent.
+
+Each tuple is `(label, semi_aperture_m, grid_semi_m, gap_m)`.  An
+empty list means the grid is wide enough.
+
+`apply_real_lens`, `apply_real_lens_traced`, and
+`apply_real_lens_maslov` all run this check at entry and emit a
+`UserWarning` if any surface fails it.  The warning fires once per
+call site (Python's default warning filter dedups by source line),
+so multi-element systems do not get spammed.
+
+### Why this exists
+
+If a surface's `semi_diameter` is larger than `N*dx/2`, the wave
+leg silently truncates the field at the grid edge during ASM
+propagation, dropping any energy the real hardware would have
+transmitted.  Downstream this looks like a small uniform inward
+centroid bias and missing power, indistinguishable from real
+aberration unless you go looking for it.
+
+### Use as an explicit pre-flight
+
+```python
+issues = op.check_grid_vs_apertures(prescription, N=8192, dx=1e-6,
+                                     safety_factor=0.95)
+if issues:
+    for label, sd, gs, gap in issues:
+        print(f"  {label}: semi={sd*1e3:.2f}mm exceeds 95%*grid_semi="
+              f"{0.95*gs*1e3:.2f}mm by {gap*1e3:+.2f}mm")
+```
+
+`safety_factor` defaults to 1.0 (flag only outright over-spills).
+Pass 0.95 to flag surfaces that come within 5% of the grid edge —
+recommended for clean Gaussian-wing containment.
 
 ---
 

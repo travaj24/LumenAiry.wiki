@@ -16,7 +16,8 @@ short descriptions.
   `apply_thin_lens`, `apply_spherical_lens`, `apply_aspheric_lens`,
   `apply_real_lens`, `apply_real_lens_traced`,
   `apply_real_lens_maslov`, `apply_cylindrical_lens`,
-  `apply_grin_lens`, `apply_axicon`, plus the surface-sag helpers.
+  `apply_grin_lens`, `apply_axicon`, plus the surface-sag helpers
+  and the `check_grid_vs_apertures` pre-flight.
 - **[[Function Reference Propagation]]** — ASM, tilted ASM,
   Fresnel, Fraunhofer, Rayleigh-Sommerfeld, Scalable-ASM,
   resampling, plus FFT/cache backend control.
