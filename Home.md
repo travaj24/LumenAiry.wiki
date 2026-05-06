@@ -59,10 +59,12 @@ with classical ray-trace prescriptions in the same workflow.
 
 | If you want to... | Read |
 |---|---|
+| See what landed in the latest release | [[What's New in 3.5.0]] |
 | Install the library | [[Installation]] |
 | Run your first propagation in 10 lines | [[Quickstart]] |
 | Understand the math conventions | [[Theory and Conventions]] |
 | Walk through a real end-to-end design | [[Tutorial: First Propagation]] |
+| See end-to-end runnable workflows | the `examples/` folder in the repo |
 | Validate your install or a contribution | the `validation/` folder in the repo |
 | Contribute a fix or feature | the [CONTRIBUTING.md](https://github.com/travaj24/LumenAiry/blob/main/CONTRIBUTING.md) in the repo |
 
