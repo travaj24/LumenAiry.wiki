@@ -1,6 +1,7 @@
 ### Getting started
 
 - [[Home]]
+- [[What's New in 3.5.3]]
 - [[What's New in 3.5.2]]
 - [[What's New in 3.5.1]]
 - [[What's New in 3.5.0]]
@@ -11,8 +12,12 @@
 ### Reference
 
 - [[Theory and Conventions]]
+- [[Validation and Accuracy]]
 - [[Diffractive Optical Elements]]
 - [[Phase-Space Asymptotic Propagator]]
+- [[Huygens-Fresnel Path Integration]]
+- [[Gaussian Beamlet Decomposition]]
+- [[Multi-Huygens-Surface and Patches]]
 - [[Function Reference]] (index)
   - [[Function Reference Lenses]]
   - [[Function Reference Propagation]]
