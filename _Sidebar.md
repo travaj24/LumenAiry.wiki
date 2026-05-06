@@ -1,6 +1,7 @@
 ### Getting started
 
 - [[Home]]
+- [[What's New in 3.5.1]]
 - [[What's New in 3.5.0]]
 - [[Installation]]
 - [[Quickstart]]
