@@ -1,6 +1,7 @@
 ### Getting started
 
 - [[Home]]
+- [[What's New in 3.5.7]]
 - [[What's New in 3.5.6]]
 - [[What's New in 3.5.5]]
 - [[What's New in 3.5.4]]
@@ -15,6 +16,7 @@
 ### Reference
 
 - [[Theory and Conventions]]
+- [[Phase Conventions and Inter-Library Comparison]]
 - [[Validation and Accuracy]]
 - [[Diffractive Optical Elements]]
 - [[Phase-Space Asymptotic Propagator]]

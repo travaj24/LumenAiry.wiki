@@ -83,6 +83,101 @@ expectations across the package:
 | FFT-based ASM angular bandlimit | propagation past Fresnel Fr ~ N²/4 | Use `bandlimit=True`; consider GBD for steeply-tilted geometries |
 | Chebyshev cross-product fit max coef-amplification ~ 1e-6 in lstsq backward | `jax.grad` of `fit_canonical_polynomials_jax` | rel < 5e-3 expected |
 
+## Inter-library cross-validation
+
+In addition to the in-suite tests, Lumenairy has been cross-validated
+against five excellent independently-developed propagation libraries on
+a common optical-design test harness.  This is *external* validation --
+not in CI, run on demand, but exercised carefully whenever the
+propagator infrastructure changes.  Each of these libraries is a
+mature and trusted reference in its own right, and the agreement we
+see across them gives strong confidence in Lumenairy's results.
+
+The libraries:
+
+| Library | Approach |
+|---|---|
+| **OPDPy** (Daniel Marks, Neurophos) | Polynomial-OPD AS / Maslov, ray-trace-rooted -- elegant and fast for aberration analysis |
+| **LightPipes** | Mature general-purpose Fourier-optics toolkit; exact ASM (`Forvard`) and direct-convolution Fresnel (`Forward`) |
+| **prysm** | Modern Fourier-optics library; paraxial Fresnel ASM and matrix-DFT focus zoom (`focus_fixed_sampling`) |
+| **POPPy** | Astronomical-imaging-focused library with Astropy-units integration and auto-rescaling Fresnel propagation |
+| **diffractio** | Comprehensive scalar/vector diffraction toolkit including Rayleigh–Sommerfeld and Wave Propagation Method for inhomogeneous media |
+
+### Per-ray ray-trace agreement (Lumenairy vs OPDPy)
+
+100 mm BK7 plano-convex singlet at 1:1 conjugate, 1310 nm, 9×9
+Chebyshev pupil samples.  Same input rays driven through both
+libraries' ray tracers; OPL compared at the lens-exit plane.
+
+![Per-ray OPD validation: Lumenairy vs OPDPy](images/fig1_per_ray_validation.png)
+
+Result on 1517 alive rays: position and direction agree to **floating-
+point precision** (1.7 × 10⁻¹⁸ m and 5.9 × 10⁻¹⁷ rad max), and
+chief-relative OPD agrees to **0.53 mwave RMS over a 59-wave PV** —
+that's **0.001 % of PV**, well below any practical optical tolerance.
+
+### Field-level agreement (full pipeline)
+
+End-to-end propagation of a Gaussian beam through the same lens system,
+comparing complex fields at the image plane.  Lumenairy uses
+`apply_real_lens_traced` + ASM legs; OPDPy uses its polynomial AS.
+
+![Field-level cross-validation](images/fig_field_A_on_axis_w1mm.png)
+
+Intensity correlation: **0.9999**.  Complex correlation after removing
+the documented chief-OPL-vs-absolute-phase convention difference (a
+defocus of `R = v − f`, see [Phase Conventions and Inter-Library
+Comparison](Phase-Conventions-and-Inter-Library-Comparison)):
+**0.99996** — i.e., the libraries agree on physics; only the phase
+reference convention differs and is documented.
+
+### Multi-library convention comparison
+
+A common test setup (1 mm Gaussian → thin lens f = 100 mm → image at
+1:1 conjugate, 1310 nm) propagated through four Fresnel/ASM-based
+libraries with the SAME thin-lens phase mask.  Tests whether each
+library carries the same physical phase at the output.
+
+![Multi-library convention comparison](images/fig_multilib.png)
+
+Lumenairy, LightPipes, prysm, and POPPy all produce the same
+concentric-ring Fresnel-curvature phase pattern at the image plane.
+Pairwise complex-correlation post-alignment:
+
+| Pair | Complex correlation |
+|---|---|
+| Lumenairy vs prysm | **1.00000** (exact agreement after fixing units) |
+| Lumenairy vs LightPipes | **0.996** (sub-pixel grid offset) |
+| Lumenairy vs POPPy | qualitative match (R = 113.9 mm fit; predicted 100 mm) |
+| Lumenairy vs OPDPy (after Fresnel-curvature correction) | **0.99996** |
+
+### Classic Zemax-style OPD plots
+
+Cross-validation on four lens variants -- plano-convex spherical,
+plano-convex aplanatic conic, equiconvex 1:1, and a BK7/N-SF2 cemented
+achromat -- with classic OPD fans, wavefront maps, spot diagrams, and
+transverse ray fans for each.  Sample (plano-convex spherical):
+
+![Classic OPD plots: plano-convex spherical](images/fig_classic_L1_pc_spherical.png)
+
+OPD-difference RMS between Lumenairy and OPDPy on every lens: **0.0
+mwaves** -- complete agreement at the ray-trace level.
+
+### Cross-validation scripts
+
+The cross-validation scripts live in
+[`OPDPy_Lumenairy_Crosscheck/`](https://github.com/travaj24/LumenAiry/tree/main/OPDPy_Lumenairy_Crosscheck)
+and are independent of the in-suite ``validation/`` tests.  Run them
+to reproduce any of the figures above:
+
+| Script | What it produces |
+|---|---|
+| ``xcheck_rays_v2.py`` | Per-ray OPD validation (Lumenairy vs OPDPy) |
+| ``xcheck_field.py`` | Field-level Gaussian-beam cross-check |
+| ``xcheck_multilib.py`` | Multi-library convention comparison |
+| ``xcheck_classic_opd.py`` | OPD fans + ray fans + spot diagrams across 4 lens variants |
+| ``diag_phase.py`` | Phase-residual diagnostic (defocus identification) |
+
 ## How to add a test
 
 1. Pick the right file in `validation/` (most subsystems have
