@@ -1,6 +1,9 @@
 ### Getting started
 
 - [[Home]]
+- [[What's New in 3.6.1]]
+- [[What's New in 3.6.0]]
+- [[What's New in 3.5.9]]
 - [[What's New in 3.5.8]]
 - [[What's New in 3.5.7]]
 - [[What's New in 3.5.6]]
@@ -13,6 +16,10 @@
 - [[Installation]]
 - [[Quickstart]]
 - [[Tutorial: First Propagation]]
+
+### Desktop GUI (beta)
+
+- [[LumenAiry Designer (GUI Beta)]]
 
 ### Reference
 
