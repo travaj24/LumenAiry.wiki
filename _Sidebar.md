@@ -1,6 +1,7 @@
 ### Getting started
 
 - [[Home]]
+- [[What's New in 3.5.8]]
 - [[What's New in 3.5.7]]
 - [[What's New in 3.5.6]]
 - [[What's New in 3.5.5]]

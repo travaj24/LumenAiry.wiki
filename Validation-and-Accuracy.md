@@ -31,6 +31,11 @@ on Python 3.11/3.12/3.13 across Ubuntu and Windows on every push.
 | Talbot self-imaging at 2d²/λ | input grating | correlation > 0.93 | `test_propagation.py` |
 | ASM vs Fresnel (high Fresnel #) | Fresnel | rel < 4 % at Fresnel = 800 | `test_propagation.py` |
 | Rayleigh-Sommerfeld vs ASM (near-field) | each other | rel < 1e-4 | `test_propagation.py` |
+| RS H-cache idempotent (3.5.8) | bytewise repeat call | max diff = 0 | `test_propagation.py` |
+| RS `bandlimit=True` agreement at well-sampled z (3.5.8) | RS `bandlimit=False` | rel < 1e-6 | `test_propagation.py` |
+| Tilted-ASM H-cache idempotent (3.5.8) | bytewise repeat call | max diff = 0 | `test_propagation.py` |
+| SAS kernel-bundle cache idempotent (3.5.8) | bytewise repeat call | max diff = 0 (both branches) | `test_propagation.py` |
+| ASM-MFT input-H cache idempotent + reuse (3.5.8) | reference ASM | rel ~1.5e-14 | `test_propagation.py` |
 | `apply_real_lens_traced` low-NA | `apply_real_lens` (analytic) | rel peak diff < 2 % | `test_lenses.py` |
 | `apply_real_lens_traced_jax` (3.5.2) | NumPy `apply_real_lens_traced` | OPD diff < 10 nm RMS on a moderate singlet (target: < 6 nm typical) | `test_lenses.py` |
 | `jax.grad` through `apply_real_lens_traced_jax` (3.5.2) | finite differences | rel < 1e-3 | `test_lenses.py` |

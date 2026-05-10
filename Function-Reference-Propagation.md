@@ -121,6 +121,7 @@ condition).
 
 ```python
 rayleigh_sommerfeld_propagate(E_in, z, wavelength, dx, dy=None,
+                              bandlimit=False,
                               use_gpu=False, verbose=False)
 ```
 
@@ -142,6 +143,24 @@ Use when:
 
 At long distances ASM (with `bandlimit=False`) and RS agree to
 machine precision.
+
+- **`bandlimit`** *(bool, default False)* — apply a Matsushima-style
+  frequency cutoff to the FFT'd kernel `H = FFT(h)`, computed on the
+  padded (2N×2N) grid:
+  `f_max = (2·N·dx) / (2·λ·|z|)`.  Default `False` preserves the
+  historical "exact Green's function" character of RS that justifies
+  its use over ASM in the near field; set `True` to suppress aliasing
+  artifacts on coarse grids at long propagation distances (the same
+  regime where ASM's `bandlimit=True` default is needed).  The cached
+  H is keyed on the bandlimit flag, so the two variants do not
+  collide.
+
+The FFT'd kernel `H` is cached on the NumPy backend keyed on
+`(2·Ny, 2·Nx, dy, dx, λ, z, bandlimit, dtype)` plus an `'RS'`
+discriminator; repeat calls at the same geometry skip the kernel
+build and its FFT (~2-4× warm-call speedup at N=1024-2048).  The
+cache is shared with `angular_spectrum_propagate` and obeys the same
+byte budgets configured via `set_asm_cache_size`.
 
 ---
 
@@ -175,6 +194,11 @@ The closed-form `z_limit` from the paper bounds the propagation
 distance for which the kernel remains valid at the input
 sampling; we warn (not raise) when `z > z_limit` so you can still
 experiment.
+
+The three padded-grid kernels (`delta_H`, `H1`, and the optional
+`H2`) are bundled into one cache entry keyed on
+`(N_pad, dx, λ, z, skip_final_phase, dtype)` plus a `'SAS'`
+discriminator (~2× warm-call speedup across N=512-2048).
 
 **Reference:** Heintzmann, Loetgering, Wechsler, *Optica*
 **10**(11):1407, 2023, doi:10.1364/OPTICA.497809.
@@ -221,6 +245,22 @@ the same propagation parameters in a loop is amortized to a single
 H build.  The cache is sized in *number of entries* (default 8)
 and total bytes (default 8 GB) with a 2 GB per-entry cap to
 prevent a single huge `H` from squeezing everything else out.
+
+Since 3.5.8, the same cache is shared across the propagator family,
+each tagged with a discriminator string in its key so entries don't
+collide:
+
+| Propagator | Tag | What's cached |
+|---|---|---|
+| `angular_spectrum_propagate` | (none, legacy) | `H = exp(i·kz·z)` |
+| `angular_spectrum_propagate_tilted` | `'ASM_TILTED'` | shifted-carrier `H(fx + fx0, fy + fy0)` |
+| `angular_spectrum_propagate_mft` | `'ASM_MFT'` | input-grid H (Bluestein step is per-call) |
+| `rayleigh_sommerfeld_propagate` | `'RS'` | `H = FFT(h)` on the padded grid |
+| `scalable_angular_spectrum_propagate` | `'SAS'` | tuple `(delta_H, H1, H2_or_None)` on the padded grid |
+
+`set_asm_cache_size` adjusts the count and byte caps for all of
+these together.  Tuple-bundled entries (the SAS case) are accounted
+for via summed array `nbytes`.
 
 `PYFFTW_AVAILABLE`, `CUPY_AVAILABLE`, `NUMEXPR_AVAILABLE`, and
 `DEFAULT_COMPLEX_DTYPE` are all importable from the top-level
