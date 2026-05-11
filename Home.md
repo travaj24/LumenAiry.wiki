@@ -59,7 +59,7 @@ with classical ray-trace prescriptions in the same workflow.
 
 | If you want to... | Read |
 |---|---|
-| See what landed in the latest release | [[What's New in 3.7.6]] · [[What's New in 3.6.1]] · [[What's New in 3.6.0]] · [[What's New in 3.5.9]] · [[What's New in 3.5.8]] · [[What's New in 3.5.7]] · [[What's New in 3.5.6]] · [[What's New in 3.5.5]] · [[What's New in 3.5.4]] · [[What's New in 3.5.3]] · [[What's New in 3.5.2]] · [[What's New in 3.5.1]] · [[What's New in 3.5.0]] |
+| See what landed in the latest release | [[What's New in 3.7.7]] · [[What's New in 3.7.6]] · [[What's New in 3.6.1]] · [[What's New in 3.6.0]] · [[What's New in 3.5.9]] · [[What's New in 3.5.8]] · [[What's New in 3.5.7]] · [[What's New in 3.5.6]] · [[What's New in 3.5.5]] · [[What's New in 3.5.4]] · [[What's New in 3.5.3]] · [[What's New in 3.5.2]] · [[What's New in 3.5.1]] · [[What's New in 3.5.0]] |
 | Drive the library through a desktop GUI (beta) | [[LumenAiry Designer (GUI Beta)]] |
 | Install the library | [[Installation]] |
 | Run your first propagation in 10 lines | [[Quickstart]] |
