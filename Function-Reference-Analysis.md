@@ -21,7 +21,8 @@ real intensity map) and returns scalars or 1-D / 2-D summaries.
 | Verify OPD extraction won't alias | [`check_opd_sampling`](#check_opd_sampling) |
 | 1-D / 2-D OPD from a complex field | [`wave_opd_1d`](#wave_opd_1d), [`wave_opd_2d`](#wave_opd_2d) |
 | OPD peak-valley and RMS | [`opd_pv_rms`](#opd_pv_rms) |
-| Subtract low-order modes from an OPD | [`remove_wavefront_modes`](#remove_wavefront_modes) |
+| Subtract low-order modes from an OPD | [`remove_wavefront_modes`](#remove_wavefront_modes), [`remove_low_order_aberrations`](#remove_low_order_aberrations) (3.8) |
+| Image-plane reference-sphere wavefront error from a prescription | [`eval_image_plane_wfe`](#eval_image_plane_wfe) (3.8) |
 | Decompose / reconstruct OPD onto Zernikes | [`zernike_decompose`](#zernike_decompose), [`zernike_reconstruct`](#zernike_reconstruct) |
 | Evaluate one Zernike polynomial | [`zernike_polynomial`](#zernike_polynomial) |
 | Build a Zernike design matrix | [`zernike_basis_matrix`](#zernike_basis_matrix) |
@@ -304,6 +305,135 @@ zernike_nm_to_index(n, m) -> j
 Convert between the OSA single-index `j` and the radial-azimuthal
 `(n, m)` form.  Useful when you want to look up the meaning of
 coefficient `j = 4` (= `(2, 0)` = defocus).
+
+---
+
+## Image-plane wavefront error (3.8.0+)
+
+The image-plane reference-sphere OPD is the textbook
+"Zernike / Strehl-ready" wavefront-error convention used by
+Zemax / Code V / OSLO.  It's the natural complement to
+[`apply_real_lens_traced`](Function-Reference-Lenses#apply_real_lens_traced),
+which returns the **lens-exit** OPL (the right input for
+downstream ASM / Fresnel propagation).  See
+[[What's New in 3.8.0]] for the full design rationale.
+
+### `eval_image_plane_wfe`
+
+```python
+eval_image_plane_wfe(
+    prescription: dict,
+    wavelength: float,
+    field: tuple = (0.0, 0.0),
+    n_pupil: int = 31,
+    img_d_m: float | None = None,
+) -> ImagePlaneWFE
+```
+
+Per-ray image-plane reference-sphere wavefront error.  Traces a
+square `n_pupil × n_pupil` pupil grid clipped to the unit disk
+from the object plane through the prescription's surfaces,
+then solves the exact ray-sphere quadratic to find each ray's
+intersection with the reference sphere centered on the chief
+image intersect.  The chief ray sits on the sphere by
+construction (OPD = 0); marginal rays carry the wavefront error.
+
+**Sign convention:** positive OPD at the marginal edge for an
+undercorrected positive singlet (matches rayoptics / Optiland
+/ Zemax).  Output unit: **waves of the input wavelength**.
+
+**Image distance default:** for finite-conjugate systems
+(prescription has `object_distance > 0`), the image distance
+is derived from the Gauss imaging equation
+`1/v = 1/EFL - 1/(u + H)` plus the image-side principal-plane
+offset H'.  For collimated / virtual-image cases, pass
+`img_d_m` explicitly (negative values supported for diverging
+singlets — see L5 biconcave in the cross-check repo).
+
+Parameters:
+
+| Param | Type | Description |
+|---|---|---|
+| `prescription` | `dict` | Lumenairy lens prescription (with `object_distance`, `aperture_diameter`, and a `surfaces` list — see [[Function Reference Prescriptions]]). |
+| `wavelength` | `float` | Vacuum wavelength [m]. |
+| `field` | `tuple` | Normalised field coordinate `(Hx, Hy)`.  Currently only `(0, 0)` supported; off-axis fields raise `NotImplementedError`. |
+| `n_pupil` | `int` | Pupil samples per axis (square grid clipped to disk). |
+| `img_d_m` | `float | None` | Override image distance from last surface [m]. |
+
+Returns: [`ImagePlaneWFE`](#imageplanewfe).
+
+```python
+import lumenairy as la
+WL = 587.56e-9
+p = la.make_singlet(R1=51.68e-3, R2=float('inf'), d=4.1e-3,
+                      glass='N-BK7', aperture=12e-3)
+p['object_distance'] = 200e-3
+wfe = la.eval_image_plane_wfe(p, wavelength=WL, n_pupil=31)
+print(f'PV={wfe.pv_waves:.4f}, RMS={wfe.rms_waves:.4f}, '
+      f'Strehl={wfe.strehl:.4f}')
+```
+
+### `ImagePlaneWFE`
+
+Dataclass result of `eval_image_plane_wfe`.
+
+| Attribute | Type | Description |
+|---|---|---|
+| `px`, `py` | `ndarray` | Per-ray normalised pupil coords in `[-1, 1]`. |
+| `opd_w` | `ndarray` | Per-ray RS-OPD in waves of `wavelength_m`. |
+| `alive` | `ndarray[bool]` | `True` for rays that survived the trace. |
+| `chief_idx` | `int` | Index of the chief ray (OPD = 0 by construction). |
+| `img_d_m` | `float` | Image distance used for the reference sphere [m]. |
+| `wavelength_m`, `aperture_m` | `float` | Echo of the inputs. |
+
+Properties (computed lazily over `alive` rays):
+
+| Property | Description |
+|---|---|
+| `pv_waves` | Peak-to-valley OPD [waves]. |
+| `rms_waves` | RMS OPD [waves]. |
+| `strehl` | Marechal-approximation Strehl ratio `exp(-(2π·RMS)²)`.  Valid only for small aberration (RMS ≪ 1 wave); use [`compute_psf`](#compute_psf) for strongly aberrated systems. |
+
+### `remove_low_order_aberrations`
+
+```python
+remove_low_order_aberrations(
+    opd_w: ndarray, px: ndarray, py: ndarray,
+    include_r4: bool = True,
+) -> ndarray
+```
+
+Subtract the best-fit low-order content from a scattered OPD
+field.  By default fits
+
+W(pₓ, p_y) = c₀ + c₁·r² + c₂·pₓ + c₃·p_y + c₄·r⁴,  r² = pₓ² + p_y²
+
+by least squares and returns `opd - fit`.  This removes:
+
+- piston (`c0`)
+- x/y tilt (`c2`, `c3`)
+- defocus (`c1`) — absorbs any chief-ray / image-plane / sphere-radius convention difference
+- 4th-order spherical (`c4`) — dominant content of fast singlets; including it makes the residual a clean comparison metric across systems with very different SA
+
+Pass `include_r4=False` for the classic three-mode removal
+(piston + tilt + defocus only).
+
+The residual is the genuinely-higher-order aberration content
+(6th-order SA, coma, astigmatism, residuals), which is what
+each ray-trace implementation is **actually** computing —
+the realistic apples-to-apples cross-library agreement
+metric.  See the cross-check methodology in the companion
+repo `OPDPy_Lumenairy_Crosscheck/CROSS_CHECK_METHODOLOGY.md`
+for why best-fit removal works where naive common-sphere
+projection fails.
+
+```python
+import lumenairy as la
+wfe = la.eval_image_plane_wfe(p, WL, n_pupil=31)
+resid = la.remove_low_order_aberrations(wfe.opd_w, wfe.px, wfe.py)
+import numpy as np
+print(f'Residual RMS = {np.sqrt(np.nanmean(resid**2))*1e3:.3f} mw')
+```
 
 ---
 

@@ -46,6 +46,7 @@ Status flags returned in `TraceResult.status`:
 | Convert a prescription to `Surface` objects | [`surfaces_from_prescription`](#surfaces_from_prescription) |
 | Find the aperture stop in a surface list | [`find_stop`](#find_stop) |
 | Find the entrance / exit pupil | [`compute_pupils`](#compute_pupils) |
+| Single-call paraxial summary (EFL, BFL, EP, XP, H, H') | [`first_order_data`](#first_order_data) (3.8) |
 | Detect lens elements in a surface list | [`find_lenses`](#find_lenses) |
 | ABCD matrix of a system or one lens | [`system_abcd`](#system_abcd), [`lens_abcd`](#lens_abcd) |
 | Seidel coefficients (S1–S5) | [`seidel_coefficients`](#seidel_coefficients) |
@@ -305,6 +306,48 @@ compute_pupils(surfaces, wavelength) -> (entrance, exit)
 
 Locate the entrance and exit pupils as `PupilInfo(z, diameter)` —
 images of the stop seen from object and image space respectively.
+
+### `first_order_data` *(3.8.0+)*
+
+```python
+first_order_data(surfaces_or_prescription, wavelength,
+                 stop_index=None) -> FirstOrderData
+```
+
+Comprehensive paraxial first-order summary in a single call.
+Combines [`system_abcd`](#system_abcd), [`compute_pupils`](#compute_pupils),
+and the standard focal-length / principal-plane geometry into
+one record.
+
+Returned `FirstOrderData` fields:
+
+| Field | Units | Description |
+|---|---|---|
+| `efl`, `bfl`, `ffl` | m | Focal lengths (EFL = `-1/C`; BFL = last vertex → rear focus; FFL = first vertex → front focus) |
+| `ep_z`, `ep_radius` | m | Entrance pupil position (from S0) and radius |
+| `xp_z`, `xp_radius` | m | Exit pupil position (from last surface) and radius |
+| `pp_object_z` | m | Object principal plane H, from S0 (`efl - ffl`) |
+| `pp_image_z` | m | Image principal plane H', from last surface (`bfl - efl`) |
+| `fnum` | — | Working f-number `efl / (2 * ep_radius)` |
+| `abcd` | (2, 2) | Full system ABCD matrix |
+| `stop_index` | `int` | Aperture stop surface index |
+
+Method `summary(units='mm')` returns a printable text block:
+
+```python
+import lumenairy as la
+p = la.make_singlet(R1=51.68e-3, R2=float('inf'), d=4.1e-3,
+                      glass='N-BK7', aperture=12e-3)
+fod = la.first_order_data(p, wavelength=587.56e-9)
+print(fod.summary())
+```
+
+For a plano-convex with the curved surface facing the object,
+H sits at the first vertex (zero); H' sits inside the lens.
+For symmetric thick equiconvex, H and H' are symmetric about
+the lens center.  Used internally by
+[`eval_image_plane_wfe`](Function-Reference-Analysis#eval_image_plane_wfe)
+to derive the finite-conjugate image distance.
 
 ### `find_lenses`
 
