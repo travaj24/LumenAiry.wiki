@@ -48,7 +48,7 @@ re-running `pip install`.
 | `[fft]` | pyFFTW | 2-3x faster FFTs (with plan caching) for production runs |
 | `[perf]` | numexpr | Fused phase-screen multiplies — lower peak memory in `apply_real_lens` |
 | `[numba]` | numba | JIT-compiled aspheric coefficient sums and Chebyshev evaluators |
-| `[gpu]` | cupy | CUDA GPU backend (`use_gpu=True` flags become live) |
+| `[gpu]` | cupy | CUDA / ROCm GPU backend (`use_gpu=True` flags become live) |
 | `[hdf5]` | h5py | Save/load fields and per-plane traces to HDF5 |
 | `[zarr]` | zarr | Same, in chunked Zarr format |
 | `[fits]` | astropy | `load_fits_field`, `save_fits_field` |
@@ -62,12 +62,55 @@ default.  Add `[gpu]` if you have a CUDA GPU and want to flip
 
 ## GPU setup
 
-The `[gpu]` extra installs `cupy>=11.0`, but you must install the
-**CUDA Toolkit version that matches your driver** separately —
-follow https://docs.cupy.dev/en/stable/install.html.  Once cupy
-imports successfully, `lumenairy.CUPY_AVAILABLE` will be `True`
-and any function with a `use_gpu=True` flag will dispatch to the
-GPU.
+LumenAiry's GPU path is driven entirely through CuPy's Array-API
+namespace — no custom CUDA kernels, no explicit stream / event /
+plan management — so any backend CuPy supports comes along for
+free.  In practice that means both NVIDIA (CUDA) and AMD (ROCm /
+HIP) GPUs work out of the box; pick the wheel that matches your
+hardware.
+
+**NVIDIA (CUDA).**  The `[gpu]` extra installs `cupy>=11.0`, but
+you must install the **CUDA Toolkit version that matches your
+driver** separately — follow
+https://docs.cupy.dev/en/stable/install.html.  Install the
+matching wheel directly to avoid the meta-package ambiguity, e.g.
+
+```bash
+pip install cupy-cuda12x       # CUDA 12.x
+pip install cupy-cuda11x       # CUDA 11.x
+```
+
+**AMD (ROCm).**  Install the ROCm-flavored CuPy wheel that
+matches your installed ROCm version; everything else is identical
+to the CUDA path because both wheels expose the same `cupy`
+namespace:
+
+```bash
+pip install cupy-rocm-6-1      # ROCm 6.x (current supported line)
+pip install cupy-rocm-5-0      # ROCm 5.x
+```
+
+Confirmed working: gfx90a / MI200, gfx942 / MI300X, RDNA3
+consumer cards (7900-series).  See
+https://docs.cupy.dev/en/stable/install.html#using-cupy-on-amd-gpu-experimental
+for the ROCm support matrix and known issues.
+
+**Intel (oneAPI / SYCL).**  Not yet — CuPy doesn't ship an oneAPI
+build, so the `use_gpu=True` path won't activate on Arc / Data
+Center GPU Max hardware today.  Options if you have Intel GPU
+silicon: (1) install the SYCL build of NumPy (`dpnp`) and run the
+CPU path — it transparently offloads many ops; (2) JAX with the
+Intel XPU plugin works for the JAX-backed propagators
+(`apply_real_lens_traced_jax`, `through_focus_scan_jax`) but
+won't drive the `use_gpu=True` CuPy paths.
+
+Once CuPy (CUDA or ROCm) imports successfully,
+`lumenairy.CUPY_AVAILABLE` will be `True` and any function with a
+`use_gpu=True` flag dispatches to the GPU.  Verify with:
+
+```bash
+python -c "import cupy; print(cupy.show_config())"
+```
 
 ## Verifying the install
 
@@ -102,5 +145,11 @@ python validation/run_all.py test_lenses test_propagation
   need `libxcb-cursor0`; Windows usually "just works" once PySide6
   is installed.
 - **`cupy` import succeeds but everything is slow** — confirm
-  CUDA toolkit version matches the cupy build you installed
-  (`cupy.show_config()`).
+  CUDA / ROCm toolkit version matches the cupy build you
+  installed (`cupy.show_config()`).
+- **AMD GPU not detected by `cupy-rocm-*`** — ROCm needs the user
+  in the `render` and `video` groups on Linux, and
+  `HSA_OVERRIDE_GFX_VERSION` may need setting for consumer RDNA
+  cards (e.g. `export HSA_OVERRIDE_GFX_VERSION=11.0.0` for a
+  7900-series).  Verify the GPU is visible with
+  `rocminfo | grep gfx` before debugging CuPy.

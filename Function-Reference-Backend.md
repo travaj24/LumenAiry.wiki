@@ -2,11 +2,21 @@
 
 The `lumenairy.backend` module is the **numerical-backend
 dispatch layer** that lets every other module run transparently
-on NumPy (default), CuPy (NVIDIA GPU), or JAX (autodiff +
-TPU/GPU) — without per-function `if isinstance(...)` branches.
-Most users never touch it directly, but power users writing
-custom propagators, optimization loss functions, or JIT-able
-helpers need it.
+on NumPy (default), CuPy (NVIDIA CUDA or AMD ROCm GPU), or JAX
+(autodiff + CPU/GPU/TPU) — without per-function
+`if isinstance(...)` branches.  Most users never touch it
+directly, but power users writing custom propagators, optimization
+loss functions, or JIT-able helpers need it.
+
+> **GPU vendor support.**  CuPy ships separate wheels for NVIDIA
+> (`cupy-cuda12x`, `cupy-cuda11x`) and AMD (`cupy-rocm-6-1`,
+> `cupy-rocm-5-0`); both expose the same `cupy` namespace, so the
+> dispatch logic in this module is vendor-agnostic — any function
+> with `use_gpu=True` works identically on either platform.  See
+> [Installation → GPU setup](Installation#gpu-setup) for the
+> wheel matrix.  Intel oneAPI / SYCL backends are not yet
+> available because CuPy does not ship an oneAPI wheel; the
+> CPU path is the fallback on that hardware.
 
 [← back to Function Reference](Function-Reference)
 
@@ -188,7 +198,7 @@ functions accept any backend and dispatch internally.
 ## See also
 
 * [[Theory and Conventions]] — discusses backend trade-offs
-  (NumPy: portable, CuPy: fast on NVIDIA, JAX: differentiable +
-  TPU support).
+  (NumPy: portable, CuPy: fast on NVIDIA CUDA or AMD ROCm, JAX:
+  differentiable + CPU/GPU/TPU support).
 * [[Function Reference Optimization]] — many optimization
   routines have `_jax` variants that exercise the JAX path.

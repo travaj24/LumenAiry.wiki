@@ -22,7 +22,8 @@ with classical ray-trace prescriptions in the same workflow.
   decomposition, multi-Huygens-surface pipelines, and a smart
   `propagate(...)` dispatcher that picks the right method
   automatically.  All propagators run on NumPy by default
-  with optional CuPy GPU + JAX autodiff backends.
+  with optional CuPy GPU (CUDA or ROCm) + JAX autodiff
+  backends.
 - **Real-lens modeling** — `apply_real_lens` (per-surface
   phase screens with in-glass ASM between surfaces),
   `apply_real_lens_traced` (per-pixel ray-launched OPD for
@@ -75,10 +76,10 @@ with classical ray-trace prescriptions in the same workflow.
   Wick-moment computation, fast wavefront reconstruction;
   full JAX support for differentiable aberration design.
 - **Performance** — pyFFTW plan cache, numexpr fused
-  phase-screens, Numba JIT, optional CuPy GPU backend,
-  ASM transfer-function cache, memory-aware batching,
-  complex64 / complex128 dtype switch, backend-aware
-  dispatcher (`lumenairy.backend`).
+  phase-screens, Numba JIT, optional CuPy GPU backend
+  (NVIDIA CUDA or AMD ROCm), ASM transfer-function cache,
+  memory-aware batching, complex64 / complex128 dtype switch,
+  backend-aware dispatcher (`lumenairy.backend`).
 - **Persistence** — unified HDF5 / Zarr storage dispatch,
   `append_plane` / `load_planes` for very large
   multi-plane simulations, FITS field I/O, run-replay

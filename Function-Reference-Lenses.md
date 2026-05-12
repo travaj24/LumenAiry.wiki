@@ -6,10 +6,12 @@ the same shape, advancing the wave through some kind of refractive
 element.  This page documents every public function with full
 parameter detail.
 
-All functions accept `use_gpu=True` to run on a CUDA GPU when CuPy
-is installed; the input/output array type follows the input
-(host -> host, device -> device).  Unless noted otherwise, all
-spatial inputs are SI metres.
+All functions accept `use_gpu=True` to run on a GPU when CuPy is
+installed — either NVIDIA CUDA (`cupy-cuda12x`) or AMD ROCm
+(`cupy-rocm-6-1`) wheels work identically since both expose the
+same `cupy` namespace.  The input/output array type follows the
+input (host -> host, device -> device).  Unless noted otherwise,
+all spatial inputs are SI metres.
 
 ## Quick chooser
 
