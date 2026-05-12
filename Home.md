@@ -67,6 +67,8 @@ with classical ray-trace prescriptions in the same workflow.
 | Walk through a real end-to-end design | [[Tutorial: First Propagation]] |
 | See end-to-end runnable workflows | the `examples/` folder in the repo |
 | Validate your install or a contribution | the `validation/` folder in the repo |
+| Compare Lumenairy OPDs against Zemax / rayoptics / Optiland / OPDPy | [[OPD Ray-Trace Validation]] |
+| See the in-tree validation index | [[Validation and Accuracy]] |
 | Contribute a fix or feature | the [CONTRIBUTING.md](https://github.com/travaj24/LumenAiry/blob/main/CONTRIBUTING.md) in the repo |
 
 ## Project links

@@ -98,6 +98,11 @@ propagator infrastructure changes.  Each of these libraries is a
 mature and trusted reference in its own right, and the agreement we
 see across them gives strong confidence in Lumenairy's results.
 
+> **See the dedicated [[OPD Ray-Trace Validation]] page** for the
+> per-lens 5-way comparison figures (Lumenairy vs OPDPy, rayoptics,
+> Optiland, and **Zemax OpticStudio** via the ZOS-API) across 13
+> lens forms -- the most comprehensive cross-check in the repo.
+
 The libraries:
 
 | Library | Approach |
