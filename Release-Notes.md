@@ -5,6 +5,7 @@ See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 
 ## Quick index
 
+- [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
 - [3.9.0](#whats-new-in-3-9-0)
 - [3.8.2](#whats-new-in-3-8-2)
@@ -26,6 +27,97 @@ See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 - [3.5.2](#whats-new-in-3-5-2)
 - [3.5.1](#whats-new-in-3-5-1)
 - [3.5.0](#whats-new-in-3-5-0)
+
+---
+
+## What's new in 4.0.1
+
+**Bug-fix patch from the post-4.0 deep audit.**  A multi-agent
+correctness / performance / API / scope review of 4.0.0 surfaced
+five real or latent bugs and a handful of polish items.  This
+release ships fixes + regression tests for each verified bug.
+Pure-additive; no breaking changes.
+
+### Fixed
+
+* **Off-axis `eval_image_plane_wfe` chief-ray N-fallback.**  The
+  new off-axis path I shipped in 4.0 had
+  ``N_chief = float(Nd[chief]) if Nd[chief] != 0 else 1.0`` --
+  an exact-zero comparison plus a non-physical unit-vector
+  default for grazing-incidence chief rays.  4.0.1 replaces this
+  with ``abs(N_chief) < 1e-12`` -> ``(nan, nan)`` so pathological
+  cases produce visible NaN outputs rather than silent wrong
+  results.  See
+  [`lumenairy/analysis/image_plane_wfe.py`](https://github.com/travaj24/LumenAiry/blob/main/lumenairy/analysis/image_plane_wfe.py).
+
+* **Ray-trace direction-cosine zero-magnitude silent unit-vector.**
+  After ``_refract`` and ``_reflect``, the renormalisation step
+  was ``mag = np.maximum(mag, 1e-30); rays.L /= mag``, which
+  turned a numerically-degenerate ``(0, 0, 0)`` direction-cosine
+  vector into a bogus unit vector along ``(0, 0, 1e-30)``.  Now
+  flags such rays with ``RAY_NAN`` so downstream diagnostics
+  catch the pathology.  See
+  [`lumenairy/raytrace/core.py`](https://github.com/travaj24/LumenAiry/blob/main/lumenairy/raytrace/core.py).
+
+* **`BSDFModel` base class was a regular class with
+  `NotImplementedError`** in its `evaluate`/`sample` methods --
+  meaning users who accidentally instantiated the base got a
+  deferred runtime error at first method call instead of a loud
+  failure at construction.  Promoted to an explicit ``abc.ABC``
+  with ``@abstractmethod`` decorators.  Direct instantiation now
+  raises ``TypeError`` immediately; concrete subclasses
+  (`LambertianBSDF`, `GaussianBSDF`, `HarveyShackBSDF`)
+  unchanged.
+
+### Documentation
+
+* **`rcwa_1d` was misadvertised.**  The name suggests full
+  Rigorous Coupled-Wave Analysis but the implementation is an
+  analytical thin-grating scalar approximation (reflection
+  hardcoded to zero; no S-matrix interface matching, which is
+  explicitly disclosed in the module-level docstring).  Added
+  the honest-name alias ``thin_grating_efficiency_1d`` so users
+  can call the function under a name that reflects what it
+  actually computes.  ``rcwa_1d`` is reserved for a future genuine
+  RCWA implementation.
+
+* **`create_hermite_gauss` / `create_laguerre_gauss`
+  normalisation note.**  These helpers use grid-numerical
+  power-normalisation while the asymptotic modal-propagator's
+  internal basis uses analytical normalisation.  The two
+  conventions agree to ~1e-6 on typical grids
+  (``L >= 4 w0``) but can differ on tight grids that clip the
+  Gaussian tails.  Both docstrings now call this out with
+  guidance to prefer the asymptotic module's internal basis when
+  chaining through the modal-asymptotic propagator.
+
+### Validation
+
+* 4 new regression tests guard against each verified bug
+  re-emerging:
+  - chief-ray N-fallback uses ``abs() < eps`` + NaN return
+  - `_refract`/`_reflect` flag zero-mag rays as RAY_NAN
+  - `thin_grating_efficiency_1d` bit-identical to `rcwa_1d`
+  - `BSDFModel` instantiation raises `TypeError`
+* 29/29 validation files pass.
+
+### Audit findings deferred to future releases
+
+The deep audit also surfaced a set of *non-bug* observations
+that don't fit a patch release:
+
+* **DM influence-function memory footgun** -- the
+  `DeformableMirror` constructor pre-allocates ``(n_act², N, N)``,
+  which is 8 GB for a 32x32 DM on 1024x1024 grid.  Fix is a
+  lazy-IF / sparse-RBF rewrite (not patch-scope).
+* **API breadth** -- 7 lens APIs, 11+ propagators, 200+ flat
+  exports.  The smart `propagate(...)` dispatcher helps but
+  doesn't fully eliminate the choice paralysis.  Targeted for a
+  future polish release (sub-namespace organisation,
+  deprecation of legacy lens APIs).
+* **No unit-test layer separate from the integration `validation/`
+  suite.**  The biggest hygiene gap in the library.  Targeted for
+  the next minor release.
 
 ---
 
