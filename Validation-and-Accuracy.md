@@ -138,6 +138,44 @@ air-gap doublet, and infinity-conjugate.
 > RMS for 10 of 13 lens forms) and **Lum-vs-Zemax agreement at
 > 0.5-1.5% of WFE RMS** for normal lenses.  The full results
 > table is below.
+>
+> **Lumenairy 4.2.0** adds named factory helpers
+> [`zemax_pupil_grid(N=512)`](Function-Reference-Analysis#zemax_pupil_grid)
+> and [`chebyshev_pupil_grid(N=31)`](Function-Reference-Analysis#chebyshev_pupil_grid)
+> so the grid-matching idiom is a one-liner:
+>
+> ```python
+> px, py = la.zemax_pupil_grid(N=512)
+> wfe = la.eval_image_plane_wfe(prescription, wavelength,
+>                                  pupil_grid=(px, py))
+> # wfe.opd_w[i] is now point-for-point comparable to Zemax
+> # WavefrontMap[i] at sampling 512x512.
+> ```
+
+### Grid-mismatch quantification (L1 deep-dive)
+
+The figure below — produced by ``xcheck_grid_matching.py`` —
+isolates the grid-matching effect for the L1 reference lens.
+
+![L1 grid-matching deep-dive](images/fig_grid_matching.png)
+
+Left panel: at N=31, switching from KDTree-NN to exact grid
+matching drops the raw Lum-vs-rayoptics diff from **50 mw to
+0.19 mw** (261x reduction).  The same swap against Optiland and
+Zemax gives no improvement because those libraries already use
+uniform-square pupil grids identical to Lumenairy's default --
+KDTree-NN finds the right pairings for free.
+
+Middle panel: N-scaling sweep.  The KDTree-NN diff stays flat
+at ~30-60 mw across all N because the noise is *geometric grid
+mismatch*, not 1/N^2 interpolation noise.  Grid matching
+collapses it to ~0.2 mw at every N -- the true Lum-vs-rayoptics
+physics floor.
+
+The "match Zemax / match rayoptics" idiom is now one of the
+canonical workflows for verifying that a custom optical design
+in Lumenairy reproduces the result you'd get in
+commercial-tool-X to within the per-ray physics floor.
 
 ### Lumenairy 4.1.0 grid-matched results at N=512
 
