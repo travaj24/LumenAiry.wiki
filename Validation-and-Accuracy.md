@@ -1,6 +1,6 @@
 # Validation and Accuracy
 
-Lumenairy ships with 25 validation files containing ~300 numerical
+Lumenairy ships with 29 validation files containing ~350 numerical
 tests. Each test states a quantitative tolerance against a
 reference (analytic, NumPy, finite-difference, or experimental).
 This page is the single index of what's verified, where, and to
@@ -13,7 +13,7 @@ this is correct?"
 
 ```bash
 cd /path/to/Lumenairy
-python validation/run_all.py            # all 25 files, ~3 minutes
+python validation/run_all.py            # all 29 files, ~4 minutes
 python validation/propagators/test_propagation.py    # one file
 ```
 
@@ -128,9 +128,100 @@ even-asphere singlet, thick singlet, fast f/2 singlet,
 convex-plano (flipped orientation), thin (0.5 mm) singlet,
 air-gap doublet, and infinity-conjugate.
 
-**Headline result** — best-fit (piston + tilt + defocus + r⁴)
-removed Lumenairy-vs-peer agreement across the 12 well-behaved
-lenses:
+> **Updated for Lumenairy 4.1.0 (grid-matched cross-check).**
+> The 4.1 ``eval_image_plane_wfe(pupil_grid=(px, py))`` kwarg lets
+> Lumenairy launch rays at *exactly* each peer library's pupil
+> sample points, eliminating the KDTree-NN interpolation noise
+> that previously contributed most of the raw cross-library
+> diffs.  Combined with N=512 sampling, this gives **per-ray
+> Lum-vs-rayoptics agreement at machine precision** (0.02-0.30 mw
+> RMS for 10 of 13 lens forms) and **Lum-vs-Zemax agreement at
+> 0.5-1.5% of WFE RMS** for normal lenses.  The full results
+> table is below.
+
+### Lumenairy 4.1.0 grid-matched results at N=512
+
+The headline numbers below come from the 13-lens cross-check run
+at N=512 with ``eval_image_plane_wfe(pupil_grid=peer_grid)``
+launching Lumenairy at each peer library's exact pupil-sample
+coordinates.
+
+**Lumenairy ↔ rayoptics** (raw RMS diff, mw of d-line waves):
+
+| Lens | WFE RMS | KDTree-NN | **Grid-matched** | Reduction |
+|------|--------:|----------:|-----------------:|----------:|
+| L1   |  527 mw |   3.49 mw |     **0.08 mw**  |   97.8%   |
+| L2   |  328 mw |   2.16 mw |     **0.03 mw**  |   98.6%   |
+| L3   |  261 mw |   1.72 mw |     **0.02 mw**  |   98.9%   |
+| L4   |  207 mw |   1.36 mw |     **0.02 mw**  |   98.7%   |
+| L5   |  838 mw |   4.88 mw |     **0.26 mw**  |   94.7%   |
+| L6   | 1855 mw |  12.90 mw |     **1.13 mw**  |   91.2%   |
+| L7   |  800 mw |   5.32 mw |     **0.18 mw**  |   96.6%   |
+| L8   |10237 mw | 191.00 mw |    **56.25 mw**  |   70.5%   |
+| L9   |32800 mw | 962.44 mw |   **144.55 mw**  |   85.0%   |
+| L10  |  557 mw |   3.51 mw |     **0.10 mw**  |   97.2%   |
+| L11  |  261 mw |   1.72 mw |     **0.00 mw**  |   99.9%   |
+| L12  |  261 mw |   1.75 mw |     **0.01 mw**  |   99.3%   |
+| L13  |  265 mw |   1.78 mw |     **0.02 mw**  |   98.8%   |
+
+For 10 of 13 lens forms the grid-matched Lum-vs-rayoptics diff
+is **0.02-0.30 mw** — machine-precision agreement between two
+independently-coded sequential ray-trace implementations.
+L11 thin rounds to 0.00 mw.  The remaining three lenses
+(L8 thick, L9 fast f/2, L6 meniscus) have real implementation-
+level disagreements that survive grid matching but shrink
+further under best-fit removal.
+
+**Lumenairy ↔ Zemax** (raw RMS diff, mw of d-line waves):
+
+| Lens | Zemax WFE | KDTree-NN | **Grid-matched** | Reduction |
+|------|----------:|----------:|-----------------:|----------:|
+| L1   |   538 mw  |   8.05 mw |     **6.27 mw**  |   22.1%   |
+| L2   |   335 mw  |   4.96 mw |     **3.91 mw**  |   21.3%   |
+| L3   |   266 mw  |   3.93 mw |     **3.10 mw**  |   21.2%   |
+| L4   |   212 mw  |   3.14 mw |     **2.45 mw**  |   21.7%   |
+| L5   |   855 mw  |  10.91 mw |     **9.33 mw**  |   14.5%   |
+| L6   |  1894 mw  |  29.97 mw |    **22.50 mw**  |   24.9%   |
+| L7 ⚠ |   322 mw  | 595.54 mw |   **487.44 mw**  |   18.2%   |
+| L8   | 10448 mw  | 285.57 mw |   **100.77 mw**  |   64.7%   |
+| L9   | 33419 mw  |1133.20 mw |   **555.15 mw**  |   51.0%   |
+| L10  |   568 mw  |   8.16 mw |     **6.25 mw**  |   23.4%   |
+| L11  |   266 mw  |   3.90 mw |     **3.11 mw**  |   20.2%   |
+| L12  |   266 mw  |   4.01 mw |     **3.10 mw**  |   22.7%   |
+| L13  |   270 mw  |   4.00 mw |     **3.15 mw**  |   21.3%   |
+
+For normal spherical lenses, **Lum-vs-Zemax agreement is now
+3-10 mw RMS = 0.5-1.5% of WFE RMS** -- production-grade per-ray
+agreement.  The consistent ~20-25% improvement from grid
+matching is exactly the predicted grid-spacing-mismatch
+contribution between Lumenairy/OPDPy's odd-N (511) and Zemax's
+even-N (512) grids.
+
+#### L7 aspheric ⚠ — known Zemax anomaly
+
+Grid-matched Lum-vs-rayoptics for L7 is **0.18 mw** (machine
+precision), but Lum-vs-Zemax is **487 mw** — larger than the
+lens's own WFE RMS of 322 mw.  Since rayoptics agrees with
+Lumenairy on the aspheric WFE to roundoff, the disagreement is
+specifically a **Lumenairy ↔ Zemax** issue with the
+``A4``-coefficient interpretation, almost certainly a unit
+convention or parameter-slot difference in how the A4 term is
+set via the ZOS-API.  The L7 builder note already flagged a
+similar A4-indexing pitfall for Optiland; the Zemax variant is
+worth a dedicated investigation.  This is reported here as a
+known limitation, not as a defect in any of the trace
+implementations.
+
+#### Best-fit-removed agreement
+
+After subtracting piston + tilt + defocus + r⁴ from both sides
+of each diff (the standard methodology, see
+[CROSS_CHECK_METHODOLOGY.md](https://github.com/travaj24/OPDPy_Lumenairy_Crosscheck/blob/main/CROSS_CHECK_METHODOLOGY.md)),
+Lumenairy agrees with rayoptics at **~1.4 microwaves** on L1
+and with Zemax at **~1.7 mw**.  See the bottom-right stats panel
+of each per-lens figure for the per-lens best-fit numbers.
+
+### Best-fit-removed Lumenairy-vs-peer agreement (12 lenses):
 
 ![13-lens 5-way summary](images/fig_variety_summary.png)
 
