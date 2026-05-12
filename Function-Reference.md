@@ -86,6 +86,11 @@ end-to-end workflow:
   mask, scalar vortex, Lyot stop, entrance-pupil apodizer.  Pair
   with the MFT propagator family for the focal-plane-zoom
   pipeline.
+- **[[Function Reference Adaptive Optics]]** *(4.0+)* — `DeformableMirror`
+  (Gaussian-IF actuator grid), `zernike_modal_basis` /
+  `slope_to_modal` (SH-WFS reconstructor), `LeakyIntegrator`
+  (closed-loop control law).  Compose with `shack_hartmann` and
+  `generate_turbulence_screen` for end-to-end AO simulation.
 
 The remaining modules are summarised below.
 

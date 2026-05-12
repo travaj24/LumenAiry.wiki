@@ -77,13 +77,33 @@ with classical ray-trace prescriptions in the same workflow.
   focal-plane zoom; coronagraph templates (Lyot focal-plane
   mask, scalar vortex, Lyot stop, entrance-pupil apodizer); end-
   to-end vortex+Lyot pipeline validated to >2 orders of on-axis
-  starlight suppression.
+  starlight suppression; `coronagraph_contrast_curve` for radial
+  contrast plots in λ/D units.
+- **Adaptive optics** *(4.0+)* — Gaussian-influence-function
+  deformable mirror (`DeformableMirror`), Zernike slope-to-modal
+  reconstructor (`zernike_modal_basis` + `slope_to_modal`), and
+  leaky-integrator control law (`LeakyIntegrator`) that compose
+  with the existing Shack-Hartmann sensor and turbulence-screen
+  generator into a single-conjugate AO closed loop.
 - **Atmospheric & broadband imaging** — synthetic Kolmogorov /
   von Kármán turbulence phase screens (`generate_turbulence_screen`,
   outer / inner scale support); polychromatic PSF accumulation
   (`polychromatic_psf`) for broadband-detector simulation with
   chromatic-defocus broadening; spectrally-weighted Strehl
   (`polychromatic_strehl`).
+- **Field-dependent image-quality analysis** *(4.0+)* — off-axis
+  image-plane wavefront error (`eval_image_plane_wfe` now accepts
+  `field=(Hx, Hy)` + `field_max_m`), full field grid
+  (`field_grid_wfe(prescription, wavelength, field_max_m, n_field)`)
+  for the standard "PV / RMS / Strehl across the field" plot,
+  paraxial helpers (`field_of_view`, `f_number`,
+  `optical_invariant`, `defocus_waves_to_zernike`,
+  `astigmatism_waves_to_zernike`).
+- **Realistic detector model** *(4.0+)* — `apply_detector` now
+  models hot-pixel maps, cosmic-ray strikes (Poisson count +
+  uniform location), and Bayer-pattern colour-filter arrays
+  alongside the existing Poisson shot noise and Gaussian read
+  noise.
 - **Phase-space asymptotic propagator** — LG / HG modal
   basis, canonical-polynomial OPD fits, aberration tensor,
   Wick-moment computation, fast wavefront reconstruction;

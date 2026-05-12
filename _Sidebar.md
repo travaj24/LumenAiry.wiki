@@ -5,6 +5,8 @@
 - [[Installation]]
 - [[Quickstart]]
 - [[Tutorial: First Propagation]]
+- [[Migration Guide]] — for users arriving from POPPy / HCIPy / prysm / Optiland
+- [[Glossary]] — conceptual cheat-sheets (ASM vs MFT, sign conventions)
 
 ### Desktop GUI (beta)
 
@@ -34,6 +36,7 @@
   - [[Function Reference Asymptotic]]
   - [[Function Reference Polarization]]
   - [[Function Reference Coronagraphs]]
+  - [[Function Reference Adaptive Optics]]
   - [[Function Reference Prescriptions]]
   - [[Function Reference Through-Focus]]
   - [[Function Reference Storage]]

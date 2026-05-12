@@ -5,6 +5,7 @@ See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 
 ## Quick index
 
+- [4.0.0](#whats-new-in-4-0-0)
 - [3.9.0](#whats-new-in-3-9-0)
 - [3.8.2](#whats-new-in-3-8-2)
 - [3.8.0](#whats-new-in-3-8-0)
@@ -25,6 +26,192 @@ See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 - [3.5.2](#whats-new-in-3-5-2)
 - [3.5.1](#whats-new-in-3-5-1)
 - [3.5.0](#whats-new-in-3-5-0)
+
+---
+
+## What's new in 4.0.0
+
+**Polish + Tier-1-gap-closing release.**  A four-tier audit of the
+library (API consistency, sign / unit conventions, cross-module
+pipelines, peer-library feature parity) surfaced a set of verified
+bugs and genuine functional gaps; 4.0 ships fixes for all of them
+plus a batch of new helpers.  Pure-additive -- no breaking changes.
+
+> **The GUI is in beta.**  See
+> [LumenAiry Designer (GUI Beta)](LumenAiry-Designer-%28GUI-Beta%29).
+
+### Adaptive optics primitives (new module `lumenairy.ao`)
+
+The most-requested gap from the audit: closed-loop AO simulation.
+4.0 ships the four building blocks needed to wire one up end-to-end.
+
+* [`DeformableMirror(n_actuators, pitch, dx, N,
+  inter_actuator_coupling=0.15)`](Function-Reference-Adaptive-Optics#deformablemirror) --
+  Gaussian-influence-function DM on a Cartesian actuator grid.
+* [`zernike_modal_basis(n_modes, n_lenslets, semi_aperture,
+  first_mode=1)`](Function-Reference-Adaptive-Optics#zernike_modal_basis)
+  + [`slope_to_modal(slopes, basis)`](Function-Reference-Adaptive-Optics#slope_to_modal) --
+  slope-to-Zernike-coefficient reconstructor for SH-WFS output.
+* [`LeakyIntegrator(gain, n_modes, leak=0.0)`](Function-Reference-Adaptive-Optics#leakyintegrator) --
+  first-order leaky-integrator control law.
+
+Compose with the existing
+[`shack_hartmann`](Function-Reference-Analysis)
+and [`generate_turbulence_screen`](Function-Reference#optical-elements-lumenairy-elements)
+for a full single-conjugate AO closed loop.  See the
+[new wiki page](Function-Reference-Adaptive-Optics) for the
+canonical pipeline.
+
+### Off-axis image-plane wavefront error
+
+The audit's other Tier-1 gap.  `eval_image_plane_wfe` now accepts
+off-axis field points instead of raising `NotImplementedError`.
+
+* [`eval_image_plane_wfe(field=(Hx, Hy), field_max_m=...)`](Function-Reference-Analysis#eval_image_plane_wfe) --
+  off-axis fields supported.  ``field_max_m`` is the object-space
+  half-field radius in metres corresponding to `|H| = 1`.  The
+  reference-sphere kernel now generalises to arbitrary
+  ``(cx, cy, cz)`` sphere centres; the chief-ray transverse
+  position at the image plane is computed by free-space
+  propagation from the last lens vertex.
+* [`field_grid_wfe(prescription, wavelength, field_max_m, n_field=5,
+  ...)`](Function-Reference-Analysis) -- wraps `eval_image_plane_wfe` over a
+  Cartesian field grid and returns `(Hx, Hy, pv_waves, rms_waves,
+  strehl, img_d_m, wfe_per_field)`.  The standard "image quality
+  across the field" plot in one call.
+
+```python
+import lumenairy as la
+p = la.thorlabs_lens('AC254-100-C')
+p['object_distance'] = 0.5
+grid = la.field_grid_wfe(p, 1.31e-6, field_max_m=2e-3, n_field=5)
+rms_field = grid['rms_waves']           # 5x5 RMS-WFE map
+```
+
+### Coronagraph contrast-curve helper
+
+* [`coronagraph_contrast_curve(psf_coro, psf_ref, dx_focal,
+  wavelength, f_eff, ...)`](Function-Reference-Coronagraphs) --
+  radial contrast vs angular separation in `λ·f/D` units.  Three
+  azimuthal-reduction modes (`'mean'` / `'median'` / `'rms'`).
+  Sits on top of the 3.9.0 coronagraph templates.
+
+### Paraxial-design helpers (new `lumenairy.raytrace.paraxial`)
+
+* [`field_of_view(prescription, wavelength)`](Function-Reference-Raytrace) --
+  `(half_FoV_rad, half_FoV_object_m)`.
+* `f_number(prescription, wavelength)` -- paraxial `EFL / D`.
+* `optical_invariant(efl, f_number, ...)` -- Lagrange invariant.
+* `defocus_waves_to_zernike(d)` -- convert geometric defocus to
+  the OSA `c(2, 0)` coefficient.
+* `astigmatism_waves_to_zernike(a)` -- same for `(2, ±2)`.
+
+### Prescription schema unification
+
+* [`normalize_prescription(prescription)`](Function-Reference-Prescriptions) --
+  returns a deep-copied prescription with the canonical superset of
+  schema keys populated, regardless of which loader / builder
+  produced the input.  Avoids the silent-fallback bugs the audit
+  surfaced (for instance, `monte_carlo_tolerancing` perturbing only
+  `'surfaces'` and silently skipping mirrors in `'elements'`).
+
+### JonesField bound analysis methods
+
+* `jf.stokes_parameters()`, `jf.degree_of_polarization()`,
+  `jf.polarization_ellipse()` -- bound forms of the existing
+  module-level helpers so chained pipelines
+  (`jf.propagate(...).stokes_parameters()`) compose cleanly.
+
+### Storage round-trip dtype preservation
+
+* `save_field_h5(..., preserve_dtype=True)` and
+  `save_planes_h5(..., preserve_dtype=True)` keep native
+  complex64 / complex128 precision across the file round-trip.
+  Defaults to the historical complex128-coercion for back-compat.
+
+### Realistic detector noise
+
+* [`apply_detector`](Function-Reference-Analysis) gains four new
+  kwargs:
+
+  * `hot_pixel_map` -- boolean defect map (saturated pixels).
+  * `cosmic_ray_rate` + `cosmic_ray_amp_e` -- Poisson strike count
+    + per-strike charge.
+  * `bayer_pattern` (`'RGGB'` / `'BGGR'` / `'GRBG'` / `'GBRG'`) +
+    `bayer_qe=(R, G, B)` -- per-cell QE mosaic for RGB CFAs.
+
+### Source-normalisation control
+
+`create_gaussian_beam`, `create_hermite_gauss`, and
+`create_laguerre_gauss` all accept a `normalize` kwarg with
+`'peak'` / `'power'` / `'none'` options.  Each function preserves
+its historical default; pass `normalize='power'` to homogenise
+across the source family.
+
+### Verified bug fixes
+
+* `apply_zernike_aberration` now accepts a `dy` kwarg.  Previous
+  versions hardcoded `dx` for both axes, silently breaking on
+  rectangular grids.
+* `create_hermite_gauss` and `create_laguerre_gauss` now accept a
+  `dy` kwarg and an `(Ny, Nx)` tuple for `N`.  Same bug.
+* `JonesField` previously had no bound `stokes_parameters` /
+  `degree_of_polarization` / `polarization_ellipse` methods --
+  callers had to round-trip through the scalar API.  Now bound.
+
+### Analysis-layer + element-family backend preservation
+
+* `beam_centroid`, `beam_d4sigma`, `beam_power`, `strehl_ratio`,
+  `compute_psf`, `compute_otf`, `compute_mtf` now dispatch through
+  `lumenairy.backend.array_namespace`.  CuPy / JAX field inputs no
+  longer silently coerce to NumPy.
+* Same dispatch added to `apply_aperture` and
+  `apply_gaussian_aperture`.
+
+### New wiki pages
+
+* [Function Reference - Adaptive Optics](Function-Reference-Adaptive-Optics)
+* [Migration Guide](Migration-Guide) -- POPPy / HCIPy / prysm /
+  Optiland / rayoptics -> LumenAiry function mapping.
+* [Glossary](Glossary) -- sign / unit conventions + when-to-use-which
+  propagator cheat-sheet.
+
+### Validation
+
+* **29 / 29 validation files pass** (up from 27 / 27 in 3.9.0).
+* Two new files: `test_ao.py` (12 tests covering DM, modal
+  reconstructor, integrator, end-to-end zero-aberration sanity
+  check) and `test_coherence.py` (7 tests covering
+  `koehler_image`, `extended_source_image`, `mutual_coherence` --
+  previously untested).
+* ~30 new tests across existing files covering off-axis WFE,
+  field grid, paraxial helpers, schema normalisation, contrast
+  curve, detector noise sources, JonesField bound methods, and
+  `dy` support.
+
+### Files changed (library)
+
+* New: `lumenairy/ao.py`, `lumenairy/raytrace/paraxial.py`.
+* Edited: `lumenairy/__init__.py`,
+  `lumenairy/elements/elements.py`,
+  `lumenairy/elements/polarization.py`,
+  `lumenairy/sources/core.py`,
+  `lumenairy/analysis/analysis.py`,
+  `lumenairy/analysis/image_plane_wfe.py`,
+  `lumenairy/analysis/detector.py`,
+  `lumenairy/io/prescriptions.py`,
+  `lumenairy/io/storage.py`,
+  `lumenairy/raytrace/__init__.py`,
+  `lumenairy/elements/__init__.py`,
+  `lumenairy/analysis/__init__.py`,
+  `lumenairy/io/__init__.py`.
+
+### Files changed (wiki)
+
+* New: `Function-Reference-Adaptive-Optics.md`,
+  `Migration-Guide.md`, `Glossary.md`.
+* Edited: `_Sidebar.md`, `Function-Reference.md`, `Home.md`,
+  `Release-Notes.md`.
 
 ---
 
