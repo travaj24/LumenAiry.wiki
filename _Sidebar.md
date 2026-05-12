@@ -1,18 +1,7 @@
 ### Getting started
 
 - [[Home]]
-- [[What's New in 3.6.1]]
-- [[What's New in 3.6.0]]
-- [[What's New in 3.5.9]]
-- [[What's New in 3.5.8]]
-- [[What's New in 3.5.7]]
-- [[What's New in 3.5.6]]
-- [[What's New in 3.5.5]]
-- [[What's New in 3.5.4]]
-- [[What's New in 3.5.3]]
-- [[What's New in 3.5.2]]
-- [[What's New in 3.5.1]]
-- [[What's New in 3.5.0]]
+- [[Release Notes]] — all "What's New" sections, newest first
 - [[Installation]]
 - [[Quickstart]]
 - [[Tutorial: First Propagation]]
@@ -21,7 +10,7 @@
 
 - [[LumenAiry Designer (GUI Beta)]]
 
-### Reference
+### Theory & validation
 
 - [[Theory and Conventions]]
 - [[Phase Conventions and Inter-Library Comparison]]
@@ -31,9 +20,13 @@
 - [[Huygens-Fresnel Path Integration]]
 - [[Gaussian Beamlet Decomposition]]
 - [[Multi-Huygens-Surface and Patches]]
+
+### Function reference
+
 - [[Function Reference]] (index)
   - [[Function Reference Lenses]]
   - [[Function Reference Propagation]]
+  - [[Function Reference Advanced Propagators]]
   - [[Function Reference Sources]]
   - [[Function Reference Analysis]]
   - [[Function Reference Raytrace]]

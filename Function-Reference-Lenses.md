@@ -598,10 +598,50 @@ recommended for clean Gaussian-wing containment.
 
 ---
 
+## JAX-traceable variants
+
+The two main lens-application primitives have JAX twins that
+support `jax.grad` and `jax.jit` for design-optimisation /
+autodiff workflows:
+
+### `apply_real_lens_traced_jax`
+
+```python
+apply_real_lens_traced_jax(E_in, prescription, wavelength, dx,
+                            **kwargs) -> jax.Array
+```
+
+Functional / immutable JAX version of `apply_real_lens_traced`.
+Same API; takes JAX arrays in / returns JAX arrays.  Used by the
+gradient-based design-optimisation loops in
+[[Function Reference Optimization]].  Validated against the
+NumPy version to < 10 nm RMS OPD on a moderate singlet (see
+`validation/test_lenses.py`).
+
+### `apply_real_lens_maslov_jax`
+
+```python
+apply_real_lens_maslov_jax(E_in, prescription, wavelength, dx,
+                            **kwargs) -> jax.Array
+```
+
+JAX version of `apply_real_lens_maslov`.  Agrees with
+`apply_real_lens_traced_jax` to within `1e-12` away from caustics.
+
+Both functions require `jax` installed (`pip install jax[cpu]`
+or `jax[cuda]`).  They live alongside the NumPy versions and
+default behaviour is unchanged for NumPy users.
+
+---
+
 ## See also
 
 - [[Function Reference]] — index of every public function across
   modules.
+- [[Function Reference Raytrace]] — `trace_jax`, `JaxRayState` for
+  JAX-traceable ray-trace primitives.
+- [[Function Reference Backend]] — `array_namespace`,
+  `to_backend`, FFT / RNG dispatch.
 - [[Theory and Conventions]] — the math behind `apply_real_lens`'s
   per-surface OPD and in-glass ASM.
 - The `validation/test_lenses.py` and

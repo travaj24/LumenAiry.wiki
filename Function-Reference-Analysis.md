@@ -316,7 +316,7 @@ Zemax / Code V / OSLO.  It's the natural complement to
 [`apply_real_lens_traced`](Function-Reference-Lenses#apply_real_lens_traced),
 which returns the **lens-exit** OPL (the right input for
 downstream ASM / Fresnel propagation).  See
-[[What's New in 3.8.0]] for the full design rationale.
+[Release Notes / 3.8.0](Release-Notes#whats-new-in-3-8-0) for the full design rationale.
 
 ### `eval_image_plane_wfe`
 

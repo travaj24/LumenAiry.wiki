@@ -59,7 +59,7 @@ with classical ray-trace prescriptions in the same workflow.
 
 | If you want to... | Read |
 |---|---|
-| See what landed in the latest release | [[What's New in 3.8.2]] · [[What's New in 3.8.0]] · [[What's New in 3.7.10]] · [[What's New in 3.7.9]] · [[What's New in 3.7.8]] · [[What's New in 3.7.7]] · [[What's New in 3.7.6]] · [[What's New in 3.6.1]] · [[What's New in 3.6.0]] · [[What's New in 3.5.9]] · [[What's New in 3.5.8]] · [[What's New in 3.5.7]] · [[What's New in 3.5.6]] · [[What's New in 3.5.5]] · [[What's New in 3.5.4]] · [[What's New in 3.5.3]] · [[What's New in 3.5.2]] · [[What's New in 3.5.1]] · [[What's New in 3.5.0]] |
+| See what landed in the latest release | [[Release Notes]] |
 | Drive the library through a desktop GUI (beta) | [[LumenAiry Designer (GUI Beta)]] |
 | Install the library | [[Installation]] |
 | Run your first propagation in 10 lines | [[Quickstart]] |
@@ -67,8 +67,7 @@ with classical ray-trace prescriptions in the same workflow.
 | Walk through a real end-to-end design | [[Tutorial: First Propagation]] |
 | See end-to-end runnable workflows | the `examples/` folder in the repo |
 | Validate your install or a contribution | the `validation/` folder in the repo |
-| Compare Lumenairy OPDs against Zemax / rayoptics / Optiland / OPDPy | [[OPD Ray-Trace Validation]] |
-| See the in-tree validation index | [[Validation and Accuracy]] |
+| See accuracy claims + inter-library cross-validation (incl. Zemax / rayoptics / Optiland / OPDPy) | [[Validation and Accuracy]] |
 | Contribute a fix or feature | the [CONTRIBUTING.md](https://github.com/travaj24/LumenAiry/blob/main/CONTRIBUTING.md) in the repo |
 
 ## Project links

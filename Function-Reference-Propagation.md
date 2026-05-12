@@ -5,6 +5,14 @@ propagators, each suited to a different regime.  All accept a
 complex 2-D field and return a complex 2-D field; coordinate
 conventions follow [[Theory and Conventions]].
 
+> **Looking for GBD, HFPI, vectorial HFPI, MHS pipelines, or
+> sub-aperture patch propagation?**  Those are *specialty*
+> propagators that handle regimes the classical free-space ones
+> can't; they have their own reference page —
+> [[Function Reference Advanced Propagators]].  Also see
+> [[Function Reference Asymptotic]] for the phase-space
+> asymptotic family.
+
 ## Quick chooser
 
 For a field of extent `L = N * dx` propagating distance `z`:
@@ -19,6 +27,10 @@ For a field of extent `L = N * dx` propagating distance `z`:
 | Few-wavelength near field, no band-limit smearing | [`rayleigh_sommerfeld_propagate`](#rayleigh_sommerfeld_propagate) |
 | Quick-and-dirty paraxial regime | [`fresnel_propagate`](#fresnel_propagate) |
 | Resample a field onto a new grid | [`resample_field`](#resample_field) |
+| Auto-pick propagator from field + distance | `propagate(E, z, ...)` — see [[Function Reference Advanced Propagators]] |
+| Modal beamlet propagation through compound systems | `propagate_gbd_*` — see [[Function Reference Advanced Propagators]] |
+| Monte-Carlo path-integral propagation (rough surfaces, scattering) | `propagate_hfpi_*` — see [[Function Reference Advanced Propagators]] |
+| Large grids via patch decomposition | `propagate_subaperture_asymptotic` — see [[Function Reference Advanced Propagators]] |
 
 ---
 

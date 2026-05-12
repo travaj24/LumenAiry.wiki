@@ -475,10 +475,71 @@ Per-surface ray statistics: positions, angles, OPL, status counts.
 
 ---
 
+## JAX-traceable ray trace
+
+For autodiff-style design optimisation, Lumenairy ships a
+functional / immutable JAX variant of the trace pipeline:
+
+### `JaxRayState` / `make_jax_ray_state`
+
+```python
+@dataclass(frozen=True)
+class JaxRayState:
+    x: jax.Array; y: jax.Array; z: jax.Array
+    L: jax.Array; M: jax.Array; N: jax.Array
+    opd: jax.Array
+    alive: jax.Array
+    wavelength: float
+
+make_jax_ray_state(x, y, z, L, M, N, wavelength,
+                     opd=None, alive=None) -> JaxRayState
+```
+
+Immutable container of ray state for JAX tracing.  Replace
+`RayBundle`'s in-place mutations with functional updates suitable
+for `jax.jit` / `jax.grad`.
+
+### `trace_jax`
+
+```python
+trace_jax(state: JaxRayState,
+            surfaces: list[Surface],
+            wavelength: float,
+            output_filter: str = 'last') -> JaxRayState
+```
+
+JAX-traceable version of `trace`.  Same surface model, same
+Snell's law / Newton-Raphson intersection — but every operation
+is functional so the entire trace is differentiable via
+`jax.grad` for design optimisation.
+
+### `jax_state_to_raybundle` / `raybundle_to_jax_state`
+
+```python
+jax_state_to_raybundle(state: JaxRayState) -> RayBundle
+raybundle_to_jax_state(bundle: RayBundle) -> JaxRayState
+```
+
+Conversion utilities for bridging between NumPy `RayBundle`
+(mutable, fast) and `JaxRayState` (functional, differentiable).
+Use them at the boundaries of a JAX-jitted optimisation loop.
+
+See `validation/test_raytrace.py` (the
+``test_trace_jax_vs_numpy_*`` family of tests) for the
+agreement against NumPy `trace` (< 1 nm position, < 1 nm OPD on
+a moderate aspheric singlet).
+
+---
+
 ## See also
 
 - [[Function Reference Lenses]] — wave-side lens functions
   (`apply_real_lens_traced` is the integration point).
+- [[Function Reference Backend]] — `array_namespace`,
+  `to_backend`, FFT / RNG dispatch.
+- [Validation and Accuracy / Inter-library cross-validation](Validation-and-Accuracy#inter-library-cross-validation) — cross-library OPD agreement
+  (Lumenairy vs OPDPy / rayoptics / Optiland / Zemax) across
+  13 lens forms.
 - The `lumenairy.through_focus` module has higher-level
   through-focus / tolerancing helpers (`through_focus_scan`,
   `tolerancing_sweep`, `monte_carlo_tolerancing`) — see

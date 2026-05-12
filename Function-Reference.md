@@ -2,34 +2,60 @@
 
 Complete index of every function and class exported from
 `lumenairy`.  Modules with deep API surfaces have their own
-detail pages (linked below); the rest are listed inline with
-short descriptions.
+detail pages; smaller modules are listed inline with short
+descriptions.
 
 > **Sign and unit conventions in one line:** `exp(-i ω t)`, SI
 > metres for everything spatial, vacuum wavelengths in metres,
 > grids `(Ny, Nx)` centred at `(N//2, N//2)`.  See
 > [[Theory and Conventions]] for the full rules.
 
+## By tier — what to read first
+
+The library is organised in tiers that mirror a typical
+end-to-end workflow:
+
+| Tier | Pages | When |
+|---|---|---|
+| **Build a system** | [[Function Reference Sources]] · [[Function Reference Prescriptions]] · [[Function Reference Lenses]] | Defining the optical system (sources, prescriptions, lens elements). |
+| **Propagate** | [[Function Reference Propagation]] · [[Function Reference Advanced Propagators]] · [[Function Reference Asymptotic]] | Free-space propagation (ASM / Fresnel / Fraunhofer) and the specialty propagators (GBD, HFPI, MHS, sub-aperture). |
+| **Trace** | [[Function Reference Raytrace]] | Geometric ray-trace, ABCD, Seidel, spot / fan, first-order data, JAX-traceable trace. |
+| **Analyze** | [[Function Reference Analysis]] · [[Function Reference Polarization]] · [[Function Reference Through-Focus]] | Beam metrics, Strehl, PSF/MTF, Zernike, image-plane WFE, polarisation analysis, through-focus + tolerancing. |
+| **Optimise** | [[Function Reference Optimization]] | `design_optimize`, merit-term library, JAX-traceable variants. |
+| **Persist** | [[Function Reference Storage]] | Unified HDF5 / Zarr field storage. |
+| **Backend** | [[Function Reference Backend]] | NumPy / CuPy / JAX dispatch, FFT helpers, backend-aware RNG. |
+
 ## Detail pages
 
 - **[[Function Reference Lenses]]** — every refractive element:
   `apply_thin_lens`, `apply_spherical_lens`, `apply_aspheric_lens`,
-  `apply_real_lens`, `apply_real_lens_traced`,
-  `apply_real_lens_maslov`, `apply_cylindrical_lens`,
-  `apply_grin_lens`, `apply_axicon`, plus the surface-sag helpers
-  and the `check_grid_vs_apertures` pre-flight.
-- **[[Function Reference Propagation]]** — ASM, tilted ASM,
-  Fresnel, Fraunhofer, Rayleigh-Sommerfeld, Scalable-ASM,
-  resampling, plus FFT/cache backend control.
+  `apply_real_lens`, `apply_real_lens_traced` *(plus the
+  `_jax` variant for autodiff)*, `apply_real_lens_maslov` *(plus
+  `_jax`)*, `apply_cylindrical_lens`, `apply_grin_lens`,
+  `apply_axicon`, surface-sag helpers, `check_grid_vs_apertures`
+  pre-flight.
+- **[[Function Reference Propagation]]** — classical free-space:
+  ASM, tilted ASM, Fresnel, Fraunhofer, Rayleigh-Sommerfeld,
+  Scalable-ASM, resampling, FFT / cache backend control.
+- **[[Function Reference Advanced Propagators]]** *(new)* —
+  specialty propagators: smart dispatcher `propagate(...)`,
+  Gaussian Beamlet Decomposition (`propagate_gbd_*`),
+  Huygens-Fresnel Path Integration (`propagate_hfpi_*`), vector
+  HFPI for polarised fields, sub-aperture patch decomposition,
+  multi-Huygens-surface pipelines (`MhsPipeline`), and the
+  Van-Vleck-corrected Huygens-Fresnel propagator.
 - **[[Function Reference Sources]]** — Gaussian / HG / LG modes,
   tilted plane waves, point sources, top-hat, annular, fiber, LED,
   Bessel.
 - **[[Function Reference Analysis]]** — beam metrics, Strehl,
-  PSF/MTF, OPD extraction, Zernike decomposition.
+  PSF/MTF, OPD extraction, Zernike decomposition, image-plane
+  reference-sphere WFE (3.8.0+), best-fit low-order aberration
+  removal.
 - **[[Function Reference Raytrace]]** — sequential ray tracer,
-  Seidel coefficients, ABCD, spot diagrams, ray fans,
-  through-focus, grating diffraction-order shift
-  (`apply_doe_phase_traced`).
+  Seidel coefficients, ABCD, spot diagrams, ray fans, paraxial
+  first-order data (3.8.0+), grating diffraction-order shift
+  (`apply_doe_phase_traced`), JAX-traceable trace (`trace_jax`,
+  `JaxRayState`).
 - **[[Function Reference Optimization]]** — `design_optimize` plus
   the merit-term zoo (focal length, Strehl, RMS wavefront,
   match-ideal-system, Zernike-coefficient, **`LGAberrationMerit`**,
@@ -52,6 +78,10 @@ short descriptions.
 - **[[Function Reference Storage]]** — unified HDF5 / Zarr API,
   `append_plane`, `load_planes`, `JonesField` persistence,
   `TempFieldStore`.
+- **[[Function Reference Backend]]** *(new)* — `array_namespace`,
+  `is_numpy_array` / `is_cupy_array` / `is_jax_array`,
+  `to_numpy` / `to_backend`, backend-aware FFT helpers,
+  `RandomState`, `CUPY_AVAILABLE` / `JAX_AVAILABLE` flags.
 
 The remaining modules are summarised below.
 
