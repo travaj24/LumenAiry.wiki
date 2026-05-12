@@ -327,6 +327,8 @@ eval_image_plane_wfe(
     field: tuple = (0.0, 0.0),
     n_pupil: int = 31,
     img_d_m: float | None = None,
+    image_plane: str = 'paraxial',          # 3.8.2+
+    sphere_tangent: str = 'vertex',         # 3.8.2+
 ) -> ImagePlaneWFE
 ```
 
@@ -358,9 +360,32 @@ Parameters:
 | `wavelength` | `float` | Vacuum wavelength [m]. |
 | `field` | `tuple` | Normalised field coordinate `(Hx, Hy)`.  Currently only `(0, 0)` supported; off-axis fields raise `NotImplementedError`. |
 | `n_pupil` | `int` | Pupil samples per axis (square grid clipped to disk). |
-| `img_d_m` | `float | None` | Override image distance from last surface [m]. |
+| `img_d_m` | `float \| None` | Override image distance from last surface [m]. |
+| `image_plane` *(3.8.2+)* | `str` | Which longitudinal image-plane convention to evaluate WFE at.  Default `'paraxial'` — matches Zemax `WavefrontMap` / rayoptics `foc=0` / Optiland default.  Alternatives: `'best_rms'` (closed-form shift to minimise RMS; matches lab-aligned "best focus"); `'best_pv'` (1-D numerical search to minimise PV). |
+| `sphere_tangent` *(3.8.2+)* | `str` | Where on the chief ray the reference sphere is tangent.  Default `'vertex'` (tangent at last lens vertex; radius = `img_d_m`).  `'exit_pupil'` tangents at the exit pupil instead (radius = `img_d_m - xp_z`); this matches the convention rayoptics, Optiland, and Zemax use internally.  Mathematically a no-op for the WFE itself (chief sits on every concentric sphere with zero OPD), but the reported `r_sphere_m` then matches what other tools report. |
 
 Returns: [`ImagePlaneWFE`](#imageplanewfe).
+
+#### Image-plane convention (3.8.2+)
+
+| `image_plane` | When to use |
+|---|---|
+| `'paraxial'` (default) | Validating against Zemax/rayoptics/Optiland with their defaults (which is what publications typically use).  Feeding a downstream ASM at a specific known plane.  Reporting "what is the Seidel third-order content of this design at its paraxial image." |
+| `'best_rms'` | Reporting Strehl ratio / diffraction-limited f-number / "real lab" MTF — anywhere the lens will actually be deployed at its best-focus position.  Closed-form (no iteration): fits defocus to the paraxial-focus WFE, derives the longitudinal shift, re-evaluates. |
+| `'best_pv'` | Niche; minimises peak-to-valley instead of RMS.  Useful for tolerancing against PV-defined specs (e.g., interferometer surface specs).  Uses `scipy.optimize.minimize_scalar` (Brent's method) with a 21-point coarse-scan fallback. |
+
+```python
+# Validate against Zemax / rayoptics with their defaults:
+wfe = la.eval_image_plane_wfe(presc, WL)  # paraxial / vertex
+
+# Report best-focus performance for a real instrument:
+wfe = la.eval_image_plane_wfe(presc, WL, image_plane='best_rms')
+
+# Inspect the image-plane shift used:
+print(f'Paraxial img_d = {wfe.img_d_m_paraxial*1e3:.3f} mm')
+print(f'Best-RMS img_d = {wfe.img_d_m         *1e3:.3f} mm')
+print(f'Shift          = {(wfe.img_d_m - wfe.img_d_m_paraxial)*1e6:.1f} um')
+```
 
 ```python
 import lumenairy as la
@@ -383,8 +408,12 @@ Dataclass result of `eval_image_plane_wfe`.
 | `opd_w` | `ndarray` | Per-ray RS-OPD in waves of `wavelength_m`. |
 | `alive` | `ndarray[bool]` | `True` for rays that survived the trace. |
 | `chief_idx` | `int` | Index of the chief ray (OPD = 0 by construction). |
-| `img_d_m` | `float` | Image distance used for the reference sphere [m]. |
+| `img_d_m` | `float` | Chief image distance from the last lens vertex [m].  Equals `img_d_m_paraxial` for `image_plane='paraxial'`; shifted for `'best_rms'`/`'best_pv'`. |
 | `wavelength_m`, `aperture_m` | `float` | Echo of the inputs. |
+| `image_plane` *(3.8.2+)* | `str` | Which focus convention produced `img_d_m`. |
+| `sphere_tangent` *(3.8.2+)* | `str` | Which point on the chief ray the reference sphere is tangent to. |
+| `r_sphere_m` *(3.8.2+)* | `float` | Signed reference-sphere radius actually used [m]. |
+| `img_d_m_paraxial` *(3.8.2+)* | `float` | Paraxial image distance before any `best_*` shift; equals `img_d_m` when `image_plane='paraxial'`. |
 
 Properties (computed lazily over `alive` rays):
 
