@@ -27,6 +27,7 @@ For a field of extent `L = N * dx` propagating distance `z`:
 | Few-wavelength near field, no band-limit smearing | [`rayleigh_sommerfeld_propagate`](#rayleigh_sommerfeld_propagate) |
 | Quick-and-dirty paraxial regime | [`fresnel_propagate`](#fresnel_propagate) |
 | Resample a field onto a new grid | [`resample_field`](#resample_field) |
+| **Focal-plane zoom** onto an arbitrary output grid (`dx_out`, `N_out`, off-axis centre) | [`fresnel_propagate_mft`](#fresnel_propagate_mft), [`fraunhofer_propagate_mft`](#fraunhofer_propagate_mft), [`angular_spectrum_propagate_mft`](#angular_spectrum_propagate_mft) |
 | Auto-pick propagator from field + distance | `propagate(E, z, ...)` — see [[Function Reference Advanced Propagators]] |
 | Modal beamlet propagation through compound systems | `propagate_gbd_*` — see [[Function Reference Advanced Propagators]] |
 | Monte-Carlo path-integral propagation (rough surfaces, scattering) | `propagate_hfpi_*` — see [[Function Reference Advanced Propagators]] |
@@ -126,6 +127,159 @@ transform of the input — drops the quadratic Fresnel phase that
 same `dx_out = λ z / (N · dx)` scaling.  Use only when `z` is
 truly in the far field (`z >> N²·dx² / λ`, the Fraunhofer
 condition).
+
+---
+
+## Arbitrary-output-grid propagators (MFT family)
+
+The three propagators in this group — `fresnel_propagate_mft`,
+`fraunhofer_propagate_mft`, and `angular_spectrum_propagate_mft` —
+are the **matrix-Fourier-transform** counterparts of the natural-grid
+Fresnel / Fraunhofer / ASM functions above.  They evaluate the
+diffraction integral on an **arbitrary user-specified output grid**
+(`dx_out`, `N_out`, off-axis `centre_out`) instead of being forced
+onto the FFT-natural sampling.
+
+Implementation is a **Bluestein chirp-Z transform** (O((N+M)·log(N+M))
+per axis), not a literal matrix-DFT — same effect, but ~50-1000×
+faster than the O(N²M²) direct MDFT once `N`, `M ≳ 256`.
+
+When to use the MFT family over the natural-grid version:
+
+- **Focal-plane zoom.**  Sample the diffraction-limited PSF core
+  at sub-FFT-pitch resolution (`dx_out << λ·f / (N·dx_in)`) without
+  zero-padding the input pupil to enormous sizes.
+- **Off-axis sampling.**  Evaluate the far field at an exoplanet's
+  predicted location relative to the stellar chief by setting
+  `centre_out = (x_offset, y_offset)`.
+- **Coronagraph pipelines.**  The forward→focal-plane and back→pupil
+  steps in a vortex / Lyot coronagraph need fine focal sampling
+  to resolve the mask features cleanly; the MFT variants let each
+  step pick its own grid.
+- **Independent input / output sampling.**  When the input is a
+  large pupil at one pitch and you want to look at the output at
+  a wildly different pitch (e.g. a 30 mm pupil at 5 µm pitch
+  imaged onto a 50 µm detector at 4.5 µm pitch over 1 m), the MFT
+  variants do that in one call.
+
+Same physics, same conventions, same sign of the carrier as the
+natural-grid versions.  At the natural grid
+(`dx_out = dx_in`, `N_out = N_in`, `centre_out = (0, 0)`) all three
+MFT functions agree with their natural-grid counterparts to
+float64 round-off (~1e-12 relative error).
+
+> **Caching.**  `angular_spectrum_propagate_mft` caches the
+> input-grid transfer function `H` (keyed by `(N, dx_in, dy_in,
+> wavelength, z, bandlimit, dtype)`) just like
+> `angular_spectrum_propagate` does, with an `'ASM_MFT'`
+> discriminator so the two propagators do not collide in the
+> cache.  Per-call cost on a warm cache: ~530 ms at N=1024 vs
+> ~1420 ms cold (typical `centre_out` sweep workload).
+
+### `fresnel_propagate_mft`
+
+```python
+fresnel_propagate_mft(E_in, z, wavelength, dx_in, dx_out, N_out,
+                      *, dy_in=None, dy_out=None,
+                      centre_out=(0.0, 0.0), use_gpu=False)
+```
+
+Paraxial Fresnel diffraction onto an arbitrary user-specified output
+grid.  Single-FFT carrier + input quadratic-phase Fresnel integral,
+with the FT step replaced by Bluestein chirp-Z that targets exactly
+the requested output grid.
+
+**Parameters**
+
+- **`E_in`** — complex `(Ny, Nx)` field on a centred grid.
+- **`z`** *(float, m)* — propagation distance.
+- **`wavelength`** *(float, m)*.
+- **`dx_in`** *(float, m)* — input grid pitch in x.
+- **`dx_out`** *(float, m)* — **independent** of `dx_in` and `z`; pick
+  whatever output sampling you want.  Sub-`λ·z/(N·dx_in)` is the
+  focal-plane-zoom regime.
+- **`N_out`** *(int)* — output grid size (square: `N_out × N_out`).
+- **`dy_in`, `dy_out`** *(float, optional)* — y pitches; default to
+  their x counterparts.
+- **`centre_out`** *(tuple, m)* — physical `(x, y)` centre of the
+  output grid.  Default `(0, 0)` (on-axis).
+- **`use_gpu`** *(bool)* — dispatch to CuPy; auto-on if `E_in` is a
+  CuPy array.
+
+**Returns** complex `(N_out, N_out)` field on the user's centred
+grid, with the same `exp(i·k·z) / (i·λ·z)` carrier prefactor as
+`fresnel_propagate`.
+
+```python
+import lumenairy as la
+
+# 100-mm singlet exit pupil, then zoom in 4× on the focal core
+E_exit = la.apply_real_lens(E_in, lens, wavelength=1.31e-6, dx=5e-6)
+dx_focal = (1.31e-6 * 0.1) / (1024 * 5e-6) / 4          # 4× zoom
+E_focal = la.fresnel_propagate_mft(
+    E_exit, z=0.1, wavelength=1.31e-6,
+    dx_in=5e-6, dx_out=dx_focal, N_out=512)
+```
+
+### `fraunhofer_propagate_mft`
+
+```python
+fraunhofer_propagate_mft(E_in, z, wavelength, dx_in, dx_out, N_out,
+                         *, dy_in=None, dy_out=None,
+                         centre_out=(0.0, 0.0), use_gpu=False)
+```
+
+Far-field counterpart of `fresnel_propagate_mft`: skips the
+input-plane quadratic phase (assumed negligible at large `z` /
+small Fresnel number) but keeps the output quadratic phase + carrier
+prefactor.  Standard tool for **coronagraph and high-contrast
+imaging codes** — sample the stellar PSF at sub-`λ·f/D`
+resolution around an off-axis location without zero-padding.
+
+Same parameter list as `fresnel_propagate_mft`.
+
+```python
+# Look at the far field 5 lambda*f/D off the chief ray
+lam_over_D = wavelength * f / D_pupil
+E_far = la.fraunhofer_propagate_mft(
+    E_pupil, z=1e6, wavelength=wavelength,
+    dx_in=dx_pupil, dx_out=0.2 * lam_over_D, N_out=128,
+    centre_out=(5 * lam_over_D, 0.0))
+```
+
+### `angular_spectrum_propagate_mft`
+
+```python
+angular_spectrum_propagate_mft(E_in, z, wavelength, dx_in, dx_out,
+                                N_out, *, dy_in=None, dy_out=None,
+                                centre_out=(0.0, 0.0),
+                                bandlimit=True, use_gpu=False)
+```
+
+Exact (non-paraxial) ASM onto an arbitrary output grid.  Forward FFT
+of the input → transfer-function multiplication → Bluestein chirp-Z
+inverse FT onto the user-specified output grid.  The right
+propagator when:
+
+- NA is high (`> ~0.1`) and the paraxial assumption in
+  `fresnel_propagate_mft` breaks.
+- The field has significant evanescent / sub-wavelength content
+  (sub-λ structures, near field).
+- You'd otherwise use `angular_spectrum_propagate`, but the natural
+  FFT grid is the wrong sampling for your output plane.
+
+Extra kwarg over the other MFTs:
+
+- **`bandlimit`** *(bool, default True)* — Matsushima/Shimobaba
+  band-limit on the ASM transfer function; same behaviour as
+  `angular_spectrum_propagate`.
+
+```python
+E_out = la.angular_spectrum_propagate_mft(
+    E_pupil, z=0.05, wavelength=1.55e-6,
+    dx_in=2e-6, dx_out=0.5e-6, N_out=256,
+    centre_out=(0.0, 0.0), bandlimit=True)
+```
 
 ---
 

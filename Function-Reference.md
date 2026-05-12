@@ -82,6 +82,10 @@ end-to-end workflow:
   `is_numpy_array` / `is_cupy_array` / `is_jax_array`,
   `to_numpy` / `to_backend`, backend-aware FFT helpers,
   `RandomState`, `CUPY_AVAILABLE` / `JAX_AVAILABLE` flags.
+- **[[Function Reference Coronagraphs]]** — Lyot focal-plane
+  mask, scalar vortex, Lyot stop, entrance-pupil apodizer.  Pair
+  with the MFT propagator family for the focal-plane-zoom
+  pipeline.
 
 The remaining modules are summarised below.
 
@@ -97,7 +101,11 @@ The remaining modules are summarised below.
 | `apply_mask(E_in, mask)` | Multiply by an arbitrary complex mask (DOE, attenuator, polarizer pattern). |
 | `zernike(n, m, rho, theta)` | Single Zernike `Z_n^m` evaluated on polar coords (alias of `analysis.zernike_polynomial` for ergonomics). |
 | `apply_zernike_aberration(E_in, dx, aperture, coeffs)` | Apply a Zernike-coefficient aberration map as a phase screen. |
-| `generate_turbulence_screen(N, dx, r0, L0, ...)` | Synthetic atmospheric phase screen via Kolmogorov / von Karman PSD. |
+| `generate_turbulence_screen(N, dx, r0, L0, ...)` | Synthetic atmospheric phase screen via Kolmogorov / von Kármán PSD.  Returned as a real radian array — apply as `E_out = E_in * np.exp(1j * screen)`. |
+| `apply_lyot_focal_plane_mask(E_in, dx, mask_diameter, profile='hard'/'gaussian'/'sin2')` | Focal-plane occulter (classical Lyot mask). |
+| `apply_vortex_phase_mask(E_in, dx, charge=2)` | Scalar vortex phase mask. |
+| `apply_lyot_stop(E_in, dx, outer_diameter, inner_diameter=0)` | Downstream pupil annulus. |
+| `apply_apodized_pupil(E_in, dx, diameter, apodization='cos2'/'cos_power'/'gaussian'/'sonine')` | Entrance-pupil apodiser. |
 
 ## Polarization (`lumenairy.polarization`)
 

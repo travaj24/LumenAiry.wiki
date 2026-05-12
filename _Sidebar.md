@@ -33,6 +33,7 @@
   - [[Function Reference Optimization]]
   - [[Function Reference Asymptotic]]
   - [[Function Reference Polarization]]
+  - [[Function Reference Coronagraphs]]
   - [[Function Reference Prescriptions]]
   - [[Function Reference Through-Focus]]
   - [[Function Reference Storage]]

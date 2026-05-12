@@ -15,6 +15,7 @@ real intensity map) and returns scalars or 1-D / 2-D summaries.
 | Encircled energy at one or more radii | [`radial_power_bands`](#radial_power_bands) |
 | Strehl ratio vs. an ideal reference | [`strehl_ratio`](#strehl_ratio) |
 | Polychromatic Strehl over a wavelength list | [`polychromatic_strehl`](#polychromatic_strehl) |
+| Integrated polychromatic PSF on a common image plane | [`polychromatic_psf`](#polychromatic_psf) |
 | PSF from a pupil field | [`compute_psf`](#compute_psf) |
 | OTF / MTF from a PSF | [`compute_otf`](#compute_otf), [`compute_mtf`](#compute_mtf), [`mtf_radial`](#mtf_radial) |
 | Verify your grid is large enough | [`check_sampling_conditions`](#check_sampling_conditions) |
@@ -105,6 +106,72 @@ Spectrally-weighted Strehl ratio across a list of wavelengths.
 emission curve, or a flat sum); they are renormalised to
 unit sum internally.  If `E_in` is None a unit plane wave is
 used.
+
+### `polychromatic_psf`
+
+```python
+polychromatic_psf(prescription, wavelengths, weights, N, dx, *,
+                   E_in=None, image_distance=None,
+                   normalize='power', bandlimit=True,
+                   return_components=False) -> (psf, dx_psf, info)
+```
+
+Accumulates a polychromatic PSF on a common image-plane grid.
+Companion to `polychromatic_strehl`, which only returns scalar
+Strehl ratios — this routine returns the full integrated
+intensity map at the detector.
+
+For each wavelength, propagates the pupil-plane field through the
+prescription via `apply_real_lens`, then through free space to a
+common image plane via ASM, and accumulates the per-wavelength
+intensities weighted by `weights`.  All wavelengths share the
+same image plane (no per-wavelength best-focus shift), so the
+returned PSF includes chromatic-defocus broadening — the realistic
+"what does a broadband detector see" picture.
+
+| Parameter | Description |
+|---|---|
+| `prescription` | LumenAiry lens prescription. |
+| `wavelengths` | Vacuum wavelengths [m].  Typically 3-10 samples bracketing the band. |
+| `weights` | Per-wavelength spectral weights (renormalised to sum 1). |
+| `N`, `dx` | Pupil-plane grid (input field is `N × N` on pitch `dx`). |
+| `E_in` | Optional pupil-plane input field; defaults to a unit plane wave. |
+| `image_distance` | Image-plane distance from the exit surface [m].  Defaults to the paraxial back focal length at the spectral centroid `Σ w·λ`. |
+| `normalize` | `'power'` (integral = 1, default) / `'peak'` (max = 1) / `'none'` (raw weighted sum). |
+| `bandlimit` | Forwarded to the internal ASM steps. |
+| `return_components` | If True, the per-wavelength stack lands under `info['per_wavelength_psf']`. |
+
+Returns `(psf, dx_psf, info)` where `dx_psf == dx` (ASM preserves
+the grid) and `info` carries diagnostic metrics: spectral centroid,
+per-wavelength peak intensities and Strehl, accumulated-PSF
+centroid `(x, y)`, and D4-σ widths `(Dx, Dy)`.
+
+```python
+import lumenairy as la
+import numpy as np
+
+p = la.thorlabs_lens('AC254-100-C')
+wvs = np.linspace(1.20e-6, 1.55e-6, 7)
+weights = np.exp(-((wvs - 1.31e-6) / 1e-7) ** 2)   # gaussian band
+psf, dx_psf, info = la.polychromatic_psf(
+    p, wvs, weights, N=512, dx=8e-6, normalize='power')
+print(f'centroid wavelength: {info["centroid_wavelength"]*1e9:.1f} nm')
+print(f'image distance:      {info["image_distance"]*1e3:.3f} mm')
+print(f'D4-sigma:            {info["d4sigma"][0]*1e6:.1f} um')
+
+# Polychromatic OTF / MTF from the integrated PSF:
+otf_poly = la.compute_otf(psf)
+mtf_poly = np.abs(otf_poly)
+```
+
+> **When to use which.**  `polychromatic_strehl` reports each
+> wavelength's *own* best-focus Strehl and combines them — a clean
+> diffraction-limit metric.  `polychromatic_psf` instead samples a
+> single fixed image plane across all wavelengths, so the
+> chromatic-defocus contribution shows up in the returned PSF
+> (and its D4-σ, encircled-energy, MTF, etc.).  Use the first for
+> "how well does this lens focus light at each colour"; use the
+> second for "what does my broadband detector record."
 
 ### `chromatic_focal_shift`
 

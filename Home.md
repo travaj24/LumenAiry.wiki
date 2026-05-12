@@ -71,6 +71,19 @@ with classical ray-trace prescriptions in the same workflow.
   error-reduction, HIO, with JAX-accelerated variants),
   multi-configuration / afocal / beam-expander design,
   caustic diagnostics, chromatic-shift analysis.
+- **High-contrast imaging** — matrix-Fourier-transform
+  propagators (`fresnel_propagate_mft`, `fraunhofer_propagate_mft`,
+  `angular_spectrum_propagate_mft`) for arbitrary-output-grid
+  focal-plane zoom; coronagraph templates (Lyot focal-plane
+  mask, scalar vortex, Lyot stop, entrance-pupil apodizer); end-
+  to-end vortex+Lyot pipeline validated to >2 orders of on-axis
+  starlight suppression.
+- **Atmospheric & broadband imaging** — synthetic Kolmogorov /
+  von Kármán turbulence phase screens (`generate_turbulence_screen`,
+  outer / inner scale support); polychromatic PSF accumulation
+  (`polychromatic_psf`) for broadband-detector simulation with
+  chromatic-defocus broadening; spectrally-weighted Strehl
+  (`polychromatic_strehl`).
 - **Phase-space asymptotic propagator** — LG / HG modal
   basis, canonical-polynomial OPD fits, aberration tensor,
   Wick-moment computation, fast wavefront reconstruction;

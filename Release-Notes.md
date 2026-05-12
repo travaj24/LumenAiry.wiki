@@ -5,6 +5,7 @@ See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 
 ## Quick index
 
+- [3.9.0](#whats-new-in-3-9-0)
 - [3.8.2](#whats-new-in-3-8-2)
 - [3.8.0](#whats-new-in-3-8-0)
 - [3.7.10](#whats-new-in-3-7-10)
@@ -24,6 +25,136 @@ See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 - [3.5.2](#whats-new-in-3-5-2)
 - [3.5.1](#whats-new-in-3-5-1)
 - [3.5.0](#whats-new-in-3-5-0)
+
+---
+
+## What's new in 3.9.0
+
+**Coronagraph templates + polychromatic-PSF accumulator +
+fully-documented MFT family.**  A high-leverage feature release
+that lights up the high-contrast-imaging / broadband-detector
+slice of the API surface.  No breaking changes -- everything is
+pure-additive.
+
+> **The GUI is in beta.**  See
+> [LumenAiry Designer (GUI Beta)](LumenAiry-Designer-%28GUI-Beta%29).
+
+### Coronagraph templates
+
+Four canonical building blocks of high-contrast-imaging
+pipelines, all `apply_*`-style transmission filters that compose
+cleanly with the existing aperture / mask machinery:
+
+* [`apply_lyot_focal_plane_mask(E, dx, mask_diameter, profile=...)`](Function-Reference-Coronagraphs#apply_lyot_focal_plane_mask)
+  -- classical Lyot focal-plane occulter with hard / Gaussian /
+  band-limited (`sin²`) profile options.
+* [`apply_vortex_phase_mask(E, dx, charge=2)`](Function-Reference-Coronagraphs#apply_vortex_phase_mask)
+  -- scalar focal-plane vortex (`exp(i · l · θ)`).  Charge 2 / 4
+  / 6 / 8 are the standard astronomical values.
+* [`apply_lyot_stop(E, dx, outer_diameter, inner_diameter=0)`](Function-Reference-Coronagraphs#apply_lyot_stop)
+  -- downstream pupil annulus.  Coronagraph-literature naming over
+  the equivalent annular `apply_aperture` call.
+* [`apply_apodized_pupil(E, dx, diameter, apodization='cos2')`](Function-Reference-Coronagraphs#apply_apodized_pupil)
+  -- entrance-pupil graded-transmission apodiser with `cos²`,
+  `cos^n`, Gaussian, and Sonine `(1 - ρ²)^n` profile options.
+  Starting points for shaped-pupil / APLC designs.
+
+The new
+[Function Reference Coronagraphs](Function-Reference-Coronagraphs)
+wiki page documents each function and walks through the
+end-to-end vortex+Lyot pipeline.  The
+[`validation/elements/test_elements.py`](https://github.com/travaj24/LumenAiry/blob/main/validation/elements/test_elements.py)
+test demonstrates >100× on-axis starlight suppression for a
+charge-2 vortex with an 0.85·D Lyot stop.
+
+### Polychromatic PSF accumulator
+
+[`polychromatic_psf(prescription, wavelengths, weights, N, dx, ...)`](Function-Reference-Analysis#polychromatic_psf)
+returns the **full integrated intensity map** on a common image
+plane across wavelengths -- the broadband-detector picture that
+includes chromatic-defocus broadening.  Complements the existing
+[`polychromatic_strehl`](Function-Reference-Analysis#polychromatic_strehl)
+which only reports the per-wavelength best-focus Strehl.
+
+```python
+psf, dx_psf, info = la.polychromatic_psf(
+    prescription, wavelengths, weights, N, dx,
+    normalize='power')
+mtf_poly = np.abs(la.compute_otf(psf))
+```
+
+Returns power-normalised, peak-normalised, or raw weighted-sum
+PSFs, plus diagnostic metrics: spectral centroid, per-λ peak
+intensities and Strehl, accumulated-PSF centroid `(x, y)` and
+D4-σ widths `(Dx, Dy)`.
+
+### MFT propagator family -- fully documented
+
+The matrix-Fourier-transform (MFT) propagator family shipped in
+3.5.7 but was thinly documented.  3.9.0 ships full
+Function-Reference coverage for all three with examples,
+parameter tables, and a feature-comparison callout against the
+natural-grid counterparts:
+
+* [`fresnel_propagate_mft`](Function-Reference-Propagation#fresnel_propagate_mft)
+  -- paraxial Fresnel onto an arbitrary `(dx_out, N_out, centre_out)`.
+* [`fraunhofer_propagate_mft`](Function-Reference-Propagation#fraunhofer_propagate_mft)
+  -- far-field counterpart; the standard tool for coronagraph
+  focal-plane sampling.
+* [`angular_spectrum_propagate_mft`](Function-Reference-Propagation#angular_spectrum_propagate_mft)
+  -- exact (non-paraxial) ASM onto an arbitrary output grid.
+
+All three internally use the Bluestein chirp-Z transform
+(O((N+M)·log(N+M)) per axis) and agree with their natural-grid
+siblings to ~1e-12 relative at the natural-grid sampling.
+
+### Turbulence-screen helper -- documented + better tested
+
+The existing
+[`generate_turbulence_screen(N, dx, r0, L0=inf, l0=0, seed=None)`](Function-Reference#optical-elements-lumenairy-elements)
+gets new validation tests: it now also verifies the **Kolmogorov
+5/3 structure-function slope** and that a finite outer scale
+`L0` reduces the overall phase variance (von Kármán branch
+exercised).  No code changes -- documentation surfacing only.
+
+### Wiki structure
+
+* New page: [Function Reference Coronagraphs](Function-Reference-Coronagraphs).
+* Expanded [Function Reference Propagation](Function-Reference-Propagation)
+  with full MFT-family sections + an "Arbitrary-output-grid (MFT
+  family)" overview.
+* Expanded [Function Reference Analysis](Function-Reference-Analysis)
+  with the `polychromatic_psf` section.
+* [Home](Home) "What's in the box" section adds bullets for
+  high-contrast imaging and atmospheric / broadband imaging.
+
+### Validation coverage
+
+* 5 new coronagraph tests in
+  `validation/elements/test_elements.py`: Lyot mask (hard + soft
+  + sin²), vortex topology, Lyot stop, apodised pupil
+  (cos²+Sonine), end-to-end vortex+Lyot starlight suppression.
+* 6 new polychromatic-PSF tests in
+  `validation/analysis/test_analysis.py`: power normalisation,
+  peak normalisation, on-axis centroid, per-λ-component sum,
+  chromatic broadening, centroid wavelength.
+* 2 new turbulence tests: structure-function slope, outer-scale
+  variance reduction.
+
+### Files changed
+
+* `lumenairy/elements/elements.py` -- 4 new coronagraph helpers
+  (~250 LoC + docstrings).
+* `lumenairy/analysis/analysis.py` -- `polychromatic_psf`
+  function (~200 LoC).
+* `lumenairy/__init__.py`, `lumenairy/elements/__init__.py`,
+  `lumenairy/analysis/__init__.py` -- exports + `__all__`.
+* `validation/elements/test_elements.py` -- 7 new tests.
+* `validation/analysis/test_analysis.py` -- 6 new tests.
+* New wiki page: `Function-Reference-Coronagraphs.md`.
+* Updated: `Function-Reference-Propagation.md`,
+  `Function-Reference-Analysis.md`, `Function-Reference.md`,
+  `Home.md`, `_Sidebar.md`.
 
 ---
 
