@@ -601,6 +601,56 @@ artefact you carry forward into `apply_real_lens`,
 
 ---
 
+## JAX-native merit terms
+
+The merit-term zoo described above is NumPy-based: each
+`MeritTerm` subclass implements `evaluate(self, ctx)`.  For
+autodiff-driven optimisation, Lumenairy also ships JAX-native
+variants whose `evaluate_jax(ctx)` returns a `jax.Array`
+suitable for `jax.grad` / `jax.jit`.
+
+### `JaxMeritTerm`
+
+```python
+class JaxMeritTerm(MeritTerm):
+    def evaluate_jax(self, ctx: EvaluationContext) -> jax.Array: ...
+```
+
+Base class for pure-JAX merit terms.  `design_optimize` with
+`backend='jax'` detects these and routes evaluation through the
+JAX path so the entire optimisation loop is differentiable.
+
+### `make_lg_aberration_merit_jax`
+
+```python
+make_lg_aberration_merit_jax(
+    n_modes: int, target_modes=None, weight: float = 1.0,
+) -> JaxMeritTerm
+```
+
+Decompose the exit-pupil field onto Laguerre-Gaussian modes and
+penalise content outside the `target_modes` set.  Useful for
+beam-shaping designs that target a specific spatial mode
+(e.g., a vortex beam with a specific OAM number).  See
+[[Function Reference Asymptotic]] for the underlying LG basis +
+aberration-tensor machinery.
+
+### Custom propagator plug-in
+
+```python
+register_wave_propagator(name: str, callable_) -> None
+unregister_wave_propagator(name: str) -> None
+```
+
+Hook for adding user-defined propagators to the optimisation
+loop.  After registering, set `EvaluationContext.method=<name>`
+and your callable will be used in place of the built-in
+propagators.  Useful for experimenting with custom physics
+(e.g., a non-paraxial propagator for THz designs) without
+forking the library.
+
+---
+
 ## See also
 
 - [[Function Reference Lenses]] — the wave-leg engine

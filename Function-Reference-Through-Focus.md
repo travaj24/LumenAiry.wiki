@@ -341,6 +341,78 @@ the perturbation spec, not just optimal-on-paper.  See
 
 ---
 
+## JAX-accelerated variants
+
+For large parameter sweeps and tolerancing runs, Lumenairy
+ships JAX-vmapped versions of the through-focus and
+Monte-Carlo helpers.  All accept the same arguments as their
+NumPy twins:
+
+### `through_focus_scan_jax`
+
+```python
+through_focus_scan_jax(
+    E_exit, dx, wavelength, z_values,
+    bucket_radius=None, ideal_peak=None,
+    bandlimit=True,
+) -> ThroughFocusResult
+```
+
+Functional / immutable JAX implementation that propagates every
+z-plane in a single fused kernel via `jax.vmap`.  5-15× faster
+than the NumPy loop for 30+ point scans on CPU; larger speedup
+on GPU / TPU.
+
+### `monte_carlo_tolerancing_jax`
+
+```python
+monte_carlo_tolerancing_jax(
+    prescription, wavelength, N, dx, E_source,
+    perturbation_spec, focal_length, aperture,
+    n_trials=100, seed=0, z_scan_n=11,
+    bucket_radius=None, verbose=True,
+) -> dict
+```
+
+JAX equivalent of `monte_carlo_tolerancing`.  Trials are
+vectorised via `jax.vmap` over the random perturbation seeds;
+the per-trial Strehl evaluation runs as one JIT-compiled
+kernel.
+
+### `monte_carlo_tolerancing_linearized`
+
+```python
+monte_carlo_tolerancing_linearized(
+    prescription, wavelength, N, dx, E_source,
+    perturbation_spec, focal_length, aperture,
+    n_trials=100, seed=0, z_scan_n=11,
+    bucket_radius=None, verbose=True,
+) -> dict
+```
+
+Fast approximation: compute the Strehl sensitivity to each
+perturbation via a small finite-difference sweep, then
+**compose** predictions for each trial as a linear sum.
+Returns the same statistics dict as `monte_carlo_tolerancing`
+at 10-50× the speed of the brute-force MC.  Good for
+early-stage design tolerancing where the perturbations are
+small and the linearisation is accurate; switch back to the
+full MC for the final budget.
+
+### `tolerancing_report`
+
+```python
+tolerancing_report(result_dict, *, format='text') -> str
+```
+
+Pretty-print a `monte_carlo_tolerancing*` result dict as a
+human-readable yield budget (mean / std / 5th-95th-percentile
+Strehl, per-perturbation sensitivity ranking, suggested
+loosen / tighten actions).  `format='markdown'` for embedding
+in design notes.
+
+---
+
 ## See also
 
 - [[Function Reference Lenses]] — `apply_real_lens` (with the

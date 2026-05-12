@@ -236,6 +236,37 @@ Fresnel-scaled output.
 
 ---
 
+## `angular_spectrum_propagate_batch`
+
+```python
+angular_spectrum_propagate_batch(
+    E_stack, z, wavelength, dx, dy=None,
+    bandlimit=True, use_gpu=False, verbose=False,
+) -> ndarray
+```
+
+Batch propagation of a 3-D stack of fields with shape
+`(N_planes, Ny, Nx)` over a SINGLE distance `z` at a SINGLE
+wavelength.  The transfer function `H(kx, ky)` is computed once
+and re-used across every plane in the stack — substantially
+faster than a Python loop of `angular_spectrum_propagate` calls
+once `N_planes ≳ 5`.  Returns an `(N_planes, Ny, Nx)` complex
+output.
+
+```python
+import numpy as np
+E_stack = np.stack([E1, E2, E3])  # (3, 2048, 2048)
+E_out = la.angular_spectrum_propagate_batch(
+    E_stack, z=0.1, wavelength=1.064e-6, dx=1e-6)
+```
+
+For DIFFERENT `z` values per plane, use a single
+`angular_spectrum_propagate` per plane in a list comprehension
+(or pass `np.array([z1, z2, ...])` to functions that support
+broadcasting; this batch helper is the same-`z` shortcut).
+
+---
+
 ## Cache and backend control
 
 ```python

@@ -14,36 +14,84 @@ with classical ray-trace prescriptions in the same workflow.
 
 ## What's in the box
 
-- **Wave propagation** — exact ASM (no paraxial approximation),
-  Fresnel, Fraunhofer, Rayleigh-Sommerfeld, Scalable-ASM, and
-  tilted-plane ASM.
-- **Real-lens modeling** — `apply_real_lens` (per-surface phase
-  screens with in-glass ASM between surfaces), `apply_real_lens_traced`
-  (per-pixel ray-launched OPD for highly aberrated systems), and the
-  Maslov-method variant for caustic-region accuracy.
-- **Geometric ray tracing** — full sequential ray trace with Seidel
-  coefficients, ABCD matrices, spot diagrams, ray fans, OPD fans,
-  through-focus scans, tolerancing, and grating diffraction-order
-  direction shifts (`apply_doe_phase_traced`).
-- **Hybrid wave/ray design optimization** — composable merit
-  functions (Strehl, RMS wavefront, spot size, focal length, Zernike
-  coefficients, chromatic shift, ...) with `design_optimize`.
-- **Lens prescriptions** — built-in singlet/doublet/biconic builders,
-  Thorlabs catalog, Zemax `.zmx` and `.txt` import/export, CodeV
-  `.seq` import/export.
-- **Vector and partial-coherence optics** — Richards-Wolf high-NA
-  focusing, Köhler illumination, mutual-coherence propagation,
-  Jones-calculus polarization fields.
-- **Specialty modules** — RCWA gratings, BSDF stray-light, ghost
-  analysis, thin-film coatings, interferometry, phase retrieval
-  (Gerchberg-Saxton / HIO / ER), Shack-Hartmann sensing.
-- **Performance** — pyFFTW plan caching, numexpr fused phase-screens,
-  Numba JIT, optional CuPy GPU backend, ASM transfer-function cache,
-  memory-aware batching, complex64/complex128 dtype switch.
-- **I/O** — unified HDF5 / Zarr storage, FITS field I/O, HDF5 plane
-  appending for very large simulations.
-- **Optical Designer GUI** — PySide6 + pyvista 3D viewer (optional
-  `[gui]` extra).
+- **Wave propagation** — exact Angular Spectrum Method (no
+  paraxial approximation), Fresnel, Fraunhofer,
+  Rayleigh-Sommerfeld, Scalable-ASM, tilted-plane ASM,
+  Gaussian Beamlet Decomposition, Huygens-Fresnel Path
+  Integration (scalar + vector), sub-aperture patch
+  decomposition, multi-Huygens-surface pipelines, and a smart
+  `propagate(...)` dispatcher that picks the right method
+  automatically.  All propagators run on NumPy by default
+  with optional CuPy GPU + JAX autodiff backends.
+- **Real-lens modeling** — `apply_real_lens` (per-surface
+  phase screens with in-glass ASM between surfaces),
+  `apply_real_lens_traced` (per-pixel ray-launched OPD for
+  highly aberrated systems), and Maslov-method variant for
+  caustic-region accuracy.  All three have JAX-traceable
+  twins (`*_jax`) for gradient-based design optimisation.
+- **Geometric ray tracing** — full sequential ray trace with
+  Seidel coefficients, ABCD matrices, spot diagrams, ray fans,
+  OPD fans, through-focus scans, tolerancing, paraxial
+  first-order summary (`first_order_data`), grating
+  diffraction-order direction shifts (`apply_doe_phase_traced`),
+  and a JAX-traceable trace (`trace_jax`, `JaxRayState`)
+  for differentiable design pipelines.
+- **Image-plane wavefront analysis (3.8+)** —
+  `eval_image_plane_wfe` returns textbook reference-sphere
+  OPD with configurable focus (`paraxial` / `best_rms` /
+  `best_pv`) and sphere-tangent (`vertex` / `exit_pupil`)
+  conventions matching Zemax / rayoptics / Optiland.  Plus
+  best-fit low-order aberration removal for apples-to-apples
+  cross-library comparison.
+- **Hybrid wave/ray design optimisation** — composable merit
+  functions (Strehl, RMS wavefront, spot size, focal length,
+  Zernike coefficients, LG aberration tensor, chromatic
+  shift, tolerance-aware budgets, …) with `design_optimize`;
+  custom-propagator plugin registry; JAX-native merit terms
+  for autodiff-driven optimisation.
+- **Lens prescriptions** — singlet / doublet / biconic /
+  cylindrical builders, Thorlabs catalog, Zemax `.zmx` &
+  `.txt`, CodeV `.seq`, and Quadoa `.qos` round-trip
+  import/export; freeform surfaces (XY-polynomial,
+  Zernike-coefficient, Chebyshev-tensor sag); biconic /
+  toric / GRIN / axicon elements.
+- **Vector & partial-coherence optics** — Richards-Wolf
+  high-NA vector focusing, vectorial HFPI (Jones-vector path
+  integration through polarising elements), Köhler
+  illumination, extended-source partial coherence, mutual
+  coherence; full Jones-calculus polarisation
+  (`JonesField`, polarisers, waveplates, Stokes / DOP).
+- **Specialty modules** — RCWA gratings, BSDF / Harvey-Shack
+  surface scatter, ghost / parasitic-reflection enumeration,
+  thin-film coatings (multilayer transfer-matrix +
+  V-coat / QW-AR / broadband design), interferometry
+  (interferogram simulation + N-step phase-shift extraction),
+  Shack-Hartmann sensing, phase retrieval (Gerchberg-Saxton,
+  error-reduction, HIO, with JAX-accelerated variants),
+  multi-configuration / afocal / beam-expander design,
+  caustic diagnostics, chromatic-shift analysis.
+- **Phase-space asymptotic propagator** — LG / HG modal
+  basis, canonical-polynomial OPD fits, aberration tensor,
+  Wick-moment computation, fast wavefront reconstruction;
+  full JAX support for differentiable aberration design.
+- **Performance** — pyFFTW plan cache, numexpr fused
+  phase-screens, Numba JIT, optional CuPy GPU backend,
+  ASM transfer-function cache, memory-aware batching,
+  complex64 / complex128 dtype switch, backend-aware
+  dispatcher (`lumenairy.backend`).
+- **Persistence** — unified HDF5 / Zarr storage dispatch,
+  `append_plane` / `load_planes` for very large
+  multi-plane simulations, FITS field I/O, run-replay
+  (`replay_run`) with embedded prescription metadata,
+  per-prescription code generation
+  (prescription → standalone Python script).
+- **GUI (beta)** — PySide6 + PyVista desktop application
+  with workspace-based tabs (Design / Optimise / Analysis /
+  Wave Optics / Tolerancing / Materials), live ASM /
+  Fresnel propagation preview, optimiser sliders,
+  spot / ray-fan / PSF-MTF analysis, image-plane WFE
+  summary panel, multi-configuration switcher, and 3D
+  layout viewer.  Optional `[gui]` extra.
 
 ## Conventions in one breath
 
@@ -79,11 +127,15 @@ with classical ray-trace prescriptions in the same workflow.
 
 ## Status
 
-Beta.  ~16 validation files / ~298 assertions, full matrix CI on
-Python 3.11/3.12/3.13 (Ubuntu + Windows).  API is stable but the
-library is still evolving — for the current version and a running
-list of changes, see
+Beta.  **27 validation files** with several hundred assertions
+across the propagators, ray-trace, lens, sources, analysis,
+optimization, prescriptions, storage, and asymptotic subsystems;
+full-matrix CI on Python 3.11 / 3.12 / 3.13 (Ubuntu + Windows).
+API is stable but the library continues to evolve — for the
+current version and a running list of changes, see
+[[Release Notes]] (consolidated in-wiki) or the
 [GitHub Releases](https://github.com/travaj24/LumenAiry/releases)
-or the
+page.
+
+Current PyPI version:
 [![PyPI](https://img.shields.io/pypi/v/lumenairy.svg)](https://pypi.org/project/lumenairy/)
-badge on the README.

@@ -531,6 +531,43 @@ a moderate aspheric singlet).
 
 ---
 
+## World-frame trace + element bridge
+
+### `trace_world`
+
+```python
+trace_world(rays: RayBundle, surfaces: list[Surface],
+              wavelength: float, **kwargs) -> TraceResult
+```
+
+Sequential ray trace in the **global / world** coordinate frame
+(as opposed to `trace`, which advances along the chained
+surface-local frames).  Each `Surface` must have its
+`world_origin` and `world_R` fields populated (e.g., via a
+folded-system unfold step).  Useful when modelling tilted,
+decentered, or off-axis-mirror prescriptions where the
+sequential-local picture loses geometric meaning.
+
+The world-frame trace was added in 3.7.6 alongside the
+`build_run_trace_world_surfaces` helper; see [[Release Notes]]
+for the rollout context.
+
+### `surfaces_from_elements`
+
+```python
+surfaces_from_elements(
+    elements: list, wavelength: float, **kwargs,
+) -> list[Surface]
+```
+
+Convert a high-level element list (the format used by the
+GUI's `SystemModel` and the `to_prescription()`-style export
+flow) into the `Surface` list `trace()` consumes.  Complements
+`surfaces_from_prescription` (dict-input) for callers that
+already have element objects in hand.
+
+---
+
 ## See also
 
 - [[Function Reference Lenses]] — wave-side lens functions

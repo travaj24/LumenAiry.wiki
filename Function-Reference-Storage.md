@@ -311,6 +311,32 @@ uses internally to keep peak RAM bounded on very large grids.
 
 ---
 
+## `replay_run`
+
+```python
+replay_run(filepath, *, label_prefix=None,
+             wavelength=None, method=None) -> PropagationResult
+```
+
+Reconstruct a complete `PropagationResult` from a saved
+multi-plane archive in one call.  Reads every plane from the
+archive, resolves the embedded prescription (saved by
+`append_plane` from 3.7.x onward), and returns a populated
+result object ready for re-analysis.
+
+* `label_prefix` — filter planes by an optional prefix
+  (e.g., `'tx_'` to load only the TX-leg planes).
+* `wavelength`, `method` — override the metadata's
+  `wavelength` / propagation `method` if the saved values are
+  missing or you want to re-interpret the planes under a
+  different convention.
+
+Used in the GUI's "Load saved run" flow (Wave Optics dock,
+3.7.9+) and in the validation suite as the read-side
+counterpart to `append_plane`.
+
+---
+
 ## End-to-end example
 
 A minimal multi-plane archive of a TX simulation, read back later:

@@ -634,6 +634,48 @@ default behaviour is unchanged for NumPy users.
 
 ---
 
+## Utilities
+
+### `recommend_grid_for_prescription`
+
+```python
+recommend_grid_for_prescription(
+    prescription, wavelength,
+    target_fwhm_px=16, max_resolution_um=0.1,
+    sidelobe_level_db=-40,
+) -> (int, float)
+```
+
+Suggest a `(N, dx)` pair that's safe for a given prescription
+and wavelength.  Balances Airy-disk resolution (so the focal
+spot is well-sampled) against aperture cover and aliasing.
+
+| Param | Default | Description |
+|---|---|---|
+| `target_fwhm_px` | 16 | desired Airy-disk FWHM in pixels |
+| `max_resolution_um` | 0.1 | coarsest acceptable pixel pitch (μm) |
+| `sidelobe_level_db` | −40 | band-limit floor (dB) |
+
+```python
+N, dx = la.recommend_grid_for_prescription(
+    my_singlet, wavelength=587.56e-9)
+print(f'Grid: {N}x{N},  dx = {dx*1e6:.2f} um')
+```
+
+### `close_worker_pool`
+
+```python
+close_worker_pool() -> None
+```
+
+Close the ray-trace worker pool spawned by
+`apply_real_lens_traced` / `apply_real_lens_maslov` when they
+parallelise per-pixel traces across CPU cores.  Optional cleanup
+at the end of a long-running batch loop; not normally required
+since the pool is also released on interpreter shutdown.
+
+---
+
 ## See also
 
 - [[Function Reference]] — index of every public function across

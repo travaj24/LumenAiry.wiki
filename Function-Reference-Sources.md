@@ -9,6 +9,7 @@ the output.
 
 | You want… | Use |
 |---|---|
+| Bundle `E + dx + wavelength + source_point` with chainable `.propagate()` | [`Source`](#source) (3.7+) |
 | Standard Gaussian beam (TEM₀₀) | [`create_gaussian_beam`](#create_gaussian_beam) |
 | Hermite-Gaussian higher-order mode | [`create_hermite_gauss`](#create_hermite_gauss) |
 | Laguerre-Gaussian (donut / OAM) mode | [`create_laguerre_gauss`](#create_laguerre_gauss) |
@@ -21,6 +22,70 @@ the output.
 | Lambertian LED with sampled emission cone | [`create_led_source`](#create_led_source) |
 | Ideal Bessel beam (`J₀` profile) | [`create_bessel_beam`](#create_bessel_beam) |
 | Hermite or Laguerre polynomial values | [`hermite_physicist`](#hermite_physicist), [`laguerre_generalized`](#laguerre_generalized) |
+
+---
+
+## `Source`
+
+```python
+Source(E, dx, wavelength, source_point=(0.0, 0.0), name=None)
+```
+
+Dataclass that bundles the four pieces of state every propagator
+wants — `E`, `dx`, `wavelength`, and `source_point` — and exposes
+a chainable `.propagate(...)` method.  Factory classmethods (below)
+wrap the scalar `create_*` helpers so you don't lose the metadata
+on the way in.
+
+**Attributes**
+
+| Attribute | Description |
+|---|---|
+| `E` | Complex field on `(Ny, Nx)` grid (NumPy / CuPy / JAX). |
+| `dx` | Sample spacing [m]. |
+| `wavelength` | Vacuum wavelength [m]. |
+| `source_point` | Object-plane location `(x, y)` [m]; used by the asymptotic / LG-tensor propagators, ignored by ASM / GBD / HFPI. |
+| `name` | Optional human-readable label, threaded through descendants for trace-ability. |
+
+**Properties**
+
+- `shape` — `(Ny, Nx)`.
+
+**Method**
+
+```python
+source.propagate(*, method='auto', z=None, prescription=None, **kwargs) -> Source
+```
+
+Dispatches through [`lumenairy.propagate`](Function-Reference-Propagation#propagate),
+returns a fresh `Source` on the (possibly resampled) output plane.
+Wavelength, `source_point`, and `name` are inherited, with
+`->{method}` appended to `name` for trace-ability.  Pass
+`output_dx=...` to change spacing through Fresnel / Fraunhofer
+modes.
+
+**Factory classmethods**
+
+| Factory | Wraps | Notes |
+|---|---|---|
+| `Source.gaussian(w0, N, dx, wavelength, x0=0, y0=0, source_point=(0,0), name=None, use_gpu=False)` | `create_gaussian_beam` | `w0` is the 1/e² **intensity** radius (translated internally to `σ = w0/√2`). |
+| `Source.plane_wave(N, dx, wavelength, angle_x=0, angle_y=0, amplitude=1.0, source_point=(0,0), name=None)` | `create_tilted_plane_wave` | |
+| `Source.point_source(N, dx, wavelength, x0=0, y0=0, z0=0, amplitude=1.0, name=None)` | `create_point_source` | `source_point` is set from `(x0, y0)`. |
+| `Source.top_hat(diameter, N, dx, wavelength, x0=0, y0=0, source_point=(0,0), name=None)` | `create_top_hat_beam` | |
+| `Source.fiber_mode(mode_field_diameter, N, dx, wavelength, x0=0, y0=0, na=0.12, source_point=(0,0), name=None)` | `create_fiber_mode` | |
+
+```python
+import lumenairy as la
+src = la.Source.gaussian(w0=1e-3, N=512, dx=5e-6, wavelength=1.31e-6,
+                         name='collimated probe')
+focused = src.propagate(method='asm', z=0.2)        # -> Source('...->asm')
+psf_plane = focused.propagate(method='gbd', prescription=lens)
+print(psf_plane.name)   # 'collimated probe->asm->gbd'
+```
+
+The bare `create_*` helpers below still work and return
+`(E, x, y)` — `Source` is purely an ergonomic wrapper for callers
+who want to chain.
 
 ---
 

@@ -81,6 +81,7 @@ omit them (or set to `None`) for a rotationally-symmetric surface.
 | Export to a Zemax-style readable lens-data text | [`export_zemax_lens_data`](#export_zemax_lens_data) |
 | Export to CodeV `.seq` | [`export_codev_seq`](#export_codev_seq) |
 | Export to Quadoa Optikos `.qos` (best-effort) | [`export_quadoa_qos`](#export_quadoa_qos) |
+| Geometric self-similar scaling (unit conversion / fast fits) | [`scale_prescription`](#scale_prescription) |
 | Pretty-print a prescription | `lumenairy.prescription_summary` (in [[Function Reference Raytrace]]) |
 
 ---
@@ -357,6 +358,63 @@ losslessly through `load_quadoa_qos`.
 > inside lumenairy.  External Quadoa-readability is **not yet
 > verified**; for verified interchange with Quadoa Optikos
 > itself, validate against a known-good reference `.qos` first.
+
+---
+
+## Geometric scaling
+
+### `scale_prescription`
+
+```python
+scale_prescription(prescription, factor) -> dict
+```
+
+Return a deep-copied prescription whose every linear dimension is
+multiplied by `factor`.  Because wavelength is **not** scaled, the
+scaled system has the same F-number, NA, paraxial magnification,
+and diffraction-limited spot size in absolute units as the
+original.
+
+The function scales:
+
+- `aperture_diameter` (top-level) and every `semi_diameter` on
+  `elements` and `surfaces`.
+- `object_distance`.
+- Every entry in `thicknesses` and `all_thicknesses`.
+- Every `radius` / `radius_y` on each surface and element.
+- Each entry in `coord_breaks`'s `decenter_x_m`, `decenter_y_m`,
+  and `thickness_m`.
+- Every aspheric coefficient `A_n` as `A_n / factor**(n - 1)`, so
+  the surface sag `Σ_n A_n h^n` scales linearly with `factor`
+  when `h` does.
+
+The function does **not** scale (these are dimensionless or
+wavelength-relative): conic constants, glass names, tilt angles in
+coord breaks, stop indices, wavelength metadata.
+
+```python
+import lumenairy as la
+rx = la.make_singlet(50e-3, -50e-3, 4e-3, 'N-BK7', aperture=10e-3)
+rx_small = la.scale_prescription(rx, 0.25)    # 25% replica
+rx_mm    = la.scale_prescription(rx_mm_input, 1e-3)  # mm -> m
+```
+
+Use cases:
+
+- **Unit conversion** — `factor=1e-3` converts a mm-built
+  prescription to LumenAiry's SI-metres convention.
+- **Fast asymptotic fits** — `fit_canonical_polynomials`,
+  `aberration_tensor`, and `propagate_modal_asymptotic` scale the
+  output pixel count for a given Nyquist with the system's
+  physical extent; a 0.25× scale can be 4–16× cheaper per
+  evaluation, useful when iterating an optimiser merit.
+- **Geometrically-similar test fixtures** — build a small replica
+  for smoke tests that mirrors the production design exactly up
+  to the linear scale.
+
+The scaled prescription round-trips through `apply_real_lens`,
+`fit_canonical_polynomials`, and `aberration_tensor` identically
+to the original up to the chosen scale.
 
 ---
 

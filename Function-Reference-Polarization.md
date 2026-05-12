@@ -1,7 +1,8 @@
 # Function Reference — Polarization & Jones Calculus
 
-The `lumenairy.polarization` module extends LumenAiry's scalar
-field model to **vector** (polarized) fields.  The core abstraction
+The `lumenairy.elements.polarization` module (re-exported at the
+top level — `lumenairy.JonesField` and friends all resolve) extends
+LumenAiry's scalar field model to **vector** (polarized) fields.  The core abstraction
 is the [`JonesField`](#jonesfield) class, which carries two complex
 2-D arrays (`Ex`, `Ey`) plus the same grid metadata as a scalar
 field, and exposes propagation, lens, and aperture methods that

@@ -23,6 +23,8 @@ real intensity map) and returns scalars or 1-D / 2-D summaries.
 | OPD peak-valley and RMS | [`opd_pv_rms`](#opd_pv_rms) |
 | Subtract low-order modes from an OPD | [`remove_wavefront_modes`](#remove_wavefront_modes), [`remove_low_order_aberrations`](#remove_low_order_aberrations) (3.8) |
 | Image-plane reference-sphere wavefront error from a prescription | [`eval_image_plane_wfe`](#eval_image_plane_wfe) (3.8) |
+| One-shot Seidel + LG aberration tensor summary | [`aberration_summary`](#aberration_summary), [`format_aberration_summary`](#format_aberration_summary) |
+| Locate caustic / focal crossings + Maslov index | [`caustic_diagnostic`](#caustic_diagnostic), [`plot_caustic_diagnostic`](#plot_caustic_diagnostic) |
 | Decompose / reconstruct OPD onto Zernikes | [`zernike_decompose`](#zernike_decompose), [`zernike_reconstruct`](#zernike_reconstruct) |
 | Evaluate one Zernike polynomial | [`zernike_polynomial`](#zernike_polynomial) |
 | Build a Zernike design matrix | [`zernike_basis_matrix`](#zernike_basis_matrix) |
@@ -466,11 +468,144 @@ print(f'Residual RMS = {np.sqrt(np.nanmean(resid**2))*1e3:.3f} mw')
 
 ---
 
+## Unified aberration summary
+
+A single entry point combining the **geometric** (ray-trace Seidel)
+and **wave-asymptotic** (LG mode tensor) views of a prescription.
+Useful when you want a one-shot characterisation without keeping
+track of which subpackage owns which formalism.
+
+### `aberration_summary`
+
+```python
+aberration_summary(
+    prescription, wavelength, *,
+    source_point=(0.0, 0.0),
+    include_lg_tensor=True,
+    output_modes=None,
+    w_s=50e-6, w_p=0.05,
+    fit_kwargs=None,
+    differentiable=False,
+) -> AberrationSummary
+```
+
+Runs the ray trace to extract Seidel coefficients and ABCD-derived
+EFL/BFL, then (optionally) builds the canonical polynomial fit and
+evaluates the LG aberration tensor at the chief-ray image of
+`source_point`.
+
+Parameters:
+
+| Param | Description |
+|---|---|
+| `prescription` | Standard LumenAiry prescription dict. |
+| `wavelength` | Vacuum wavelength [m]. |
+| `source_point` | Object-plane field point `(x, y)` [m]; anchors the LG tensor's chief ray.  Ignored when `include_lg_tensor=False`. |
+| `include_lg_tensor` | Skip for fast geometric-only summaries. |
+| `output_modes` | LG `(p, l)` indices for the tensor.  Default = piston / defocus / spherical / tilts / coma / astigmatism / trefoil. |
+| `w_s`, `w_p` | LG basis waists for source / pupil [m]. |
+| `fit_kwargs` | Forwarded to [`fit_canonical_polynomials`](Function-Reference-Optimization). |
+| `differentiable` | Route the LG-tensor branch through `aberration_tensor_lg00_jax` (JAX, supports `jax.grad`).  Only the `(0,0)`-channel is computed in this mode. |
+
+Returns `AberrationSummary` with attributes:
+
+| Attribute | Description |
+|---|---|
+| `seidel_total` | `(5,)` array `(S1, S2, S3, S4, S5)` [m]. |
+| `seidel_per_surface` | Per-surface Seidel breakdown (or `None` if extraction failed). |
+| `efl`, `bfl` | Effective / back focal lengths [m] from the system ABCD. |
+| `lg_tensor` | `AberrationTensorResult` (NumPy) at the chief-ray image, or `None`. |
+| `fit` | The `CanonicalPolyFit` used for the LG tensor — pass it to `propagate_modal_asymptotic` to skip refitting. |
+| `wavelength` | Echo of input. |
+| `notes` | Diagnostic strings (which sub-steps were skipped and why). |
+
+```python
+import lumenairy as la
+p = la.thorlabs_lens('AC254-100-C')
+summ = la.aberration_summary(p, wavelength=1.31e-6)
+print(la.format_aberration_summary(summ))
+```
+
+### `format_aberration_summary`
+
+```python
+format_aberration_summary(summary, units='mm') -> str
+```
+
+Pretty-print an `AberrationSummary` to a multi-line string.
+`units` controls EFL / BFL display (`'m'`, `'mm'`, `'um'`).
+
+---
+
+## Caustic diagnostic
+
+Localises the on-chief-ray caustic crossings of a prescription and
+returns the **Maslov index** the asymptotic / Maslov-method
+propagators need.  Use this to decide whether the geometric-OPL
+approximation in [`apply_real_lens`](Function-Reference-Lenses#apply_real_lens)
+/ [`apply_real_lens_traced`](Function-Reference-Lenses#apply_real_lens_traced)
+is safe, or whether
+[`apply_real_lens_maslov`](Function-Reference-Lenses#apply_real_lens_maslov)
+is required.
+
+### `caustic_diagnostic`
+
+```python
+caustic_diagnostic(
+    prescription, wavelength, *,
+    chief_ray=(0.0, 0.0, 0.0, 0.0),
+    fan_radius=1e-4,
+    n_z_per_gap=32,
+    z_after_last_surface=None,
+) -> CausticDiagnostic
+```
+
+Traces a small fan of rays (chief + 4 marginals offset by
+`±fan_radius` in `x` and `y`) through the prescription, samples
+the geometric Jacobian `det(d(s_out)/d(s_in))` at `n_z_per_gap`
+planes between each pair of surfaces (and over a stretch of
+free-space after the last surface), and detects sign flips of
+each Jacobian eigenvalue.  Each sign flip is a caustic crossing —
+the asymptotic phase picks up `-π/2` per crossing.
+
+Returns `CausticDiagnostic`:
+
+| Attribute | Description |
+|---|---|
+| `z_samples` | `(n_z,)` array of sample positions [m], measured from the first refractive surface. |
+| `det_J` | Signed Jacobian determinant at each sample. |
+| `caustic_z` | Caustic-crossing z-coordinates [m] (linearly interpolated between samples; deduplicated within one sample step). |
+| `maslov_index` | Total eigenvalue sign-flip count from entrance pupil to the last sample plane.  A point caustic (axisymmetric focus) contributes 2; an astigmatic system contributes 1 at each of sagittal / tangential foci. |
+| `surface_z` | Surface positions [m], for plot context. |
+| `chief_ray_height` | Chief-ray transverse height at each sample [m]. |
+
+```python
+import lumenairy as la
+p = la.thorlabs_lens('LA1509-C')
+diag = la.caustic_diagnostic(p, wavelength=1.31e-6)
+print(f"Caustic at z = {diag.caustic_z[0]*1e3:.2f} mm, "
+      f"Maslov index = {diag.maslov_index}")
+```
+
+### `plot_caustic_diagnostic`
+
+```python
+plot_caustic_diagnostic(diag, *, ax=None, title=None) -> (fig, axes)
+```
+
+Plot `det(J)` and chief-ray height vs z, with caustic crossings
+(red) and surface positions (dotted black) annotated.  Requires
+matplotlib.  Returns `(fig, (ax_det, ax_height))`.
+
+---
+
 ## See also
 
 - [[Function Reference Lenses]] — generates the fields these
   metrics analyse.
 - [[Function Reference Raytrace]] — geometric ray-trace metrics
   (Seidel coefficients, spot RMS, ray fans) live there, not here.
-- `validation/test_analysis.py` and `validation/test_zernike.py`
-  in the repo — comprehensive correctness checks.
+- `validation/test_analysis.py`, `validation/test_zernike.py`,
+  `validation/test_aberration_summary.py`, and
+  `validation/test_caustic_diagnostic.py` in the repo —
+  comprehensive correctness checks.
