@@ -5,6 +5,7 @@ See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 
 ## Quick index
 
+- [4.4.0](#whats-new-in-4-4-0)
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
@@ -28,6 +29,124 @@ See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 - [3.5.2](#whats-new-in-3-5-2)
 - [3.5.1](#whats-new-in-3-5-1)
 - [3.5.0](#whats-new-in-3-5-0)
+
+---
+
+## What's new in 4.4.0
+
+**Field-resolved analyses lifted from the GUI + world-frame surface
+builder for folded prescriptions + Strehl alternatives + grating
+rename + glass-catalog warnings.**  Mostly additive; one breaking
+name change.  All 31 pre-existing validation files plus 2 new ones
+(29 new tests) pass.
+
+### Added — World-frame surface builder (`lumenairy.raytrace.world`)
+
+Previously, building world-frame surfaces from a folded prescription
+required instantiating the GUI's `SystemModel`.  4.4 lifts the
+translator into the library:
+
+* **`world_surfaces_from_prescription(prescription)`** -- walks the
+  prescription's combined coord-break + optical-surface sequence in
+  ``surf_num`` order, applies tilts and decenters with Zemax PARM
+  ordering (PARM 6: 0 = decenter then tilt, 1 = tilt then decenter),
+  and emits `Surface` objects with `world_origin` (m) and
+  `world_R` (3×3) populated.
+
+* **`trace_world` exported at top level** -- ``la.trace_world(rays,
+  world_surfaces, wavelength)``.
+
+```python
+import lumenairy as la
+
+presc = la.load_zmx_prescription('folded_design.zmx')
+wsurfs = la.world_surfaces_from_prescription(presc)
+result = la.trace_world(rays, wsurfs, 1.31e-6)
+```
+
+For straight (un-folded) prescriptions the world trace gives
+bit-identical image-plane ray positions to the local-frame
+`la.trace`.  Coord-break tilts, decenters, and PARM-6 ordering are
+all covered by 7 new validation tests
+(`validation/raytrace/test_world_surfaces.py`).
+
+### Added — Field-resolved analyses (`lumenairy.analysis.field`)
+
+Eight analyses that previously lived only inside the GUI's
+`ui/*_dock.py` `_replot()` bodies are now first-class public API,
+callable from any script.  The four affected docks
+(`distortion_dock`, `footprint_dock`, `spot_field_dock`,
+`sensitivity_dock`) were refactored to call the new public
+functions and render the returned dataclasses -- GUI behavior is
+preserved.
+
+* **`distortion_vs_field`** -- chief-ray f-tan(theta) distortion
+  sweep.  Returns `DistortionVsField` dataclass.
+* **`distortion_grid`** -- 2-D distortion grid (paraxial vs traced).
+* **`footprint_per_surface`** -- per-surface ray footprints grouped
+  by field angle.
+* **`spot_diagram_vs_field`** -- spot diagrams at multiple field
+  angles on a common image plane.
+* **`sensitivity_ranking`** -- central-difference d(merit)/d(var)
+  for an arbitrary parameter vector.  Returns `SensitivityResult`.
+* **`relative_illumination`** -- geometric vignetting fraction vs
+  field (new analysis, not previously available).  Returns
+  `RelativeIllumination`.
+* **`field_aberration_sweep`** -- real-ray sagittal / tangential
+  focus shifts and astigmatism vs field.  Companion to the paraxial
+  `seidel_field_sweep` from 4.3.
+* **`petzval_radius`** -- paraxial Petzval surface radius from the
+  curvature-only Hopkins sum.
+
+All eight accept either a prescription dict or a pre-built surface
+list.  An internal `_trace` dispatcher routes folded-design surface
+lists (world frames populated) to `trace_world` and prescription-
+based surface lists to `trace`, so the same public functions handle
+both.
+
+### Added — Strehl alternatives
+
+The peak-ratio `strehl_ratio` is biased high on asymmetric PSFs
+where the diffraction peak shifts off the chief ray.  Two textbook
+alternatives:
+
+* **`strehl_marechal(rms_waves)`** -- closed-form
+  ``exp(-(2 pi sigma)^2)`` approximation.  ~0.82 at 1/14 wave
+  (diffraction-limited rule of thumb).
+* **`strehl_phase_integral(pupil)`** -- exact small-aberration
+  ``|<A exp(i phi)>|^2 / <A>^2`` (Born & Wolf 9.1.10).  No
+  peak-finding step.
+
+### Changed -- glass catalog warns loudly on unknown glass
+
+When `aberration_summary` was given a prescription with a glass not
+in `GLASS_REGISTRY`, the underlying `ValueError` was silently
+caught, an entry was appended to `notes`, and Seidel coefficients
+returned zero -- making an unanalysable system look diffraction-
+limited.  4.4 issues a `UserWarning` while keeping the zero-fill
+for back-compat.
+
+### Breaking change -- `rcwa_1d` removed
+
+The function name advertised full Rigorous Coupled-Wave Analysis but
+the implementation has always been an analytical thin-grating scalar
+approximation (R = 0; no S-matrix interface matching).  Call
+**`thin_grating_efficiency_1d`** instead -- same signature, same
+output.  The 4.0.1 alias is now the canonical name.
+
+### Packaging
+
+* **`validation/` and `tests/` ship in the sdist.**  Added
+  `MANIFEST.in`; ``pip download lumenairy --no-binary :all:``
+  followed by ``python validation/run_all.py`` now actually works.
+
+### Validation summary
+
+| Layer | Files / Tests | Status |
+|-------|---------------|--------|
+| Pre-existing validation | 31 files | All pass |
+| New validation (field + world-surfaces) | 2 files, 29 tests | All pass |
+| Unit tests (4.3 + 4.4 additions) | 52 tests | All pass in <1 s |
 
 ---
 

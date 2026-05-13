@@ -52,6 +52,8 @@ Status flags returned in `TraceResult.status`:
 | Seidel coefficients (S1–S5), on-axis | [`seidel_coefficients`](#seidel_coefficients) |
 | Seidel coefficients at multiple field heights (4.3) | [`seidel_field_sweep`](#seidel_field_sweep) |
 | Reconstruct W(rho, theta) from Seidel sums (4.3) | [`seidel_wfe`](#seidel_wfe) |
+| World-frame surfaces from a folded prescription (4.4) | [`world_surfaces_from_prescription`](#world_surfaces_from_prescription) |
+| Trace through world-frame surfaces (folded designs) | `trace_world` (now at top level) |
 | Spot diagram metrics | [`spot_rms`](#spot_rms), [`spot_geo_radius`](#spot_geo_radius), [`spot_diagram`](#spot_diagram) |
 | Ray-fan / OPD-fan plots | [`ray_fan_data`](#ray_fan_data), [`ray_fan_plot`](#ray_fan_plot), [`opd_fan_data`](#opd_fan_data) |
 | Best-focus refocus / through-focus RMS | [`refocus`](#refocus), [`through_focus_rms`](#through_focus_rms), [`find_paraxial_focus`](#find_paraxial_focus) |
@@ -462,6 +464,33 @@ W = la.seidel_wfe(s, rho, theta)
 W = np.where(inside, W, np.nan)
 plt.imshow(W); plt.colorbar()
 ```
+
+### `world_surfaces_from_prescription`
+
+```python
+world_surfaces_from_prescription(prescription) -> list of Surface
+```
+
+(4.4.0) Build world-frame surfaces from a prescription that may
+contain coordinate breaks (e.g. a folded ``.zmx`` loaded via
+``load_zmx_prescription``).  Walks the combined ``coord_breaks`` +
+``surfaces`` sequence in ``surf_num`` order, applies Zemax-style
+tilts and decenters (PARM 6: ``0`` = decenter then tilt, ``1`` =
+tilt then decenter), and emits ``Surface`` objects with
+``world_origin`` (m) and ``world_R`` (3×3) populated.
+
+Pair with ``trace_world`` for folded-design ray tracing without
+needing to instantiate the GUI's ``SystemModel``:
+
+```python
+presc = la.load_zmx_prescription('folded_design.zmx')
+wsurfs = la.world_surfaces_from_prescription(presc)
+result = la.trace_world(rays, wsurfs, 1.31e-6)
+```
+
+For straight (un-folded) prescriptions the result is bit-identical
+to ``trace`` on the same prescription -- the world frames just have
+identity rotations and cumulative-along-+z origins.
 
 ---
 
