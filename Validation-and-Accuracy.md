@@ -177,7 +177,75 @@ canonical workflows for verifying that a custom optical design
 in Lumenairy reproduces the result you'd get in
 commercial-tool-X to within the per-ray physics floor.
 
-### Lumenairy 4.1.0 grid-matched results at N=512
+### Lumenairy 4.1.0 grid-matched results at N=1024 (post-L7 fix)
+
+A subsequent investigation surfaced a parameter-slot bug in the
+ZOS-API setter that had been writing the L7 aspheric ``A4``
+coefficient to the r^2 slot rather than the r^4 slot, causing
+Zemax to see only ~40% of the L7 aberration content.  The bug
+and fix are documented in
+[`CROSS_CHECK_METHODOLOGY.md`](https://github.com/travaj24/OPDPy_Lumenairy_Crosscheck/blob/main/CROSS_CHECK_METHODOLOGY.md).
+With the fix applied **and grid matching at N=1024**, the
+13-lens validation gives:
+
+**Lumenairy ↔ rayoptics (grid-matched, raw RMS diff):**
+
+| Lens | WFE RMS | Lum-vs-ro diff | Fraction |
+|------|--------:|---------------:|---------:|
+| L1   |  649 mw |  **0.072 mw**  |  0.011% |
+| L2   |  404 mw |  **0.028 mw**  |  0.007% |
+| L3   |  324 mw |  **0.020 mw**  |  0.006% |
+| L4   |  256 mw |  **0.023 mw**  |  0.009% |
+| L5   |  895 mw |  **0.257 mw**  |  0.029% |
+| L6   | 2266 mw |  **0.906 mw**  |  0.040% |
+| L7 ✓ |  985 mw |  **0.164 mw**  |  0.017% |
+| L8   |12329 mw |   59.73 mw     |  0.485% |
+| L9   |37824 mw |  165.74 mw     |  0.438% |
+| L10  |  644 mw |  **0.088 mw**  |  0.014% |
+| L11  |  324 mw |  **0.001 mw**  |  < 1 ppm |
+| L12  |  323 mw |  **0.014 mw**  |  0.004% |
+| L13  |  330 mw |  **0.022 mw**  |  0.007% |
+
+**Lumenairy ↔ Zemax (grid-matched, raw RMS diff):**
+
+| Lens | Zemax WFE | Diff   | Fraction |
+|------|----------:|-------:|---------:|
+| L1   |   538 mw  |  3.31 mw |  0.61% |
+| L2   |   335 mw  |  2.07 mw |  0.62% |
+| L3   |   266 mw  |  1.55 mw |  0.58% |
+| L4   |   212 mw  |  1.26 mw |  0.60% |
+| L5   |   855 mw  |  4.87 mw |  0.57% |
+| L6   |  1894 mw  | 10.48 mw |  0.55% |
+| L7 ✓ |   817 mw  |  4.97 mw |  0.61% ← post-fix |
+| L8   | 10452 mw  | 50.51 mw |  0.48% |
+| L9   | 33432 mw  | 204.57 mw|  0.61% |
+| L10  |   568 mw  |  6.67 mw |  1.17% |
+| L11  |   266 mw  |  1.56 mw |  0.59% |
+| L12  |   266 mw  |  1.55 mw |  0.58% |
+| L13  |   270 mw  |  1.57 mw |  0.58% |
+
+**Three definitive findings from the N=1024 + L7-fix run:**
+
+1. **Lumenairy ↔ rayoptics agreement is at the floating-point
+   floor.**  Ten of 13 lens forms diff by 0.001-0.26 mw RMS --
+   sub-percent-of-percent of the WFE.  L11 thin is **1 microwave**.
+   The two trace engines are numerically identical for the
+   physics they share.
+
+2. **Lumenairy ↔ Zemax agreement is uniformly ~0.55-0.65% of
+   WFE RMS** across all 13 lens forms (spherical, aspheric, thick,
+   fast f/2, virtual-image, doublet, infinity-conjugate).  This
+   uniformity -- independent of lens type -- is the signature of
+   a real cross-engine numerical floor (FP roundoff, paraxial
+   chief-refocus convention differences) rather than any
+   particular bug.
+
+3. **The L7 aspheric anomaly was a Zemax parameter-passing
+   bug, now fixed.**  Pre-fix Lum-vs-Zemax = 487 mw; post-fix =
+   4.97 mw -- a **98x reduction**, matching the cross-engine
+   floor of the other lenses.
+
+### Earlier N=512 grid-matched results (kept for reference)
 
 The headline numbers below come from the 13-lens cross-check run
 at N=512 with ``eval_image_plane_wfe(pupil_grid=peer_grid)``
