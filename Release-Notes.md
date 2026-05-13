@@ -2426,8 +2426,8 @@ Pairwise complex correlations post-alignment:
 
 These three independent libraries -- prysm, LightPipes, POPPy -- all
 confirmed Lumenairy's absolute-phase convention.  The remaining
-library, **OPDPy** (an excellent aberration-analysis tool by
-Daniel Marks at Neurophos), uses a different and equally-valid phase
+library, **OPDPy** (an excellent aberration-analysis tool), uses
+a different and equally-valid phase
 reference: it stores the chief-relative OPD, purpose-built for Strehl,
 RMS WFE, and Zernike decomposition.  After applying the predicted
 Fresnel curvature `exp(i·k·r²/(2R))` with `R = v − f` (Gaussian-beam
