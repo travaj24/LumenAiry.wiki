@@ -5,6 +5,7 @@ See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 
 ## Quick index
 
+- [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
 - [3.9.0](#whats-new-in-3-9-0)
@@ -27,6 +28,161 @@ See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 - [3.5.2](#whats-new-in-3-5-2)
 - [3.5.1](#whats-new-in-3-5-1)
 - [3.5.0](#whats-new-in-3-5-0)
+
+---
+
+## What's new in 4.3.0
+
+**Diffractive lens trio + off-axis Seidel + module organization +
+unit-test layer.**  Pure-additive; no breaking changes.  All 31
+validation files (29 pre-existing + 2 new) and 52 new unit tests
+pass.
+
+### Added — Diffractive lens trio (`lumenairy.elements.doe`)
+
+Three new factory functions for diffractive optical elements; all
+exposed at top level.
+
+* **`create_diffractive_lens(N, dx_m, focal_length_m, wavelength_m)`**
+  -- continuous-phase thin-lens equivalent
+  ``exp(-i k r^2 / (2 f))``.  The limiting case of `create_kinoform`
+  as ``n_levels -> inf``.  Useful as a reference and for pedagogy.
+
+* **`create_kinoform(..., n_levels=8)`** -- multi-level quantized
+  phase diffractive lens (etched-DOE / SLM model).  First-order
+  diffraction efficiency
+
+  ```
+  eta_1 = sinc^2(1 / n_levels)
+  ```
+
+  ~40.5 % at 2 levels, ~81 % at 4 levels, ~95 % at 8 levels, ~99 %
+  at 16 levels.
+
+* **`create_fresnel_zone_plate(..., binary=True, n_zones=None)`** --
+  classical amplitude FZP (``binary=True``, default; ~10 %
+  efficiency) or Rayleigh-Wood phase FZP (``binary=False``; ~40 %
+  efficiency).  ``n_zones`` crops to a finite aperture at
+  ``r_n = sqrt(n_zones * lambda * f)``.
+
+```python
+import numpy as np
+import lumenairy as la
+
+# Continuous diffractive lens
+T = la.create_diffractive_lens(N=256, dx_m=10e-6,
+                                 focal_length_m=50e-3,
+                                 wavelength_m=1.31e-6)
+pupil = la.apply_aperture(np.ones((256, 256), dtype=np.complex128),
+                            10e-6, shape='circular',
+                            params={'diameter': 4e-3})
+E_focus = la.angular_spectrum_propagate(pupil * T, 50e-3, 1.31e-6, 10e-6)
+```
+
+### Added — Off-axis Seidel analysis (`lumenairy.raytrace.seidel_analysis`)
+
+The existing `seidel_coefficients` is on-axis only by design (a
+single chief-ray trace at one ``field_angle``).  Two new helpers
+extend it without breaking it:
+
+* **`seidel_field_sweep(surfaces, wavelength, field_heights)`** --
+  evaluates the five Hopkins sums at a grid of field heights in one
+  call.  Returns per-surface arrays of shape
+  ``(N_surfaces, N_fields)`` and total sums of shape
+  ``(N_fields,)``.
+
+* **`seidel_wfe(seidel_or_totals, rho, theta, *, field_index=None,
+  field_angle=None)`** -- reconstructs the third-order wavefront
+  error ``W(rho, theta)`` from a Seidel total dict using the
+  standard Welford expansion
+
+  ```
+  W = (1/8) S1 rho^4
+    + (1/2) S2 rho^3 cos(theta)
+    + (1/2) S3 rho^2 cos^2(theta)
+    + (1/4) S4 sigma^2 rho^2
+    + (1/2) S5 rho cos(theta)
+  ```
+
+  S2/S3/S5 already encode their field-height scaling via the chief
+  ray; the Petzval ``S4`` is field-independent in the Hopkins
+  convention, so `seidel_wfe` multiplies it by ``sigma^2``
+  automatically (sigma = chief-ray field angle from the result
+  dict's new ``'field_angle'`` metadata).
+
+```python
+import numpy as np
+import lumenairy as la
+
+presc = la.make_singlet(R1=50e-3, R2=np.inf, d=3e-3,
+                          glass='N-BK7', aperture=10e-3)
+surfaces = la.surfaces_from_prescription(presc)
+
+heights = np.linspace(0, 0.1, 21)
+result, abcd = la.seidel_field_sweep(surfaces, 1.31e-6, heights)
+# Plot spherical/coma/astigmatism vs field
+import matplotlib.pyplot as plt
+for k in ('S1', 'S2', 'S3'):
+    plt.plot(heights, result['total'][k], label=result['labels'][k])
+plt.xlabel('Field angle [rad]'); plt.legend(); plt.show()
+```
+
+### Added — Module organization polish
+
+Two functions moved to their conceptual home with full
+backward-compat re-exports.  Every existing import path keeps
+working:
+
+* **`lumenairy.ao` -> `lumenairy.analysis.ao`.**  Adaptive optics
+  is an analysis / control layer, not a top-level element family.
+  The old import path ``from lumenairy.ao import ...`` continues to
+  work via a thin shim.
+* **`coronagraph_contrast_curve`** moved from
+  ``lumenairy.elements.elements`` to a new
+  ``lumenairy.analysis.coronagraph`` (it's a post-processing
+  contrast analysis, not an element factory).  The old import
+  paths still work via a deferred-import shim.
+* New **`lumenairy.elements.coronagraph`** namespace module
+  re-exports the four coronagraph builders for discoverability
+  (`apply_lyot_focal_plane_mask`, `apply_vortex_phase_mask`,
+  `apply_lyot_stop`, `apply_apodized_pupil`).
+
+### Added — Unit-test layer (`tests/unit/`)
+
+A fast (<1 s) API-contract test suite that complements the
+~30-minute integration validation suite.  Five focused modules,
+52 tests total, runnable on a fresh checkout with no Zemax /
+rayoptics / Optiland dependency:
+
+* `test_elements_lens.py` -- thin-lens + diffractive-lens
+  contracts.
+* `test_propagation.py` -- ASM round-trip, Fresnel, resample.
+* `test_sources.py` -- shape / dtype / ``(E, x, y)`` tuple
+  return.
+* `test_analysis.py` -- Strehl, centroid, beam power, Zernike.
+* `test_raytrace.py` -- ABCD det=1, paraxial helpers.
+
+```bash
+pytest tests/unit              # fast (default; 0.76s on a fresh checkout)
+pytest tests/integration       # full validation subprocess wrapper (~30 min)
+pytest tests/ -m "unit or integration"   # everything
+```
+
+The existing pytest wrapper around `validation/` moved to
+`tests/integration/test_validation_files.py`.
+
+### Changed (backward-compat)
+
+* `seidel_coefficients` result dict now also contains the key
+  ``'field_angle': float``.  Existing accessors are unaffected.
+
+### Validation summary
+
+| Layer | Files / Tests | Status |
+|-------|---------------|--------|
+| Pre-existing validation | 29 files | All pass |
+| New validation (diffractive + Seidel-field) | 2 files, 26 tests | All pass |
+| Unit tests | 5 modules, 52 tests | All pass in 0.76 s |
 
 ---
 

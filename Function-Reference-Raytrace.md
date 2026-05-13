@@ -49,7 +49,9 @@ Status flags returned in `TraceResult.status`:
 | Single-call paraxial summary (EFL, BFL, EP, XP, H, H') | [`first_order_data`](#first_order_data) (3.8) |
 | Detect lens elements in a surface list | [`find_lenses`](#find_lenses) |
 | ABCD matrix of a system or one lens | [`system_abcd`](#system_abcd), [`lens_abcd`](#lens_abcd) |
-| Seidel coefficients (S1–S5) | [`seidel_coefficients`](#seidel_coefficients) |
+| Seidel coefficients (S1–S5), on-axis | [`seidel_coefficients`](#seidel_coefficients) |
+| Seidel coefficients at multiple field heights (4.3) | [`seidel_field_sweep`](#seidel_field_sweep) |
+| Reconstruct W(rho, theta) from Seidel sums (4.3) | [`seidel_wfe`](#seidel_wfe) |
 | Spot diagram metrics | [`spot_rms`](#spot_rms), [`spot_geo_radius`](#spot_geo_radius), [`spot_diagram`](#spot_diagram) |
 | Ray-fan / OPD-fan plots | [`ray_fan_data`](#ray_fan_data), [`ray_fan_plot`](#ray_fan_plot), [`opd_fan_data`](#opd_fan_data) |
 | Best-focus refocus / through-focus RMS | [`refocus`](#refocus), [`through_focus_rms`](#through_focus_rms), [`find_paraxial_focus`](#find_paraxial_focus) |
@@ -372,12 +374,94 @@ Paraxial ray-transfer matrices.  `system_abcd_prescription` and
 ### `seidel_coefficients`
 
 ```python
-seidel_coefficients(surfaces, wavelength, semi_aperture, field_angle) -> dict
+seidel_coefficients(surfaces, wavelength, object_distance=inf,
+                     stop_index=None, field_angle=0.01) -> (dict, abcd)
 ```
 
 The five primary monochromatic Seidel coefficients (S1 spherical,
-S2 coma, S3 astigmatism, S4 field curvature, S5 distortion) plus
-chromatic terms, returned as a dict.
+S2 coma, S3 astigmatism, S4 field curvature, S5 distortion) at the
+single chief-ray field angle `field_angle`.  The returned dict has
+per-surface ``S1`` ... ``S5`` arrays plus a ``total`` sub-dict of
+sums and (since 4.3.0) a ``field_angle`` key so
+[`seidel_wfe`](#seidel_wfe) can apply the Petzval ``sigma^2``
+scaling automatically.
+
+### `seidel_field_sweep`
+
+```python
+seidel_field_sweep(surfaces, wavelength, field_heights, *,
+                     object_distance=inf, stop_index=None)
+    -> (dict, abcd)
+```
+
+(4.3.0) Evaluate Seidel sums at a grid of field heights in one
+call.  Returns a dict with the same keys as
+[`seidel_coefficients`](#seidel_coefficients) but stacked:
+
+* Per-surface ``S1`` ... ``S5`` arrays have shape
+  ``(N_surfaces, N_fields)``.
+* ``total`` dict entries have shape ``(N_fields,)``.
+* ``field_heights`` carries the evaluated field angles.
+
+Useful for plotting S1-S5 vs field angle in one call:
+
+```python
+import numpy as np, matplotlib.pyplot as plt, lumenairy as la
+
+presc = la.make_singlet(R1=50e-3, R2=np.inf, d=3e-3,
+                          glass='N-BK7', aperture=10e-3)
+surfaces = la.surfaces_from_prescription(presc)
+heights = np.linspace(0, 0.1, 21)
+res, _ = la.seidel_field_sweep(surfaces, 1.31e-6, heights)
+for k in ('S1', 'S2', 'S3'):
+    plt.plot(heights, res['total'][k], label=res['labels'][k])
+plt.xlabel('Field angle [rad]'); plt.legend()
+```
+
+Scaling laws (verified in
+``validation/raytrace/test_seidel_field.py``):
+``S1`` and ``S4`` are field-independent; ``S2 ~ h``; ``S3 ~ h²``;
+``S5`` is mixed (Petzval-distortion linear part plus
+astigmatism-distortion cubic part).
+
+### `seidel_wfe`
+
+```python
+seidel_wfe(seidel_or_totals, rho, theta, *,
+            field_index=None, field_angle=None) -> ndarray
+```
+
+(4.3.0) Reconstruct the third-order wavefront error from Seidel
+totals using the Welford expansion
+
+```
+W = (1/8) S1 rho^4
+  + (1/2) S2 rho^3 cos(theta)
+  + (1/2) S3 rho^2 cos^2(theta)
+  + (1/4) S4 sigma^2 rho^2
+  + (1/2) S5 rho cos(theta)
+```
+
+S2 / S3 / S5 already encode their field-height scaling via the
+chief ray heights traced inside `seidel_coefficients`.  Only S4
+(Petzval, computed from curvatures only, field-independent in the
+Hopkins convention) needs explicit ``sigma^2`` scaling — read from
+``seidel_or_totals['field_angle']`` (single-field result) or
+``seidel_or_totals['field_heights'][field_index]`` (sweep result).
+Pass ``field_angle=...`` explicitly when feeding a bare totals
+dict.
+
+```python
+N = 64
+x = np.linspace(-1, 1, N); X, Y = np.meshgrid(x, x)
+rho = np.sqrt(X**2 + Y**2); theta = np.arctan2(Y, X)
+inside = rho <= 1.0
+
+s, _ = la.seidel_coefficients(surfaces, 1.31e-6, field_angle=0.05)
+W = la.seidel_wfe(s, rho, theta)
+W = np.where(inside, W, np.nan)
+plt.imshow(W); plt.colorbar()
+```
 
 ---
 

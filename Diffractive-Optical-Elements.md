@@ -22,6 +22,51 @@ That single multiplication delivers **every diffraction order with the correct a
 
 ---
 
+## Diffractive lens factories (4.3.0)
+
+For the common case of a diffractive **lens** (focusing element), 4.3.0 adds three drop-in factories.  All three live in `lumenairy.elements.doe` and are exposed at top-level:
+
+| Function | What it builds | First-order efficiency |
+|---|---|---|
+| `create_diffractive_lens(N, dx_m, focal_length_m, wavelength_m)` | Continuous-phase `exp(-i k r² / 2f)` thin-lens equivalent. | ~100 % (single-wavelength) |
+| `create_kinoform(..., n_levels=8)` | Multi-level quantized phase profile (etched DOE / SLM). | `sinc²(1/n_levels)` — ~95 % at 8 levels, ~99 % at 16. |
+| `create_fresnel_zone_plate(..., binary=True, n_zones=None)` | Classical amplitude FZP (`binary=True`, default; ~10 % efficiency) or Rayleigh-Wood phase FZP (`binary=False`; ~40 %). | ~10 % amplitude / ~40 % phase. |
+
+All three return the same shape as `create_microlens_array`: an `(N, N)` complex transmission ready to multiply onto a field at the DOE plane.
+
+```python
+import numpy as np
+import lumenairy as la
+
+# 50 mm focal-length 8-level kinoform at 1.31 µm on a 256x256 / 10 µm grid
+T = la.create_kinoform(N=256, dx_m=10e-6,
+                          focal_length_m=50e-3,
+                          wavelength_m=1.31e-6,
+                          n_levels=8)
+
+# Apply to a clipped plane wave and focus
+pupil = la.apply_aperture(np.ones((256, 256), dtype=np.complex128),
+                            10e-6, shape='circular',
+                            params={'diameter': 4e-3})
+E_focus = la.angular_spectrum_propagate(pupil * T, 50e-3, 1.31e-6, 10e-6)
+```
+
+Comparing the trio on identical 4 mm-aperture inputs (peak-to-edge intensity at the focal plane):
+
+| Element | Peak-to-edge ratio |
+|---|---|
+| `create_diffractive_lens` | ~5×10⁸ |
+| `create_kinoform(n_levels=16)` | ~3×10⁸ |
+| `create_kinoform(n_levels=8)` | ~7×10⁵ |
+| `create_kinoform(n_levels=4)` | ~1×10⁵ |
+| `create_kinoform(n_levels=2)` | ~7×10³ |
+| `create_fresnel_zone_plate(binary=False)` | ~7×10³ |
+| `create_fresnel_zone_plate(binary=True)` | ~3×10³ |
+
+The kinoform-`n_levels=2` and the phase FZP are mathematically equivalent (binary-phase zone plates) and match to numerical precision; the continuous-phase lens is the `n_levels → ∞` limit.
+
+---
+
 ## Why a single multiply captures every order correctly
 
 A thin DOE imposes the operator

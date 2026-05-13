@@ -79,12 +79,25 @@ with classical ray-trace prescriptions in the same workflow.
   to-end vortex+Lyot pipeline validated to >2 orders of on-axis
   starlight suppression; `coronagraph_contrast_curve` for radial
   contrast plots in λ/D units.
-- **Adaptive optics** *(4.0+)* — Gaussian-influence-function
-  deformable mirror (`DeformableMirror`), Zernike slope-to-modal
-  reconstructor (`zernike_modal_basis` + `slope_to_modal`), and
-  leaky-integrator control law (`LeakyIntegrator`) that compose
-  with the existing Shack-Hartmann sensor and turbulence-screen
-  generator into a single-conjugate AO closed loop.
+- **Adaptive optics** *(4.0+, relocated to `lumenairy.analysis.ao`
+  in 4.3.0; old `lumenairy.ao` import path still works)* —
+  Gaussian-influence-function deformable mirror
+  (`DeformableMirror`), Zernike slope-to-modal reconstructor
+  (`zernike_modal_basis` + `slope_to_modal`), and leaky-integrator
+  control law (`LeakyIntegrator`) that compose with the existing
+  Shack-Hartmann sensor and turbulence-screen generator into a
+  single-conjugate AO closed loop.
+- **Diffractive lens factories** *(4.3+)* — `create_diffractive_lens`
+  (continuous-phase), `create_kinoform` (multi-level quantized,
+  ~95 % efficiency at 8 levels), and `create_fresnel_zone_plate`
+  (binary amplitude or Rayleigh-Wood phase FZP) round out the DOE
+  toolkit alongside `create_periodic_phase_mask`,
+  `create_microlens_array`, and `makedammann2d`.
+- **Off-axis Seidel analysis** *(4.3+)* — `seidel_field_sweep`
+  evaluates the five Hopkins sums at a grid of field heights in
+  one call; `seidel_wfe` reconstructs the third-order wavefront
+  `W(rho, theta)` from a Seidel total using the Welford expansion.
+  The existing `seidel_coefficients` is unchanged externally.
 - **Atmospheric & broadband imaging** — synthetic Kolmogorov /
   von Kármán turbulence phase screens (`generate_turbulence_screen`,
   outer / inner scale support); polychromatic PSF accumulation
@@ -161,10 +174,13 @@ with classical ray-trace prescriptions in the same workflow.
 
 ## Status
 
-Beta.  **27 validation files** with several hundred assertions
-across the propagators, ray-trace, lens, sources, analysis,
-optimization, prescriptions, storage, and asymptotic subsystems;
-full-matrix CI on Python 3.11 / 3.12 / 3.13 (Ubuntu + Windows).
+Beta.  **31 validation files** (~370 assertions) across the
+propagators, ray-trace, lens, sources, analysis, optimization,
+prescriptions, storage, asymptotic, and DOE subsystems, plus a
+**52-test unit suite** (`tests/unit/`, runs in <1 s) that catches
+API-contract regressions on a fresh checkout with no external
+deps; full-matrix CI on Python 3.11 / 3.12 / 3.13
+(Ubuntu + Windows).
 API is stable but the library continues to evolve — for the
 current version and a running list of changes, see
 [[Release Notes]] (consolidated in-wiki) or the

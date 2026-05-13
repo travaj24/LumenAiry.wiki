@@ -1,7 +1,15 @@
 # Function Reference — Adaptive Optics
 
-The [`lumenairy.ao`](https://github.com/travaj24/LumenAiry/blob/main/lumenairy/ao.py)
+The [`lumenairy.analysis.ao`](https://github.com/travaj24/LumenAiry/blob/main/lumenairy/analysis/ao.py)
 module is the closed-loop adaptive-optics layer for LumenAiry.
+
+> **Module path (4.3.0+).**  AO primitives moved from
+> `lumenairy.ao` to `lumenairy.analysis.ao` in 4.3.0 because they
+> are an analysis / control layer, not a top-level element family.
+> The old import path `from lumenairy.ao import DeformableMirror`
+> continues to work via a back-compat shim.  The top-level
+> `import lumenairy as la; la.DeformableMirror` form is preferred.
+
 It ships minimum-viable primitives that compose with the existing
 wavefront-sensing
 ([`shack_hartmann`](Function-Reference-Analysis#shack_hartmann))
