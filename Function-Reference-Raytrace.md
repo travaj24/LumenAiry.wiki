@@ -53,7 +53,8 @@ Status flags returned in `TraceResult.status`:
 | Seidel coefficients at multiple field heights (4.3) | [`seidel_field_sweep`](#seidel_field_sweep) |
 | Reconstruct W(rho, theta) from Seidel sums (4.3) | [`seidel_wfe`](#seidel_wfe) |
 | World-frame surfaces from a folded prescription (4.4) | [`world_surfaces_from_prescription`](#world_surfaces_from_prescription) |
-| Trace through world-frame surfaces (folded designs) | `trace_world` (now at top level) |
+| Trace through world-frame surfaces (folded designs) | `trace_world` (top-level since 4.4) |
+| Paraxial focus position + direction in world coords (4.5) | [`paraxial_focus_world`](#paraxial_focus_world) |
 | Spot diagram metrics | [`spot_rms`](#spot_rms), [`spot_geo_radius`](#spot_geo_radius), [`spot_diagram`](#spot_diagram) |
 | Ray-fan / OPD-fan plots | [`ray_fan_data`](#ray_fan_data), [`ray_fan_plot`](#ray_fan_plot), [`opd_fan_data`](#opd_fan_data) |
 | Best-focus refocus / through-focus RMS | [`refocus`](#refocus), [`through_focus_rms`](#through_focus_rms), [`find_paraxial_focus`](#find_paraxial_focus) |
@@ -491,6 +492,52 @@ result = la.trace_world(rays, wsurfs, 1.31e-6)
 For straight (un-folded) prescriptions the result is bit-identical
 to ``trace`` on the same prescription -- the world frames just have
 identity rotations and cumulative-along-+z origins.
+
+### `paraxial_focus_world`
+
+```python
+paraxial_focus_world(world_surfaces, wavelength, *,
+                       aperture_radius=None)
+    -> (focus_origin, focus_normal)
+```
+
+(4.5.0) Returns the world-frame ``(focus_origin, focus_normal)`` of
+the paraxial image plane.
+
+Traces a chief ray and a paraxial marginal ray with
+``trace_world`` and finds the closest-approach point of the two ray
+lines in world coordinates.  Robust to mirror reflections and
+Zemax-signed post-mirror thicknesses -- the failure mode that a
+direct "BFL along last-surface +z" walk has on folded designs.
+
+```python
+import lumenairy as la
+
+presc = la.load_zmx_prescription('folded.zmx')
+wsurfs = la.world_surfaces_from_prescription(presc)
+focus, normal = la.paraxial_focus_world(wsurfs, 1.31e-6)
+# focus[0..2] is the world (x, y, z) of the paraxial image-plane vertex
+# normal[0..2] is the unit propagation direction at the image
+```
+
+For an un-folded singlet:
+
+```python
+focus, _ = la.paraxial_focus_world(wsurfs, 1.31e-6)
+# focus = (0, 0, last_surface_z + BFL)
+```
+
+For a 90-degree fold (periscope or curved-mirror setup):
+
+```python
+focus, normal = la.paraxial_focus_world(wsurfs, 1.31e-6)
+# normal = (0, 1, 0) or (0, -1, 0) depending on fold direction
+# focus is the world (x, y, z) of the paraxial image
+```
+
+For systems with strong aberrations the focus location will be
+perturbed; use [`through_focus_rms`](#through_focus_rms) /
+``find_best_focus`` for non-paraxial focus searches.
 
 ---
 

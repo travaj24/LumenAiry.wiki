@@ -98,12 +98,17 @@ with classical ray-trace prescriptions in the same workflow.
   one call; `seidel_wfe` reconstructs the third-order wavefront
   `W(rho, theta)` from a Seidel total using the Welford expansion.
   The existing `seidel_coefficients` is unchanged externally.
-- **World-frame trace for folded prescriptions** *(4.4+)* —
-  `world_surfaces_from_prescription` walks a prescription's
-  coord-break + optical-surface sequence and emits surfaces with
-  `world_origin` / `world_R` populated; pair with `trace_world`
-  (now at top level) to ray-trace folded ``.zmx`` designs from a
-  script without instantiating the GUI's `SystemModel`.
+- **World-frame trace for folded prescriptions** *(4.4+; complete
+  in 4.5)* — `world_surfaces_from_prescription` walks a
+  prescription's coord-break + optical-surface sequence and emits
+  surfaces with `world_origin` / `world_R` populated; pair with
+  `trace_world` (now at top level) to ray-trace folded ``.zmx``
+  designs from a script without instantiating the GUI's
+  `SystemModel`.  4.5 closes the gap with mirror-flag inference on
+  `surfaces_from_prescription` and adds
+  `paraxial_focus_world(world_surfaces, wavelength)` for
+  world-coordinate paraxial image-plane placement on folded
+  designs.
 - **Field-resolved scriptable analyses** *(4.4+)* — eight analyses
   previously buried in GUI dock bodies are now public API in
   `lumenairy.analysis.field`: `distortion_vs_field`,
@@ -188,10 +193,10 @@ with classical ray-trace prescriptions in the same workflow.
 
 ## Status
 
-Beta.  **33 validation files** (~400 assertions) across the
+Beta.  **34 validation files** (~410 assertions) across the
 propagators, ray-trace, lens, sources, analysis, optimization,
 prescriptions, storage, asymptotic, DOE, field-resolved analyses,
-and world-frame trace subsystems, plus a
+world-frame trace, and folded-design subsystems, plus a
 **52-test unit suite** (`tests/unit/`, runs in <1 s) that catches
 API-contract regressions on a fresh checkout with no external
 deps; full-matrix CI on Python 3.11 / 3.12 / 3.13

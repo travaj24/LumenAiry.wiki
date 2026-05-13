@@ -5,6 +5,7 @@ See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 
 ## Quick index
 
+- [4.5.0](#whats-new-in-4-5-0)
 - [4.4.0](#whats-new-in-4-4-0)
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
@@ -29,6 +30,84 @@ See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 - [3.5.2](#whats-new-in-3-5-2)
 - [3.5.1](#whats-new-in-3-5-1)
 - [3.5.0](#whats-new-in-3-5-0)
+
+---
+
+## What's new in 4.5.0
+
+**World-frame ray tracing for folded prescriptions, end-to-end.**
+Closes the deferred 4.4 gap: a folded prescription can now go from
+``load_zmx_prescription`` to a world-coordinate paraxial focus
+without ever touching the GUI's ``SystemModel``.  Pure-additive; no
+breaking changes.  All 34 validation files pass.
+
+### What this enables
+
+```python
+import lumenairy as la
+
+# Load a folded design from .zmx (or build one by hand with
+# 'coord_breaks' entries and 'is_mirror' / 'glass_after'='MIRROR'
+# on surface dicts).
+presc = la.load_zmx_prescription('folded_design.zmx')
+
+# Convert prescription -> world-frame surfaces (handles tilts,
+# decenters, mirrors, post-mirror Zemax sign convention).
+wsurfs = la.world_surfaces_from_prescription(presc)
+
+# Trace any ray bundle through the bent optical axis.
+result = la.trace_world(rays, wsurfs, wavelength)
+
+# Get the paraxial image-plane position + chief-ray direction in
+# world coordinates.
+focus, normal = la.paraxial_focus_world(wsurfs, wavelength)
+```
+
+### Added
+
+* **`paraxial_focus_world(world_surfaces, wavelength, *,
+  aperture_radius=None)`** in `lumenairy.raytrace.world`.  Returns
+  the world-frame ``(focus_origin, focus_normal)`` of the paraxial
+  image plane by tracing a chief and paraxial-marginal ray with
+  ``trace_world`` and finding their closest-approach point.  This
+  ray-trace approach (rather than walking an unfolded BFL) is robust
+  to mirror reflections and Zemax-signed post-mirror thicknesses.
+
+### Changed (additive, backward-compatible)
+
+* **`surfaces_from_prescription` honours per-surface ``is_mirror``
+  flags and the ``glass_after='MIRROR'`` Zemax marker string.**
+  Previously a prescription with a mirror surface had its
+  ``is_mirror`` flag silently dropped (every surface emitted with
+  ``is_mirror=False``), making folded designs unusable from a
+  script.  4.5 auto-detects the marker and normalises ``glass_after``
+  back to ``glass_before`` (reflection doesn't change the medium and
+  ``'MIRROR'`` is not a real glass).
+
+### Validation
+
+A new file `validation/raytrace/test_folded_designs.py` (8 tests)
+builds two folded designs from scratch -- a periscope (plano-convex
+singlet + 45-deg flat fold mirror) and an oblique concave spherical
+mirror at 45 deg -- and cross-checks each against an independent
+analytical baseline:
+
+* The mirror lands at the expected world coordinate (`(0, 0, 53mm)`
+  for the periscope; `(0, 0, 100mm)` for the curved fold).
+* The detector lands 50mm (100mm) post-fold in `+y`.
+* An on-axis chief ray reflects off the mirror and lands at the
+  detector vertex with sub-nanometre agreement.
+* The singlet's paraxial focus matches `BFL + last-surface-z`.
+* The curved fold mirror focuses to the analytical Coddington
+  tangential focal length `f_t = R/2 cos(45 deg) ~ 70.7mm` in
+  `+y` post-fold.
+* Straight-axis prescriptions give the same focus as the local-frame
+  ABCD walk.
+
+These analytical cross-checks (singlet thin-lens image position;
+closed-form oblique-spherical-mirror tangential focal length) are
+an independent ground truth equivalent to a cross-library check on
+the same problems.
 
 ---
 
