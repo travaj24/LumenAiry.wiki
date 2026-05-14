@@ -10,12 +10,118 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.7.0](#whats-new-in-4-7-0)
 - [4.6.0](#whats-new-in-4-6-0)
 - [4.5.0](#whats-new-in-4-5-0)
 - [4.4.0](#whats-new-in-4-4-0)
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.7.0
+
+**Polish-pass release: input validation, glass-registry overhaul,
+API symmetry, packaging hygiene.**  No breaking changes; the
+public API is fully back-compatible with 4.6.  All 34 validation
+files (~670 ``t_*`` assertions) and 94 unit tests pass.
+
+### Input validation
+
+- **`_validate_propagator_inputs`** is called at the entry of every
+  public free-space propagator (ASM, tilted ASM, batch ASM, ASM-MFT,
+  Fresnel, Fresnel-MFT, Fraunhofer, Fraunhofer-MFT, Rayleigh-
+  Sommerfeld, scalable ASM).  It catches the silent-failure regimes
+  the old code shipped with:
+    - `wavelength = 0` (was `ZeroDivisionError`)
+    - `wavelength = -1e-6` (silently returned zeros)
+    - `wavelength = 1.31` (forgot the unit conversion; silent garbage)
+    - `dx = 0` (was `ZeroDivisionError`)
+    - `dx = -2e-6` (silently returned zeros)
+    - `dx = 2.0` (silent garbage)
+    - 3-D / 1-D / empty input arrays
+    - Non-finite `z`
+  Error messages quote the offending parameter, the value, and the
+  calling function name.
+
+- **`validate_prescription(prescription, *, strict=True)`** is a new
+  public helper, and `surfaces_from_prescription` calls it
+  internally.  Catches empty dicts, missing required keys, surface /
+  thickness length mismatch, NaN radius, bad aperture, empty glass
+  names.  `strict=False` returns the issue list instead of raising.
+
+### Glass registry rebuild
+
+- **Callable entries**.  `GLASS_REGISTRY[name]` can now be a
+  function `f(wavelength_m) -> n_real_or_complex` so users can
+  register custom dispersion models (Cauchy, Conrady,
+  temperature-dependent, prototype coatings, ...) with a one-line
+  lambda.  Complex returns are honoured by
+  `get_glass_index_complex`.
+
+- **Bundled Sellmeier coefficients** (`SELLMEIER_COEFFICIENTS`)
+  for ~30 additional Schott / Ohara glasses (N-K5, N-BAK4,
+  N-BAF52, N-FK51A, N-PSK53A, N-LAK33A/B, N-SK11, N-SK16,
+  N-SSK2, N-F2, N-SF5/10/11/14/15/57, N-LASF31A/40/41/44/45/46A/46B,
+  F2, F5, SF2, S-LAH64, S-LAH79, BaF2).  These work as a
+  no-external-deps fallback when the optional `refractiveindex`
+  package is missing.  The bundled Sellmeier output matches the
+  live refractiveindex.info lookup to machine precision for the
+  overlapping entries.
+
+- **Discovery helpers**: `list_glasses()` and
+  `search_glasses(pattern)`.  Errors on unknown names now include
+  a `Did you mean: [...]` suggestion (substring match first,
+  difflib closest-spelling match as fallback).
+
+### API symmetry
+
+- **`dy` kwarg on the `apply_real_lens` trio.**  All three lens
+  variants now accept `dy=None` to match the rest of the lens
+  family (`apply_thin_lens`, `create_diffractive_lens*`,
+  `apply_grin_lens`, ...).  The closed-form `apply_real_lens`
+  honours non-square pixels through the per-surface phase screens
+  and in-glass ASM; the traced and Maslov variants accept the
+  kwarg but raise on `dy != dx` (their interpolation paths
+  assume square pixels).
+
+- **Field-analysis dataclass returns.**  The 4.4-era
+  `distortion_grid`, `footprint_per_surface`, and
+  `spot_diagram_vs_field` returned bare dicts / list-of-dicts,
+  while the rest of the field suite already returned typed
+  dataclasses.  This inconsistency is now fixed: new
+  `DistortionGrid`, `SurfaceFootprint` (with `FieldFootprint`),
+  and `SpotDiagramField` dataclasses replace the dict returns.
+  They subscript like dicts (`result['actual_x']` and
+  `fp[0]['fields'][0]['x']` keep working) so 4.4 callers don't
+  need migration.
+
+### Packaging hygiene
+
+- **Module rename**: `lumenairy.analysis.analysis` →
+  `lumenairy.analysis.core`.  The historical doubled-name was an
+  accident.  A back-compat shim at
+  `lumenairy/analysis/analysis.py` re-exports the new module's
+  public surface, so existing user code keeps working.
+
+- **Module-level `__all__`** in all 9 analysis submodules
+  (`core`, `coherence`, `detector`, `ghost`, `image_plane_wfe`,
+  `through_focus`, `interferometry`, `phase_retrieval`,
+  `plotting`).
+
+- **PyPI `Changelog` + `Releases` URLs** in `pyproject.toml` so
+  the project page on PyPI links directly to the in-repo
+  `CHANGELOG.md` and the GitHub Releases page.
+
+### No breaking changes
+
+All existing user code continues to work.  Callers that used
+dict-indexing on the 4.4 field-analysis returns keep working via
+the dict-style mixin on the new dataclasses.  Callers that imported
+from `lumenairy.analysis.analysis` keep working via the shim.
+Callers that used the 4.6 glass / propagator / lens APIs see no
+signature changes.
 
 ---
 
