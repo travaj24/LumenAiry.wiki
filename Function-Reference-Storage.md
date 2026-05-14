@@ -331,9 +331,9 @@ result object ready for re-analysis.
   missing or you want to re-interpret the planes under a
   different convention.
 
-Used in the GUI's "Load saved run" flow (Wave Optics dock,
-3.7.9+) and in the validation suite as the read-side
-counterpart to `append_plane`.
+Used in the GUI's "Load saved run" flow (Wave Optics dock) and
+in the validation suite as the read-side counterpart to
+`append_plane`.
 
 ---
 
@@ -412,7 +412,7 @@ should prefer the canonical names.
   output (one plane per surface, plus image plane).
 - [[Function Reference Polarization]] — `JonesField` is the input
   to `save_jones_field_h5`.
-- [[Function Reference Through-focus]] — `ThroughFocusResult` is
+- [[Function Reference Through-Focus|Function-Reference-Through-Focus]] — `ThroughFocusResult` is
   pickle-friendly and can also be written via `write_sim_metadata`
   for plain-attribute archives.
 - The `lumenairy.memory` module (`set_max_ram`, `pick_batch_size`)

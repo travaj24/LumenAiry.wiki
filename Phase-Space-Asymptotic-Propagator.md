@@ -1,6 +1,6 @@
 # Phase-Space Asymptotic Propagator and LG Aberration Tensor
 
-The `lumenairy.asymptotic` module (added in 3.3.0) is the closed-form
+The `lumenairy.asymptotic` module is the closed-form
 Gaussian-moment evaluation of the phase-space (Maslov) diffraction
 integral.  It complements the existing `apply_real_lens_maslov` —
 which evaluates the same underlying integral by direct Chebyshev-

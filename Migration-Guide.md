@@ -64,15 +64,14 @@ in one of their idioms.
 
 ## Optiland → LumenAiry
 
-| Optiland concept | LumenAiry equivalent | Notes |
-|---|---|---|
-| `Optic` / `OpticalSystem` | Prescription dict (`make_singlet`, `make_doublet`, ...) or `load_zmx_prescription` | |
-| `analysis.OPD` | [`eval_image_plane_wfe`](Function-Reference-Analysis#eval_image_plane_wfe) for image-plane RS-OPD; [`apply_real_lens_traced`](Function-Reference-Lenses#apply_real_lens_traced) for lens-exit OPL. | |
-| `analysis.spot_diagram` | [`spot_diagram`](Function-Reference-Raytrace) | |
-| `analysis.SeidelCoefficients` | [`seidel_coefficients`](Function-Reference-Raytrace) (on-axis) -- off-axis Seidel scaling is not yet a primitive in LumenAiry | |
-| `optic.set_aperture` | Build directly into the prescription dict: `p['aperture_diameter'] = D` | |
-| `samples=N_pupil` | `n_pupil=N` kwarg on `eval_image_plane_wfe` | |
-| Optimisation merit functions | LumenAiry's hybrid wave/ray optimiser ([`design_optimize`](Function-Reference-Optimization)) is functionally analogous; the merit-term catalogue overlaps. | |
+Optiland's sequential ray-trace + lens-design API maps cleanly onto
+LumenAiry: build the prescription with `make_singlet` / `make_doublet`
+/ `load_zmx_prescription`, then trace with [`trace`](Function-Reference-Raytrace),
+analyse with [`spot_diagram`](Function-Reference-Raytrace) /
+[`eval_image_plane_wfe`](Function-Reference-Analysis#eval_image_plane_wfe) /
+[`seidel_coefficients`](Function-Reference-Raytrace), and optimise with
+[`design_optimize`](Function-Reference-Optimization).  Full Optiland API
+reference: <https://optiland.readthedocs.io/>.
 
 ## rayoptics → LumenAiry
 
@@ -81,7 +80,7 @@ in one of their idioms.
 | `opm = open_model(...)`, `parax_data` | [`first_order_data(surfaces, wavelength)`](Function-Reference-Raytrace) | |
 | `eval_wavefront(opm, fld, wvl, foc=0)` | [`eval_image_plane_wfe(prescription, wavelength, image_plane='paraxial')`](Function-Reference-Analysis#eval_image_plane_wfe) | rayoptics's `foc=0` corresponds to LumenAiry's `image_plane='paraxial'`. |
 | `Optical.first_order_data` | [`first_order_data`](Function-Reference-Raytrace) | |
-| Off-axis field via `fld=(Hx, Hy)` | LumenAiry: `field=(Hx, Hy), field_max_m=...` *(off-axis support added in 4.0)* | |
+| Off-axis field via `fld=(Hx, Hy)` | LumenAiry: `field=(Hx, Hy), field_max_m=...` | |
 | Default exit-pupil-tangent reference sphere | LumenAiry: `sphere_tangent='exit_pupil'` | LumenAiry defaults to `'vertex'`; pass `'exit_pupil'` to match rayoptics. |
 
 ---

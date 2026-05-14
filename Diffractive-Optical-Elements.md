@@ -22,9 +22,9 @@ That single multiplication delivers **every diffraction order with the correct a
 
 ---
 
-## Diffractive lens factories (4.3.0)
+## Diffractive lens factories
 
-For the common case of a diffractive **lens** (focusing element), 4.3.0 adds three drop-in factories.  All three live in `lumenairy.elements.doe` and are exposed at top-level:
+For the common case of a diffractive **lens** (focusing element), LumenAiry ships three drop-in factories.  All three live in `lumenairy.elements.doe` and are exposed at top-level:
 
 | Function | What it builds | First-order efficiency |
 |---|---|---|

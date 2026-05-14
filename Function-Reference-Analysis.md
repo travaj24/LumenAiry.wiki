@@ -377,15 +377,14 @@ coefficient `j = 4` (= `(2, 0)` = defocus).
 
 ---
 
-## Image-plane wavefront error (3.8.0+)
+## Image-plane wavefront error
 
 The image-plane reference-sphere OPD is the textbook
 "Zernike / Strehl-ready" wavefront-error convention used by
 Zemax / Code V / OSLO.  It's the natural complement to
 [`apply_real_lens_traced`](Function-Reference-Lenses#apply_real_lens_traced),
 which returns the **lens-exit** OPL (the right input for
-downstream ASM / Fresnel propagation).  See
-[Release Notes / 3.8.0](Release-Notes#whats-new-in-3-8-0) for the full design rationale.
+downstream ASM / Fresnel propagation).
 
 ### `eval_image_plane_wfe`
 
@@ -394,10 +393,11 @@ eval_image_plane_wfe(
     prescription: dict,
     wavelength: float,
     field: tuple = (0.0, 0.0),
+    field_max_m: float | None = None,
     n_pupil: int = 31,
     img_d_m: float | None = None,
-    image_plane: str = 'paraxial',          # 3.8.2+
-    sphere_tangent: str = 'vertex',         # 3.8.2+
+    image_plane: str = 'paraxial',
+    sphere_tangent: str = 'vertex',
 ) -> ImagePlaneWFE
 ```
 
@@ -427,15 +427,16 @@ Parameters:
 |---|---|---|
 | `prescription` | `dict` | Lumenairy lens prescription (with `object_distance`, `aperture_diameter`, and a `surfaces` list — see [[Function Reference Prescriptions]]). |
 | `wavelength` | `float` | Vacuum wavelength [m]. |
-| `field` | `tuple` | Normalised field coordinate `(Hx, Hy)`.  Currently only `(0, 0)` supported; off-axis fields raise `NotImplementedError`. |
+| `field` | `tuple` | Normalised field coordinate `(Hx, Hy)` (off-axis supported; pass `field_max_m` to set the half-field radius in metres corresponding to `\|H\| = 1`). |
+| `field_max_m` | `float \| None` | Object-space half-field radius [m] used to convert normalised `field` to a chief-ray slope. |
 | `n_pupil` | `int` | Pupil samples per axis (square grid clipped to disk). |
 | `img_d_m` | `float \| None` | Override image distance from last surface [m]. |
-| `image_plane` *(3.8.2+)* | `str` | Which longitudinal image-plane convention to evaluate WFE at.  Default `'paraxial'` — matches Zemax `WavefrontMap` / rayoptics `foc=0` / Optiland default.  Alternatives: `'best_rms'` (closed-form shift to minimise RMS; matches lab-aligned "best focus"); `'best_pv'` (1-D numerical search to minimise PV). |
-| `sphere_tangent` *(3.8.2+)* | `str` | Where on the chief ray the reference sphere is tangent.  Default `'vertex'` (tangent at last lens vertex; radius = `img_d_m`).  `'exit_pupil'` tangents at the exit pupil instead (radius = `img_d_m - xp_z`); this matches the convention rayoptics, Optiland, and Zemax use internally.  Mathematically a no-op for the WFE itself (chief sits on every concentric sphere with zero OPD), but the reported `r_sphere_m` then matches what other tools report. |
+| `image_plane` | `str` | Which longitudinal image-plane convention to evaluate WFE at.  Default `'paraxial'` — matches Zemax `WavefrontMap` / rayoptics `foc=0` / Optiland default.  Alternatives: `'best_rms'` (closed-form shift to minimise RMS; matches lab-aligned "best focus"); `'best_pv'` (1-D numerical search to minimise PV). |
+| `sphere_tangent` | `str` | Where on the chief ray the reference sphere is tangent.  Default `'vertex'` (tangent at last lens vertex; radius = `img_d_m`).  `'exit_pupil'` tangents at the exit pupil instead (radius = `img_d_m - xp_z`); this matches the convention rayoptics, Optiland, and Zemax use internally.  Mathematically a no-op for the WFE itself (chief sits on every concentric sphere with zero OPD), but the reported `r_sphere_m` then matches what other tools report. |
 
 Returns: [`ImagePlaneWFE`](#imageplanewfe).
 
-#### Image-plane convention (3.8.2+)
+#### Image-plane convention
 
 | `image_plane` | When to use |
 |---|---|
@@ -479,10 +480,10 @@ Dataclass result of `eval_image_plane_wfe`.
 | `chief_idx` | `int` | Index of the chief ray (OPD = 0 by construction). |
 | `img_d_m` | `float` | Chief image distance from the last lens vertex [m].  Equals `img_d_m_paraxial` for `image_plane='paraxial'`; shifted for `'best_rms'`/`'best_pv'`. |
 | `wavelength_m`, `aperture_m` | `float` | Echo of the inputs. |
-| `image_plane` *(3.8.2+)* | `str` | Which focus convention produced `img_d_m`. |
-| `sphere_tangent` *(3.8.2+)* | `str` | Which point on the chief ray the reference sphere is tangent to. |
-| `r_sphere_m` *(3.8.2+)* | `float` | Signed reference-sphere radius actually used [m]. |
-| `img_d_m_paraxial` *(3.8.2+)* | `float` | Paraxial image distance before any `best_*` shift; equals `img_d_m` when `image_plane='paraxial'`. |
+| `image_plane` | `str` | Which focus convention produced `img_d_m`. |
+| `sphere_tangent` | `str` | Which point on the chief ray the reference sphere is tangent to. |
+| `r_sphere_m` | `float` | Signed reference-sphere radius actually used [m]. |
+| `img_d_m_paraxial` | `float` | Paraxial image distance before any `best_*` shift; equals `img_d_m` when `image_plane='paraxial'`. |
 
 Properties (computed lazily over `alive` rays):
 

@@ -185,8 +185,8 @@ regimes where ``λ·z·sin⁴(θ)/8`` per spatial-frequency component
 becomes meaningful; for everything else prysm's paraxial form is
 faster and equivalent.  prysm also has `focus_fixed_sampling` for
 arbitrary-output-grid focal-zoom -- the standard tool in coronagraph
-codes and one of the inspirations for Lumenairy's new
-`fresnel_propagate_mft` family in 3.5.7.
+codes and one of the inspirations for Lumenairy's
+`fresnel_propagate_mft` family.
 
 A note on diffractio and POPPy: both libraries use single-FFT Fresnel /
 Fraunhofer propagators that automatically rescale the output grid to
@@ -226,7 +226,7 @@ the curvature yourself.
 ## Converting between conventions
 
 Lumenairy ships a utility that adds or removes the natural Fresnel
-curvature: ``lumenairy.apply_fresnel_curvature`` (added in 3.5.7).
+curvature: ``lumenairy.apply_fresnel_curvature``.
 
 ```python
 import lumenairy as la

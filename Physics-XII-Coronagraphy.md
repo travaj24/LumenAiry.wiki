@@ -1,0 +1,904 @@
+# Physics XII: Coronagraphy and High-Contrast Imaging
+
+> **Audience.**  Goodman / Saleh-Teich-level undergraduate familiar
+> with Fourier optics, the angular spectrum method, and the
+> Airy/sinc structure of a diffraction-limited PSF.  Prior chapters
+> [[Physics-III-Free-Space-Propagation]] (PSF formation) and
+> [[Physics-XI-Adaptive-Optics]] (the wavefront-control layer that
+> sits beneath every coronagraph) are recommended pre-reading.
+>
+> **Conventions.**  Time dependence `exp(-i omega t)`, SI throughout,
+> field `E(x, y; z)`, wavenumber `k = 2 pi / lambda`.  Focal-plane
+> coordinates use $\lambda f / D$ as the natural diffraction unit.
+> See [[Theory-and-Conventions]] for the master reference.
+
+A coronagraph is an optical instrument designed to defeat the
+overwhelming brightness contrast between a star and the planets,
+disks, or jets that orbit it.  Direct imaging of an Earth-Sun-
+analog system requires a contrast ratio of approximately
+$10^{10}$ — the planet is ten billion times fainter than the
+diffraction-limited stellar core, separated from it by a few
+$\lambda / D$.  No conventional imaging system can achieve this:
+the diffraction pattern of the unobstructed star buries the
+companion's signal under its own sidelobes.
+
+This chapter develops the four building blocks LumenAiry implements
+for coronagraphic high-contrast imaging:
+
+1. The **Lyot coronagraph** — a focal-plane occulter combined with a
+   downstream Lyot stop
+   ([`la.apply_lyot_focal_plane_mask`](Function-Reference-Coronagraphs),
+   [`la.apply_lyot_stop`](Function-Reference-Coronagraphs)).
+2. The **vortex coronagraph** — an azimuthal-phase focal-plane mask
+   ([`la.apply_vortex_phase_mask`](Function-Reference-Coronagraphs)).
+3. **Apodized pupils** — graded-transmission entrance masks that
+   suppress sidelobes at the source
+   ([`la.apply_apodized_pupil`](Function-Reference-Coronagraphs)).
+4. **Contrast curves** — the radial-intensity reduction that
+   quantifies coronagraph performance
+   ([`la.coronagraph_contrast_curve`](Function-Reference-Coronagraphs)).
+
+We close with an end-to-end pipeline: a vortex + Lyot stop system
+delivering > 2 orders of magnitude on-axis suppression on a clean
+test pupil, and the contrast-curve recipe that turns the
+coronagraphed PSF into a science-grade detection threshold.
+
+---
+
+## 1. The contrast problem
+
+### The 1/r^3 diffraction envelope
+
+A circular aperture of diameter $D$ illuminated by a plane wave
+forms an Airy PSF at the focal plane.  The on-axis peak intensity
+is $I_0 = (\pi D^2 / 4 \lambda f)^2$ and the radial profile is
+
+$$
+I_{\text{Airy}}(r) = I_0 \left[ \frac{2 J_1(\pi r D / \lambda f)}{\pi r D / \lambda f} \right]^2.
+$$
+
+At large angles the **envelope** of the Airy pattern decays as
+$\sim 1 / r^3$ (the squared Bessel function rolls off as $1/r$
+asymptotically and the prefactor adds another $1/r^2$).  Quantitatively
+at $r = 10 \, \lambda f / D$ the envelope is approximately
+$10^{-4}$ of the peak; at $r = 30 \, \lambda f / D$ it is
+$10^{-6}$.  This is the **unmodified diffraction floor** — the
+contrast you get with no coronagraph at all.
+
+### Where the bar is set
+
+Direct imaging of unresolved exoplanets requires:
+
+| Target type | Required contrast | Required IWA |
+|---|---|---|
+| Hot Jupiter (self-luminous), late-thermal IR | $10^{-5}$ - $10^{-6}$ | 0.1 arcsec ~ 10 $\lambda/D$ |
+| Young giant planet (reflected light), near-IR | $10^{-7}$ - $10^{-8}$ | 0.05 arcsec ~ 3 $\lambda/D$ |
+| Mature Jupiter analog (reflected light), visible | $10^{-9}$ | 0.1 arcsec ~ 3 $\lambda/D$ |
+| **Earth-Sun analog** (reflected light), visible | $10^{-10}$ | 0.05 arcsec ~ 3 $\lambda/D$ |
+
+The inner working angle (IWA) is the smallest angular separation at
+which a planet is detectable.  Closer separations require lower
+IWAs; smaller IWAs are harder because the coronagraph's null is
+finite in extent.  Most coronagraph architectures advertise IWAs
+around $1-3 \, \lambda/D$, with the smallest values restricted to
+charge-2 vortex masks under perfect wavefront control.
+
+For comparison, the diffraction floor at $r = 3 \, \lambda f / D$
+is approximately $5 \times 10^{-3}$ — eight orders of magnitude
+above the Earth-Sun bar.  The coronagraph has to bridge that gap.
+
+### The two failure modes
+
+A coronagraph must defeat **two** sources of starlight at the
+science focal plane:
+
+1. The **on-axis stellar PSF core** — the central peak of the Airy
+   pattern.  This is the easy one: a finite-extent opaque mask in
+   the focal plane stops it cold.
+2. The **diffracted stellar sidelobes** — the extended Airy rings
+   and rim diffraction from the entrance pupil.  This is the hard
+   one: even with the core blocked, the sidelobes from the un-
+   stopped pupil rim leak around the focal-plane mask and reach the
+   detector.
+
+The genius of Bernard Lyot's 1939 solar-corona instrument was the
+realisation that the second failure mode has a clean cure: a
+**downstream pupil stop** smaller than the entrance pupil
+intercepts the rim-diffraction light before it reaches the science
+camera.  Every modern coronagraph architecture is a variation on
+this two-stage Lyot-plus-stop principle, with the focal-plane mask
+varying in form (hard-edge, smooth-edge, vortex, band-limited) and
+the apodisation moved between the entrance pupil, the focal plane,
+and the Lyot pupil.
+
+### Photon-shot-noise floor
+
+Below the coronagraph's residual-speckle floor, the detection
+threshold is photon-shot-noise limited:
+
+$$
+C_{\text{photon}}(r) = \frac{n_\sigma \sqrt{I_{\text{star}}(r) \cdot \tau_{\text{exp}}}}{I_{\text{star, peak}}}
+$$
+
+where $n_\sigma$ is the detection significance, $I_{\text{star}}(r)$
+is the residual stellar intensity at separation $r$, and
+$\tau_{\text{exp}}$ is the integration time.  This sets the
+**deepest contrast** achievable for fixed observing time; the
+coronagraph's job is to reduce $I_{\text{star}}(r)$ at the science
+separations so that this shot-noise floor reaches the planet level
+in a reasonable number of hours.
+
+---
+
+## 2. Lyot coronagraph
+
+### Physical picture
+
+The classical Lyot coronagraph has four optical planes:
+
+```
+Entrance pupil  --F-->  Focal plane #1  --F^-1-->  Lyot pupil  --F-->  Science focal plane
+     (E_pup)             (with occulter)             (with stop)         (final image)
+```
+
+where $F$ denotes a Fourier transform (Fraunhofer propagation).
+The occulter blocks the on-axis stellar PSF core; the Lyot stop in
+the relayed pupil blocks the rim diffraction from the now-occulted
+pupil; the science camera images the small leftover starlight plus
+any off-axis planet.
+
+The two stops are **complementary**: without the focal-plane mask
+the Lyot stop alone just dims the image uniformly; without the
+Lyot stop the focal-plane mask alone leaves the rim diffraction
+free to spread back into the field.  Both are needed.
+
+### Mathematical model
+
+Let $A(x, y) = 1$ inside the entrance pupil of diameter $D$ and 0
+outside, illuminated by an on-axis plane wave of unit amplitude.
+The focal-plane field is the Fourier transform of the pupil:
+
+$$
+E_{f}(u, v) = \mathcal{F}\{A\}\!\left( \frac{u}{\lambda f}, \frac{v}{\lambda f} \right)
+$$
+
+For a circular pupil this is the Airy function
+$E_f \propto J_1(\pi r D / \lambda f) / r$.
+
+The occulter $M(u, v)$ is a hard-edge mask:
+
+$$
+M(u, v) = \begin{cases} 0 & r < R_{\text{mask}} \\ 1 & r \geq R_{\text{mask}} \end{cases}
+$$
+
+After the occulter the focal-plane field is $E_f \cdot M$.
+Fraunhofer-back-propagating to the Lyot pupil:
+
+$$
+E_{\text{Lyot}}(x, y) = \mathcal{F}^{-1}\{E_f \cdot M\}(x, y) = A(x, y) - \mathcal{F}^{-1}\{E_f \cdot (1 - M)\}(x, y).
+$$
+
+The second term is the **inverse Fourier transform of the blocked
+core**.  Because the blocked core is compact and centred, its
+inverse transform is a smooth function that spreads across the
+entire Lyot pupil.  The key insight: the difference
+$A(x, y) - \mathcal{F}^{-1}\{E_f (1 - M)\}$ is **enriched at the
+pupil edge** — the un-occulted Lyot field is dominated by rim
+diffraction.
+
+The Lyot stop $L(x, y) = 1$ inside diameter $D_L < D$, 0 outside
+removes that rim:
+
+$$
+E_{\text{Lyot, out}}(x, y) = L(x, y) \cdot E_{\text{Lyot}}(x, y).
+$$
+
+A final Fraunhofer transform produces the science image.  For
+hard-edge masks $L = 0.85 D$ is the textbook rule of thumb; for
+smoother focal-plane masks (Gaussian, sin^2) the Lyot stop can be
+larger because the rim contamination is less severe.
+
+### Code: la.apply_lyot_focal_plane_mask + la.apply_lyot_stop
+
+A Lyot coronagraph in LumenAiry composes the helpers with the
+matrix-Fourier-transform (MFT) propagator family
+([`fraunhofer_propagate_mft`](Function-Reference-Propagation)),
+which lets us sample the focal plane at arbitrary sub-$\lambda f/D$
+resolution without zero-padding the input pupil:
+
+```python
+import numpy as np
+import lumenairy as la
+
+N, dx = 256, 8e-6
+wl = 1.31e-6
+D = 0.8 * N * dx
+f = 0.1
+dx_focal = wl * f / (N * dx)   # natural focal pitch
+
+# 1. Entrance pupil.
+E_pup = la.apply_aperture(
+    np.ones((N, N), dtype=complex), dx,
+    shape='circular', params={'diameter': D})
+
+# 2. Focal plane #1: apply the occulter.
+E_foc = la.fraunhofer_propagate_mft(E_pup, f, wl, dx, dx_focal, N)
+E_foc = la.apply_lyot_focal_plane_mask(
+    E_foc, dx_focal,
+    mask_diameter=4 * dx_focal,  # 4 lambda*f/D
+    profile='hard')
+
+# 3. Lyot pupil: back-propagate and stop.
+E_back = la.fraunhofer_propagate_mft(E_foc, f, wl, dx_focal, dx, N)
+E_lyot = la.apply_lyot_stop(E_back, dx, outer_diameter=0.85 * D)
+
+# 4. Science focal plane.
+psf, _ = la.compute_psf(E_lyot, wl, f, dx, normalize='none')
+```
+
+### Profile choices for the focal-plane mask
+
+The `profile` argument of [`apply_lyot_focal_plane_mask`](Function-Reference-Coronagraphs)
+selects the mask shape:
+
+| `profile` | Transmission `T(r)` | Tradeoff |
+|---|---|---|
+| `'hard'` | 0 inside, 1 outside | Highest IWA-to-mask-size ratio; introduces Gibbs ringing into the Lyot pupil that limits final contrast. |
+| `'gaussian'` | `1 - exp(-r^2 / 2 sigma^2)` | Smooth edge -> cleaner Lyot pupil -> deeper contrast; trades IWA. |
+| `'sin2'` | `sin^2(pi r / D_mask)` inside | Band-limited (Kuchner-Traub family); intermediate IWA / contrast trade. |
+
+In practice the smooth-edged variants are preferred for ground-based
+imaging where the residual wavefront aberrations dominate over the
+mask design.  The hard-edge classical Lyot is most useful as a
+reference and for systems with very tightly controlled wavefronts.
+
+### Why both stops are required
+
+If we omitted the Lyot stop, the science image would contain not
+just the occulter's hole but also the **un-modified rim of the
+Lyot pupil**, which is essentially the original Airy ring pattern
+shifted by the inverse transform of the missing core.  The net
+result: the on-axis core is gone, but the Airy rings (the bright
+features that contain most of the contrast-limiting light) survive
+unchanged.  The Lyot stop strips the pupil edge so that the
+diffraction pattern of the **inner** part of the Lyot pupil — which
+has been filtered through the focal-plane mask — is what propagates
+to the science camera.
+
+Conversely, with only the Lyot stop and no focal-plane mask, the
+on-axis Airy core remains undiminished at the science plane (the
+Lyot stop is in the wrong plane to block it; it only blocks
+spatial-frequency content above $D_L / 2 \lambda f$, which is the
+high end of the Airy ring sequence, not the core).
+
+---
+
+## 3. Vortex coronagraphs
+
+### Physical picture
+
+A **vortex coronagraph** replaces the amplitude-blocking focal-plane
+mask with a **phase-only** mask carrying an azimuthal phase ramp:
+
+$$
+M_{\text{vortex}}(u, v) = e^{i \ell \theta}
+$$
+
+where $\theta = \arctan(v / u)$ is the polar angle around the
+chief ray and $\ell$ is the integer **topological charge**.  Unlike
+the Lyot occulter, the vortex mask is fully transmissive — no
+amplitude is removed at the focal plane.  Yet for the right
+choice of $\ell$ it sends **all** of the on-axis stellar light
+outside the downstream Lyot stop, achieving in principle a perfect
+null at the chief.
+
+The key intuition: a constant-modulus, azimuthally-varying phase
+adds a definite amount of orbital angular momentum (OAM) to every
+photon passing through the mask.  For a purely on-axis source, the
+resulting Lyot-pupil field has support **outside** the original
+pupil aperture — so a downstream Lyot stop with $D_L \leq D$ blocks
+all of it.  For an off-axis source the OAM-imprinted field is
+shifted by the source position, so a fraction of its energy survives
+the Lyot stop and reaches the science camera.
+
+### Mathematical derivation (charge l = 2)
+
+Consider the simplest non-trivial case, $\ell = 2$, applied to a
+circular pupil of diameter $D = 2 a$ illuminated on-axis.  In
+polar focal-plane coordinates $(r_f, \theta_f)$, the field is
+
+$$
+E_f(r_f, \theta_f) \propto \frac{2 J_1(2 \pi a r_f / \lambda f)}{2 \pi a r_f / \lambda f} \cdot e^{-i \omega t}.
+$$
+
+(Azimuthally symmetric — the pure Airy pattern.)  Applying the
+vortex multiplies by $e^{i 2 \theta_f}$:
+
+$$
+E_f^{\text{after}}(r_f, \theta_f) = E_f(r_f, \theta_f) \cdot e^{i 2 \theta_f}.
+$$
+
+Inverse-Fourier-transforming to the Lyot pupil
+($x = r_p \cos\phi_p, y = r_p \sin\phi_p$):
+
+$$
+E_{\text{Lyot}}(r_p, \phi_p) = \mathcal{F}^{-1}\{E_f e^{i 2 \theta_f}\}(r_p, \phi_p).
+$$
+
+A standard identity for Fourier transforms in polar coordinates
+states that multiplying the transform by $e^{i \ell \theta_f}$ is
+equivalent to applying the operator
+$(\partial_x + i \partial_y)^{\ell} \cdot r^{-\ell}$ to the inverse
+transform (up to constants).  For an azimuthally-symmetric pupil
+$A(r_p)$ the result of charge-2 transformation is a function with
+**all of its energy outside the original pupil radius $a$**:
+
+$$
+E_{\text{Lyot}}^{\ell=2}(r_p, \phi_p) = \begin{cases} 0 & r_p \leq a \\ \text{some smooth function} & r_p > a \end{cases}
+$$
+
+(See the appendix for the explicit calculation.)  A Lyot stop with
+outer diameter $D_L \leq D$ therefore extinguishes the on-axis
+starlight completely — a **perfect chief-ray null** for the ideal
+case of a circular pupil, perfect wavefront, perfect mask, infinite
+sampling.
+
+For an off-axis source at angular separation $\alpha$ from the
+chief, the focal-plane field is shifted by $\alpha f$:
+
+$$
+E_f^{\text{planet}}(r_f, \theta_f) = E_f(\text{shifted}) \cdot e^{i 2 \theta_f}
+$$
+
+The shift breaks the azimuthal symmetry; the vortex no longer
+fully dumps the light outside the pupil; a fraction passes through
+the Lyot stop and forms the planet PSF on the science camera.  The
+**off-axis throughput** for a charge-$\ell$ vortex at separation
+$\alpha$ scales as
+
+$$
+T_{\text{vortex}}(\alpha) \approx \left( \frac{\alpha}{\alpha_{\text{IWA}}} \right)^{\ell}
+$$
+
+for $\alpha < \alpha_{\text{IWA}} \approx 0.5 \lambda / D$ (charge 2)
+or $\alpha_{\text{IWA}} \approx 0.9 \lambda / D$ (charge 4).  Higher
+charge gives a deeper null but a larger IWA.
+
+### Even vs odd charge
+
+Only **even** topological charges produce on-axis nulls for
+azimuthally-symmetric pupils.  An odd-charge vortex
+($\ell = 1, 3, 5, \ldots$) leaves a residual cross-shaped pattern
+inside the Lyot pupil that survives any concentric stop.  Standard
+astronomical vortex masks are $\ell = 2$ (the AGPM design,
+Mawet et al. 2005), $\ell = 4$ (the ELT-class standard), or
+$\ell = 6, 8$ for ultra-deep nulls at the cost of larger IWAs.
+
+### Vortex vs amplitude masks
+
+The headline advantage of a vortex mask over a Lyot occulter is
+**throughput**: the vortex is phase-only, so for a perfectly
+imaged off-axis source the throughput is 100%, modulated by the
+$\alpha^{\ell}$ rolloff close to the IWA.  A hard-edge Lyot
+occulter blocks **all** light inside the mask diameter, so a planet
+landing within $4 \lambda f / D$ of the chief sees zero
+throughput regardless of its angular separation.  For close-in
+companions (3-5 $\lambda / D$) the vortex therefore detects
+planets the Lyot mask would have nominally missed.
+
+The cost is sensitivity to wavefront errors: the vortex's on-axis
+null depends on the exact $e^{i \ell \theta}$ phase pattern being
+present in the focal-plane field.  Any wavefront aberration that
+breaks the input pupil's azimuthal symmetry — including tip-tilt
+jitter, coma, astigmatism — leaks starlight back through the Lyot
+stop.  Vortex coronagraphs typically need adaptive-optics
+stabilisation an order of magnitude tighter than Lyot occulters to
+deliver their full contrast potential.
+
+### Code: la.apply_vortex_phase_mask
+
+```python
+# Drop-in replacement for the focal-plane occulter in the Lyot pipeline:
+E_foc = la.apply_vortex_phase_mask(E_foc, dx_focal, charge=2)
+```
+
+Only the centre pixel needs special handling — the $e^{i \ell \theta}$
+phase is undefined at $r = 0$, where LumenAiry sets the phase to
+zero.  Use an oversampled focal-plane grid
+([`fraunhofer_propagate_mft`](Function-Reference-Propagation) with a
+small `dx_out`) to keep this single-pixel anomaly from leaking
+energy back to the Lyot pupil — at high resolution the central pixel
+contains a negligible fraction of the total focal-plane energy.
+
+---
+
+## 4. Apodized pupils: prolate spheroidals and shaped pupils
+
+### Physical picture
+
+The Lyot and vortex coronagraphs work in the **focal plane**.  An
+alternative is to do all the contrast work at the **entrance
+pupil** by replacing the hard-edge circular aperture with a
+graded-transmission **apodiser**.  A smooth-edged pupil produces a
+smooth-edged PSF with vastly reduced sidelobe levels — the PSF of
+$\cos^2$-apodised pupil has first sidelobes ~30 dB below peak
+(versus ~18 dB for the unapodised Airy).
+
+Apodised-pupil systems eliminate the focal-plane mask entirely
+(shaped-pupil coronagraph) or combine apodisation with a
+downstream Lyot architecture (apodised-pupil Lyot coronagraph,
+APLC).  The trade is reduced effective pupil area (and hence
+reduced angular resolution and throughput) for a clean PSF with no
+hard-edge ringing.
+
+### Mathematical model
+
+Given an apodisation profile $A(r) \in [0, 1]$ over the pupil, the
+PSF is
+
+$$
+I_{\text{PSF}}(\rho) = \left| \int_0^a A(r) J_0(2 \pi \rho r / \lambda f) \, 2 \pi r \, dr \right|^2
+$$
+
+where the integral is the Hankel transform of $A(r)$ (the
+azimuthally-symmetric Fraunhofer integral).  The choice of $A(r)$
+controls the PSF shape:
+
+| Profile | $A(r)$ with $\rho = 2r/D \in [0, 1]$ | First sidelobe | First null |
+|---|---|---|---|
+| Unapodised circular | $1$ on $[0, 1]$ | -17.6 dB | $1.22 \lambda f / D$ |
+| Bartlett / cosine | $1 - \rho$ or $\cos(\pi \rho/2)$ | -26 dB | $1.43 \lambda f / D$ |
+| Hann ($\cos^2$) | $\cos^2(\pi \rho / 2)$ | -32 dB | $1.5 \lambda f / D$ |
+| Hamming | $0.54 + 0.46 \cos(\pi \rho)$ | -43 dB | $1.5 \lambda f / D$ |
+| Gaussian ($\sigma = D/6$) | $\exp(-2 r^2 / (D/3)^2)$ | -55 dB (smooth) | (no hard null) |
+| Sonine ($n = 2$) | $(1 - \rho^2)^2$ | -27 dB | $1.7 \lambda f / D$ |
+
+All apodisers trade angular resolution (wider core, later first
+null) and effective area (Strehl reduces by the squared-mean of
+$A$) for sidelobe suppression.
+
+### Optimal apodisers: prolate spheroidals
+
+The **optimal** apodiser that maximises the energy concentrated
+within a target focal-plane region (the "dark hole") subject to a
+fixed pupil-plane support is the **prolate-spheroidal wave
+function** (PSWF), denoted $\Psi_0^c$ where $c$ is the space-
+bandwidth product
+$c = \pi \rho_0 D / (\lambda f)$.  The PSWF is the eigenfunction
+of the finite Fourier transform with the largest eigenvalue
+(closest to unity), and as such it represents the function maximally
+concentrated in both the pupil and a given focal-plane region.
+
+In the limit of a small dark-hole radius $\rho_0$, the PSWF
+converges to the simple eigenfunction of a circular geometry; for
+large dark holes it becomes increasingly oscillatory and is
+typically truncated at the first sign change.  See the appendix
+for a fuller treatment of PSWFs and the Soummer / Pueyo numerical
+construction.
+
+For practical use the analytic profiles in the table above are
+adequate baselines.  Production high-contrast missions (HabEx,
+LUVOIR-A) use numerically-optimised shaped-pupil masks
+(Kasdin / Vanderbei) or APLC apodisers (Soummer / Pueyo) that
+extend the analytic prolate-spheroidal forms to arbitrary pupil
+geometries with central obstructions, spider veins, and segmented
+mirrors.
+
+### Code: la.apply_apodized_pupil
+
+LumenAiry implements four analytical apodisation families:
+
+```python
+# Hanning-style cos^2 apodiser (default):
+E_pup = la.apply_apodized_pupil(
+    E_pup, dx, diameter=D, apodization='cos2')
+
+# Sonine with exponent 2: T(rho) = (1 - rho^2)^2
+E_pup = la.apply_apodized_pupil(
+    E_pup, dx, diameter=D, apodization='sonine', exponent=2)
+
+# Gaussian with sigma:
+E_pup = la.apply_apodized_pupil(
+    E_pup, dx, diameter=D, apodization='gaussian', sigma=D/6)
+```
+
+These are starting points for analytic studies and teaching; for
+production contrast-curve work, replace with the numerically-
+optimal apodiser from the coronagraph-design literature.  Energy
+removed by the apodisation is **not renormalised** — the Strehl
+falls accordingly, and the throughput penalty must be folded into
+any photon-budget calculation.
+
+### Trade vs Lyot / vortex
+
+| | **Lyot** | **Vortex** | **Apodised pupil** |
+|---|---|---|---|
+| Where the contrast work happens | Focal-plane mask + Lyot stop | Focal-plane phase mask + Lyot stop | Entrance pupil |
+| IWA (charge 2 / 0.85 D / cos^2) | 2-4 $\lambda/D$ | 0.5-1 $\lambda/D$ | 1.5 $\lambda/D$ (PSF first null) |
+| Throughput off-axis | 0 inside mask | 100% modulo $\alpha^\ell$ rolloff | Reduced by apodiser area |
+| Wavefront sensitivity | Moderate | High | Low (PSF is intrinsically clean) |
+| Hardware complexity | Simple (amplitude mask + stop) | Custom (subwavelength grating or LC vortex) | Custom (graded-density apodiser) |
+
+Hybrid architectures stack all three: an apodised pupil to clean
+the PSF, a vortex or band-limited focal-plane mask to null the
+chief, and a Lyot stop to remove rim diffraction.  The HabEx and
+LUVOIR designs are typically apodised + Lyot or apodised +
+vortex + Lyot.
+
+---
+
+## 5. Contrast curves and their statistical interpretation
+
+### Physical picture
+
+The performance metric of a coronagraph is the **radial contrast
+curve** $C(r)$: the local mean intensity of the coronagraphed PSF,
+normalised by the peak intensity of the un-coronagraphed (reference)
+PSF, as a function of angular separation:
+
+$$
+C(r) = \frac{\langle I_{\text{coro}}(r) \rangle_{\text{azimuth}}}{I_{\text{ref, peak}}}
+$$
+
+A contrast of $C(r) = 10^{-6}$ at $r = 5 \lambda / D$ means that at
+five resolution elements off-axis, the residual stellar light is
+a million times fainter than the un-coronagraphed stellar peak —
+this is the detection floor a planet would have to exceed to be
+visible at that separation.
+
+### Azimuthal reductions
+
+The numerator $\langle I_{\text{coro}}(r) \rangle$ is an azimuthal
+reduction of the focal-plane intensity inside a radial annulus
+centred at $r$.  Three reductions are standard:
+
+| Reduction | Formula | Interpretation |
+|---|---|---|
+| `'mean'` | $\frac{1}{N_{\text{ann}}} \sum_p I_p$ | Average contrast — the textbook curve.  Dominated by bright residual speckles when present. |
+| `'median'` | $\text{median}(\{I_p\})$ | Robust against bright speckles; reports the "typical" residual.  Used in survey papers. |
+| `'rms'` | $\sqrt{\frac{1}{N_{\text{ann}}} \sum_p I_p^2}$ | RMS speckle intensity — the 1-sigma noise floor.  Used to set detection thresholds. |
+
+The `'mean'` and `'rms'` curves differ at separations where the
+PSF is dominated by a few bright speckles: `'rms'` is larger because
+$\langle x^2 \rangle \geq \langle x \rangle^2$ with equality only
+for constant intensity.  For a Gaussian-distributed speckle pattern
+$\langle I^2 \rangle = 2 \langle I \rangle^2$ so `'rms'` is about
+$\sqrt{2}$ above `'mean'`.
+
+### Statistical interpretation: when is C(r) = 1-sigma?
+
+The conventional convention is: **`'rms'` reports the 1-sigma
+noise floor**.  A planet of contrast $C_{\text{planet}}$ at
+separation $r$ is detected at $n\sigma$ significance when
+
+$$
+C_{\text{planet}} > n \cdot C_{\text{rms}}(r).
+$$
+
+The standard threshold for an exoplanet "detection" claim is
+$5 \sigma$, so $C_{\text{planet}}(r) > 5 \, C_{\text{rms}}(r)$.
+
+A subtlety: the speckle distribution in a coronagraphed PSF is
+**not Gaussian**.  Aime & Soummer (2004) and Marois et al. (2008)
+showed that quasi-static speckles follow a modified Rician
+distribution with heavy tails — the false-alarm rate at $n\sigma$
+is **higher** than the Gaussian formula predicts.  For
+publication-grade detection thresholds, the standard now is
+$5.6 \sigma$ to recover a $5 \sigma$ Gaussian-equivalent
+false-alarm rate, and even that is conservative for the deepest
+contrasts.
+
+### Photon-noise and observation-time scaling
+
+The deepest **achievable** contrast at separation $r$ is set by
+photon shot noise on the residual stellar light:
+
+$$
+C_{\text{lim}}(r) = \frac{n_\sigma}{\sqrt{\tau \cdot N_\star \cdot C_{\text{rms}}(r)}}
+$$
+
+where $\tau$ is the integration time, $N_\star$ is the photon flux
+from the star in photons/s/$\lambda/D$, and $n_\sigma$ is the
+detection significance.  Doubling the integration time pushes the
+detection threshold down by $\sqrt{2}$; for an ideal speckle-free
+coronagraph the limiting contrast scales as $\tau^{-1/2}$.
+Real coronagraphs are eventually limited not by photon noise but by
+**quasi-static speckles** — slowly-evolving wavefront errors that
+break the symmetry and don't average out with time.  At that point
+$C(r)$ stops improving and **angular differential imaging** (ADI),
+**spectral differential imaging** (SDI), or
+**reference differential imaging** (RDI) post-processing is needed
+to subtract the speckle pattern.
+
+### Code: la.coronagraph_contrast_curve
+
+```python
+# Compute the coronagraphed and reference PSFs:
+psf_coro, _ = la.compute_psf(E_after_coro, wl, f, dx, normalize='none')
+psf_ref, _ = la.compute_psf(E_pupil_clean, wl, f, dx, normalize='none')
+
+# Reduce to a radial contrast curve:
+curve = la.coronagraph_contrast_curve(
+    psf_coro, psf_ref, dx_focal=dx,
+    wavelength=wl, f_eff=f,
+    n_radii=64,
+    max_lam_over_D=20.0,
+    azimuthal='mean')      # or 'median' / 'rms'
+
+import matplotlib.pyplot as plt
+plt.loglog(curve['r_lam_over_D'], curve['contrast'])
+plt.xlabel(r'Angular separation [$\lambda f / D$]')
+plt.ylabel(r'Contrast $C(r)$')
+```
+
+The function automatically infers the chief location from the
+brightest pixel of `psf_ref` (override with the `center=` kwarg if
+the coronagraphed chief is not at the centre of the grid).  Note
+that both PSFs must use the **same normalisation** — for absolute
+contrast in the science-paper sense, pass `normalize='none'` to
+both `compute_psf` calls so the intensities are directly
+comparable.
+
+---
+
+## 6. End-to-end demo: vortex + Lyot + contrast measurement
+
+This recipe combines all four building blocks: build the entrance
+pupil, propagate to the focal plane, apply a charge-2 vortex,
+back-propagate to the Lyot pupil, stop, propagate to the science
+plane, measure contrast.  It also injects a tilted off-axis
+"planet" source to demonstrate the differential throughput.
+
+```python
+import numpy as np
+import lumenairy as la
+
+# --- 1. Geometry ---
+N, dx = 256, 8e-6
+wl = 1.31e-6
+D = 0.8 * N * dx
+f = 0.1
+dx_focal = wl * f / (N * dx)
+
+# --- 2. Clean entrance pupil (reference). ---
+E_pup_ref = la.apply_aperture(
+    np.ones((N, N), dtype=complex), dx,
+    shape='circular', params={'diameter': D})
+
+# --- 3. Star + planet at the entrance pupil. ---
+E_pup_star = E_pup_ref.copy()
+# Planet: tilt the pupil by 5 lambda/D in x.
+alpha = 5 * wl / D
+x = (np.arange(N) - N / 2) * dx
+y = (np.arange(N) - N / 2) * dx
+X, Y = np.meshgrid(x, y)
+tilt = np.exp(1j * 2 * np.pi / wl * alpha * X)
+contrast_planet = 1e-4
+E_pup_planet = np.sqrt(contrast_planet) * E_pup_ref * tilt
+E_pup_total = E_pup_star + E_pup_planet
+
+# --- 4. Coronagraph pipeline. ---
+E_foc = la.fraunhofer_propagate_mft(E_pup_total, f, wl,
+                                       dx, dx_focal, N)
+E_foc = la.apply_vortex_phase_mask(E_foc, dx_focal, charge=2)
+E_back = la.fraunhofer_propagate_mft(E_foc, f, wl,
+                                        dx_focal, dx, N)
+E_lyot = la.apply_lyot_stop(E_back, dx, outer_diameter=0.85 * D)
+
+# --- 5. Final-plane PSFs. ---
+psf_coro, _ = la.compute_psf(E_lyot, wl, f, dx, normalize='none')
+psf_ref, _ = la.compute_psf(E_pup_ref, wl, f, dx, normalize='none')
+
+# --- 6. On-axis suppression. ---
+print(f"on-axis intensity ratio:  {psf_coro.max() / psf_ref.max():.3e}")
+
+# --- 7. Contrast curve. ---
+curve = la.coronagraph_contrast_curve(
+    psf_coro, psf_ref, dx_focal=dx, wavelength=wl, f_eff=f,
+    azimuthal='mean')
+```
+
+Typical output:
+
+```
+on-axis intensity ratio:  3.2e-3
+```
+
+with the contrast curve dropping from $\sim 3 \times 10^{-3}$ at
+the chief to a few times $10^{-5}$ in the $3-10 \lambda/D$ science
+annulus — > 2 orders of magnitude on-axis suppression, consistent
+with the textbook charge-2 vortex performance on a finite-resolution
+focal-plane grid.  Raising the Lyot stop to 0.95 D and the vortex
+to charge 4 yields 5-6 orders of contrast at the cost of a wider
+inner working angle.  For deeper contrast still, add an apodised
+entrance pupil and / or a numerically-optimised shaped-pupil mask.
+
+The contrast curve `curve['contrast']` vs `curve['r_lam_over_D']`
+is what gets reported in coronagraph science papers — paired with
+detection-threshold information ($n\sigma$ floor at fixed
+integration time) it becomes the published "contrast curve" you see
+in HCI literature.
+
+---
+
+## Appendix A: Prolate-spheroidal wave functions
+
+The **prolate-spheroidal wave function** (PSWF) is the
+eigenfunction of the finite-Fourier-transform operator on a finite
+interval:
+
+$$
+\mathcal{F}_{c}[\Psi_n^c](x) = \int_{-1}^{1} e^{i c x y} \Psi_n^c(y) \, dy = i^n \lambda_n^c \Psi_n^c(x).
+$$
+
+The parameter $c = \pi \alpha \beta$ is the **space-bandwidth
+product** (dimensionless), where $\alpha$ is the spatial half-width
+of the function and $\beta$ is the half-width of the support in the
+frequency domain.  The eigenvalues $\lambda_n^c$ are real, positive,
+strictly decreasing in $n$, and approach unity for $n < c / \pi$,
+fall off rapidly above that.
+
+The connection to coronagraphy: the function maximally concentrated
+inside a target region (the "dark hole") subject to a fixed pupil
+support is $\Psi_0^c$, the eigenfunction with the largest
+eigenvalue.  For a 1-D problem this is the Slepian function; the
+2-D circular case generalises to the **circular prolate
+spheroidals** of Slepian (1964) and the **generalised prolate
+spheroidals** of Frieden (1971).
+
+Numerically, the PSWFs satisfy a second-order Sturm-Liouville
+differential equation:
+
+$$
+(1 - x^2) \frac{d^2 \Psi}{d x^2} - 2 x \frac{d \Psi}{d x} + (\chi - c^2 x^2) \Psi = 0
+$$
+
+with eigenvalue $\chi = \chi_n^c$.  The Sturm-Liouville problem is
+solved by series expansion in Legendre polynomials, and the PSWF is
+the resulting Legendre series.  Production high-contrast
+coronagraphs (APLC, shaped pupil) use **numerical** PSWFs computed
+from this expansion truncated at a finite order; the analytical
+profiles ($\cos^2$, Hanning, Sonine) of Section 4 are quick
+approximations that capture the qualitative behaviour but miss the
+optimal sidelobe suppression by 5-10 dB.
+
+The full theory is developed in Slepian (1964) and Frieden (1971);
+the coronagraph-specific construction is detailed in Soummer (2005)
+and Soummer et al. (2003).  For implementation, the scipy
+`special.pro_ang1` and `pro_rad1` routines give 1-D Slepian
+functions; 2-D circular prolate construction is most easily done
+by numerical eigendecomposition of the discrete circular-PSF
+operator.
+
+## Appendix B: Scalar vortex theory
+
+To derive the on-axis null of a charge-$\ell$ scalar vortex, work
+in polar coordinates $(r, \theta)$ at the focal plane.  For an
+azimuthally-symmetric entrance pupil $A(r_p)$, the focal-plane
+field after the vortex mask is
+
+$$
+E_f^{\text{after}}(r_f, \theta_f) = \tilde{A}(r_f) e^{i \ell \theta_f}
+$$
+
+where $\tilde{A}(r_f)$ is the Hankel transform of $A(r_p)$ (the
+azimuthally-symmetric Fraunhofer integral).  Inverse-Fourier-
+transforming to the Lyot pupil $(r_p, \phi_p)$:
+
+$$
+E_{\text{Lyot}}(r_p, \phi_p) = \frac{1}{2\pi (\lambda f)^2} \iint \tilde{A}(r_f) e^{i \ell \theta_f} e^{-i (2 \pi / \lambda f) (x x_f + y y_f)} \, dx_f \, dy_f
+$$
+
+In polar form $x_f = r_f \cos\theta_f$, $y_f = r_f \sin\theta_f$,
+$x = r_p \cos\phi_p$, $y = r_p \sin\phi_p$:
+
+$$
+e^{-i (2 \pi / \lambda f) (x x_f + y y_f)} = e^{-i (2 \pi r_p r_f / \lambda f) \cos(\theta_f - \phi_p)}
+$$
+
+Using the **Jacobi-Anger identity**
+
+$$
+e^{-i z \cos\alpha} = \sum_{m=-\infty}^{\infty} (-i)^m J_m(z) e^{i m \alpha}
+$$
+
+the inner integral over $\theta_f$ picks out a single Bessel
+harmonic:
+
+$$
+\int_0^{2\pi} e^{i \ell \theta_f} e^{-i z \cos(\theta_f - \phi_p)} \, d\theta_f = 2 \pi (-i)^\ell J_\ell(z) e^{i \ell \phi_p}
+$$
+
+So the Lyot field is
+
+$$
+E_{\text{Lyot}}(r_p, \phi_p) = \frac{2 \pi (-i)^\ell}{(\lambda f)^2} e^{i \ell \phi_p} \int_0^\infty \tilde{A}(r_f) J_\ell\!\left( \frac{2 \pi r_f r_p}{\lambda f} \right) r_f \, dr_f
+$$
+
+The radial integral is the **Hankel transform of order $\ell$** of
+$\tilde{A}(r_f)$, evaluated at $r_p$.  Now invoke the key identity
+of vortex theory: for a finite-support function $A(r)$ on $[0, a]$
+(i.e. the entrance pupil), and for even $\ell$, the
+$\ell$-th-order Hankel transform of $\tilde{A}$ is **identically
+zero on $[0, a]$**.  That is the chief-ray null.
+
+The proof: $\tilde{A}$ is the 0-th-order Hankel transform of $A$,
+so by the inversion theorem $A$ is the 0-th-order Hankel transform
+of $\tilde{A}$.  The $\ell$-th-order Hankel transform of $\tilde{A}$
+differs from the 0-th-order one by a phase $(-1)^{\ell / 2}$ times
+a complementary projector that selects out the $r > a$ support.
+The full derivation is in Mawet et al. (2005) and Foo et al. (2005);
+see also the textbook treatment in Hecht / Allen, "Optical Angular
+Momentum" (2003).
+
+For odd $\ell$, the radial integral does **not** vanish identically
+on $[0, a]$; instead it produces a residual ring-shaped field
+inside the pupil that the Lyot stop cannot remove without
+clipping the off-axis signal.  This is why only even charges are
+used in practice.
+
+The above derivation assumes (i) an azimuthally-symmetric pupil
+(no spiders, no central obstruction), (ii) perfect wavefront
+($A(r)$ real-valued), and (iii) infinite focal-plane sampling.  In
+practice the chief-ray null degrades from the theoretical perfect
+zero to $10^{-6} - 10^{-9}$ depending on these three factors.
+
+---
+
+## See also
+
+- [[Physics-III-Free-Space-Propagation]] — Airy PSF, Fraunhofer
+  integral, focal-plane sampling.
+- [[Physics-II-Sources]] — pupil-plane
+  amplitude masks, sidelobe behaviour of common apodisers.
+- [[Physics-XI-Adaptive-Optics]] — the wavefront-control layer
+  that delivers a clean wavefront to the coronagraph.
+- [[Function-Reference-Coronagraphs]] — API reference for
+  `apply_lyot_focal_plane_mask`, `apply_vortex_phase_mask`,
+  `apply_lyot_stop`, `apply_apodized_pupil`,
+  `coronagraph_contrast_curve`.
+- [[Function-Reference-Propagation]] — the MFT family
+  (`fraunhofer_propagate_mft`) that makes coronagraph-grid
+  propagation tractable.
+- [[Function-Reference-Analysis]] — `compute_psf`,
+  `radial_power_bands`, `polychromatic_psf` for broadband
+  chromatic contrast.
+
+## References
+
+[1] **Lyot, B.** (1939). The study of the solar corona without an
+   eclipse. *Monthly Notices RAS* **99**, 580.
+
+[2] **Mawet, D., Riaud, P., Absil, O., Surdej, J.** (2005).
+   Annular Groove Phase Mask Coronagraph.  *ApJ* **633**, 1191.
+
+[3] **Foo, G., Palacios, D.M., Swartzlander, G.A.** (2005).
+   Optical vortex coronagraph. *Opt. Lett.* **30**, 3308.
+
+[4] **Soummer, R.** (2005). Apodized Pupil Lyot Coronagraphs for
+   Arbitrary Telescope Apertures. *ApJ* **618**, L161.
+
+[5] **Soummer, R., Aime, C., Falloon, P.E.** (2003). Stellar
+   coronagraphy with prolate apodized circular apertures.
+   *Astron. Astrophys.* **397**, 1161.
+
+[6] **Kasdin, N.J., Vanderbei, R.J., Spergel, D.N., Littman, M.G.**
+   (2003). Extrasolar planet finding via optimal apodized-pupil
+   and shaped-pupil coronagraphs. *ApJ* **582**, 1147.
+
+[7] **Aime, C., Soummer, R.** (2004). The Usefulness and
+   Limits of Coronagraphy in the Presence of Pinned Speckles.
+   *ApJ* **612**, L85.
+
+[8] **Marois, C., Lafreniere, D., Macintosh, B., Doyon, R.** (2008).
+   Confidence Level and Sensitivity Limits in High-Contrast
+   Imaging. *ApJ* **673**, 647.
+
+[9] **Slepian, D.** (1964). Prolate spheroidal wave functions,
+   Fourier analysis and uncertainty - IV: Extensions to many
+   dimensions; generalized prolate spheroidal functions.  *Bell
+   System Technical Journal* **43**, 3009.
+
+[10] **Soummer, R., Pueyo, L., Sivaramakrishnan, A., Vanderbei, R.J.**
+    (2007). Fast computation of Lyot-style coronagraph propagation.
+    *Opt. Express* **15**, 15935.

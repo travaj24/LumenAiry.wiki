@@ -1,45 +1,63 @@
-### Getting started
+### Getting Started
 
 - [[Home]]
-- [[Release Notes]] — all "What's New" sections, newest first
 - [[Installation]]
 - [[Quickstart]]
-- [[Tutorial: First Propagation]]
-- [[Migration Guide]] — for users arriving from POPPy / HCIPy / prysm / Optiland
-- [[Glossary]] — conceptual cheat-sheets (ASM vs MFT, sign conventions)
+- [[Tutorial-First-Propagation]]
 
-### Desktop GUI (beta)
+### Physics & Theory
+
+- [[Theory and Conventions]]
+- [[Physics I Foundations]]
+- [[Physics II Sources]]
+- [[Physics III Free-Space Propagation]]
+- [[Physics IV Lenses and Refraction]]
+- [[Physics V Ray Optics and Paraxial]]
+- [[Physics VI Aberrations and WFE]]
+- [[Physics VII Phase-Space and Asymptotic]]
+- [[Physics VIII Diffractive Optical Elements]]
+- [[Physics IX Polarization and Vector]]
+- [[Physics X Coherence and Polychromatic]]
+- [[Physics XI Adaptive Optics]]
+- [[Physics XII Coronagraphy]]
+- [[Phase Conventions and Inter-Library Comparison]]
+
+### Function Reference
+
+- [[Function Reference]] (index)
+- [[Function Reference Sources]]
+- [[Function Reference Prescriptions]]
+- [[Function Reference Lenses]]
+- [[Function Reference Propagation]]
+- [[Function Reference Advanced Propagators]]
+- [[Function Reference Raytrace]]
+- [[Function Reference Analysis]]
+- [[Function Reference Through-Focus]]
+- [[Function Reference Optimization]]
+- [[Function Reference Asymptotic]]
+- [[Function Reference Adaptive Optics]]
+- [[Function Reference Polarization]]
+- [[Function Reference Coronagraphs]]
+- [[Function Reference Storage]]
+- [[Function Reference Backend]]
+
+### Guides
+
+- [[Migration Guide]]
+- [[Guide Folded Designs]]
+- [[Guide DOE Workflows]]
+- [[Guide Field-Resolved Analyses]]
+
+### LumenAiry Designer (GUI)
 
 - [[LumenAiry Designer (GUI Beta)]]
 
-### Theory & validation
+### Reference
 
-- [[Theory and Conventions]]
-- [[Phase Conventions and Inter-Library Comparison]]
+- [[Glossary]]
 - [[Validation and Accuracy]]
-- [[Diffractive Optical Elements]]
-- [[Phase-Space Asymptotic Propagator]]
-- [[Huygens-Fresnel Path Integration]]
-- [[Gaussian Beamlet Decomposition]]
-- [[Multi-Huygens-Surface and Patches]]
-
-### Function reference
-
-- [[Function Reference]] (index)
-  - [[Function Reference Lenses]]
-  - [[Function Reference Propagation]]
-  - [[Function Reference Advanced Propagators]]
-  - [[Function Reference Sources]]
-  - [[Function Reference Analysis]]
-  - [[Function Reference Raytrace]]
-  - [[Function Reference Optimization]]
-  - [[Function Reference Asymptotic]]
-  - [[Function Reference Polarization]]
-  - [[Function Reference Coronagraphs]]
-  - [[Function Reference Adaptive Optics]]
-  - [[Function Reference Prescriptions]]
-  - [[Function Reference Through-Focus]]
-  - [[Function Reference Storage]]
+- [[Release Notes]]
+- [[Release Notes Archive]] (3.x)
 
 ### Project
 

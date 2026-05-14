@@ -64,9 +64,9 @@ E_out = la.propagate_hfpi(
 )
 ```
 
-For pre-3.5.3 code that uses the legacy argument order, the older
+A legacy form
 `propagate_hfpi_freespace_aperture(E_in, dx, *, z_to_aperture=...,
-wavelength=..., ...)` still works.
+wavelength=..., ...)` is still available for older code.
 
 ## Convergence with `n_paths`
 

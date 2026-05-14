@@ -337,12 +337,11 @@ call to verify.  If you cannot afford the grid, fall back to
   plane-wave reference).
 - **`tilt_aware_rays`** *(bool, default False)* — derive each
   pixel's launch direction from the local input phase gradient
-  (the "Tier 1 input-aware ray launch" added in 3.1.2).  Default
-  flipped to `False` in 3.1.4: when `preserve_input_phase=True`,
-  consistent plane-wave references are required for the
-  `delta_phase` correction to be mathematically clean.  Turn on
-  only for rigorous off-axis lens characterisation with a single
-  uniform input tilt; leave off for everything else.
+  ("input-aware ray launch").  Default `False`: when
+  `preserve_input_phase=True`, consistent plane-wave references
+  are required for the `delta_phase` correction to be mathematically
+  clean.  Turn on only for rigorous off-axis lens characterisation
+  with a single uniform input tilt; leave off for everything else.
 - **`n_workers`** *(int, optional)* — process workers for the
   Newton inversion step.  Default uses
   `lumenairy.available_cpus()` (affinity-aware).  Pass `1` for

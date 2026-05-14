@@ -96,7 +96,7 @@ lm.set_default_complex_dtype(np.complex64)
 
 - **[[Theory and Conventions]]** — sign conventions, unit policy,
   and the math behind ASM / `apply_real_lens`.
-- **[[Tutorial: First Propagation]]** — a longer walk-through that
+- **[[Tutorial-First-Propagation]]** — a longer walk-through that
   builds a complete TX/RX chain end to end.
 - The `validation/` folder in the repo has 16 self-contained test
   files that double as worked examples for every public function.

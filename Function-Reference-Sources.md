@@ -9,7 +9,7 @@ the output.
 
 | You want… | Use |
 |---|---|
-| Bundle `E + dx + wavelength + source_point` with chainable `.propagate()` | [`Source`](#source) (3.7+) |
+| Bundle `E + dx + wavelength + source_point` with chainable `.propagate()` | [`Source`](#source) |
 | Standard Gaussian beam (TEM₀₀) | [`create_gaussian_beam`](#create_gaussian_beam) |
 | Hermite-Gaussian higher-order mode | [`create_hermite_gauss`](#create_hermite_gauss) |
 | Laguerre-Gaussian (donut / OAM) mode | [`create_laguerre_gauss`](#create_laguerre_gauss) |

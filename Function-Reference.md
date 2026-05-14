@@ -37,7 +37,7 @@ end-to-end workflow:
 - **[[Function Reference Propagation]]** — classical free-space:
   ASM, tilted ASM, Fresnel, Fraunhofer, Rayleigh-Sommerfeld,
   Scalable-ASM, resampling, FFT / cache backend control.
-- **[[Function Reference Advanced Propagators]]** *(new)* —
+- **[[Function Reference Advanced Propagators]]** —
   specialty propagators: smart dispatcher `propagate(...)`,
   Gaussian Beamlet Decomposition (`propagate_gbd_*`),
   Huygens-Fresnel Path Integration (`propagate_hfpi_*`), vector
@@ -49,11 +49,10 @@ end-to-end workflow:
   Bessel.
 - **[[Function Reference Analysis]]** — beam metrics, Strehl,
   PSF/MTF, OPD extraction, Zernike decomposition, image-plane
-  reference-sphere WFE (3.8.0+), best-fit low-order aberration
-  removal.
+  reference-sphere WFE, best-fit low-order aberration removal.
 - **[[Function Reference Raytrace]]** — sequential ray tracer,
   Seidel coefficients, ABCD, spot diagrams, ray fans, paraxial
-  first-order data (3.8.0+), grating diffraction-order shift
+  first-order data, grating diffraction-order shift
   (`apply_doe_phase_traced`), JAX-traceable trace (`trace_jax`,
   `JaxRayState`).
 - **[[Function Reference Optimization]]** — `design_optimize` plus
@@ -78,7 +77,7 @@ end-to-end workflow:
 - **[[Function Reference Storage]]** — unified HDF5 / Zarr API,
   `append_plane`, `load_planes`, `JonesField` persistence,
   `TempFieldStore`.
-- **[[Function Reference Backend]]** *(new)* — `array_namespace`,
+- **[[Function Reference Backend]]** — `array_namespace`,
   `is_numpy_array` / `is_cupy_array` / `is_jax_array`,
   `to_numpy` / `to_backend`, backend-aware FFT helpers,
   `RandomState`, `CUPY_AVAILABLE` / `JAX_AVAILABLE` flags.
@@ -86,7 +85,7 @@ end-to-end workflow:
   mask, scalar vortex, Lyot stop, entrance-pupil apodizer.  Pair
   with the MFT propagator family for the focal-plane-zoom
   pipeline.
-- **[[Function Reference Adaptive Optics]]** *(4.0+)* — `DeformableMirror`
+- **[[Function Reference Adaptive Optics]]** — `DeformableMirror`
   (Gaussian-IF actuator grid), `zernike_modal_basis` /
   `slope_to_modal` (SH-WFS reconstructor), `LeakyIntegrator`
   (closed-loop control law).  Compose with `shack_hartmann` and
@@ -330,4 +329,4 @@ Top-level constants and helpers for runtime backend selection:
 - [[Installation]]
 - [[Quickstart]]
 - [[Theory and Conventions]]
-- [[Tutorial: First Propagation]]
+- [[Tutorial-First-Propagation]]

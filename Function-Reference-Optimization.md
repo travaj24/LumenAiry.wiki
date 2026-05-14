@@ -655,7 +655,7 @@ forking the library.
 
 - [[Function Reference Lenses]] — the wave-leg engine
   (`apply_real_lens`, `apply_real_lens_traced`).
-- [[Function Reference Through-focus]] — the through-focus scan
+- [[Function Reference Through-Focus|Function-Reference-Through-Focus]] — the through-focus scan
   and tolerancing helpers used inside the optimizer.
 - [[Function Reference Prescriptions]] — building the template
   (Zemax/CodeV import, Thorlabs catalog, `make_singlet`/

@@ -443,8 +443,8 @@ H build.  The cache is sized in *number of entries* (default 8)
 and total bytes (default 8 GB) with a 2 GB per-entry cap to
 prevent a single huge `H` from squeezing everything else out.
 
-Since 3.5.8, the same cache is shared across the propagator family,
-each tagged with a discriminator string in its key so entries don't
+The same cache is shared across the propagator family, each
+tagged with a discriminator string in its key so entries don't
 collide:
 
 | Propagator | Tag | What's cached |

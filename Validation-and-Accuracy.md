@@ -1,11 +1,12 @@
 # Validation and Accuracy
 
-Lumenairy ships with 29 validation files containing ~350 numerical
-tests. Each test states a quantitative tolerance against a
-reference (analytic, NumPy, finite-difference, or experimental).
-This page is the single index of what's verified, where, and to
-what tolerance — point to it when reviewers ask "how do we know
-this is correct?"
+Lumenairy ships with 34 validation files containing ~410 numerical
+tests, plus a 52-test unit suite (`tests/unit/`) that runs in <1 s
+on a fresh checkout.  Each integration test states a quantitative
+tolerance against a reference (analytic, NumPy, finite-difference,
+or experimental).  This page is the single index of what's
+verified, where, and to what tolerance — point to it when
+reviewers ask "how do we know this is correct?"
 
 [← back to Function Reference](Function-Reference)
 
@@ -13,8 +14,9 @@ this is correct?"
 
 ```bash
 cd /path/to/Lumenairy
-python validation/run_all.py            # all 29 files, ~4 minutes
+python validation/run_all.py            # all 34 files
 python validation/propagators/test_propagation.py    # one file
+pytest tests/unit                       # fast API-contract suite (<1 s)
 ```
 
 Each file exits 0 on full pass and reports per-test diagnostics

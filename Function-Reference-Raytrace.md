@@ -312,7 +312,7 @@ compute_pupils(surfaces, wavelength) -> (entrance, exit)
 Locate the entrance and exit pupils as `PupilInfo(z, diameter)` —
 images of the stop seen from object and image space respectively.
 
-### `first_order_data` *(3.8.0+)*
+### `first_order_data`
 
 ```python
 first_order_data(surfaces_or_prescription, wavelength,
@@ -385,7 +385,7 @@ The five primary monochromatic Seidel coefficients (S1 spherical,
 S2 coma, S3 astigmatism, S4 field curvature, S5 distortion) at the
 single chief-ray field angle `field_angle`.  The returned dict has
 per-surface ``S1`` ... ``S5`` arrays plus a ``total`` sub-dict of
-sums and (since 4.3.0) a ``field_angle`` key so
+sums plus a ``field_angle`` key so
 [`seidel_wfe`](#seidel_wfe) can apply the Petzval ``sigma^2``
 scaling automatically.
 
@@ -397,8 +397,7 @@ seidel_field_sweep(surfaces, wavelength, field_heights, *,
     -> (dict, abcd)
 ```
 
-(4.3.0) Evaluate Seidel sums at a grid of field heights in one
-call.  Returns a dict with the same keys as
+Evaluate Seidel sums at a grid of field heights in one call.  Returns a dict with the same keys as
 [`seidel_coefficients`](#seidel_coefficients) but stacked:
 
 * Per-surface ``S1`` ... ``S5`` arrays have shape
@@ -434,8 +433,8 @@ seidel_wfe(seidel_or_totals, rho, theta, *,
             field_index=None, field_angle=None) -> ndarray
 ```
 
-(4.3.0) Reconstruct the third-order wavefront error from Seidel
-totals using the Welford expansion
+Reconstruct the third-order wavefront error from Seidel totals
+using the Welford expansion
 
 ```
 W = (1/8) S1 rho^4
@@ -472,8 +471,8 @@ plt.imshow(W); plt.colorbar()
 world_surfaces_from_prescription(prescription) -> list of Surface
 ```
 
-(4.4.0) Build world-frame surfaces from a prescription that may
-contain coordinate breaks (e.g. a folded ``.zmx`` loaded via
+Build world-frame surfaces from a prescription that may contain
+coordinate breaks (e.g. a folded ``.zmx`` loaded via
 ``load_zmx_prescription``).  Walks the combined ``coord_breaks`` +
 ``surfaces`` sequence in ``surf_num`` order, applies Zemax-style
 tilts and decenters (PARM 6: ``0`` = decenter then tilt, ``1`` =
@@ -501,8 +500,8 @@ paraxial_focus_world(world_surfaces, wavelength, *,
     -> (focus_origin, focus_normal)
 ```
 
-(4.5.0) Returns the world-frame ``(focus_origin, focus_normal)`` of
-the paraxial image plane.
+Returns the world-frame ``(focus_origin, focus_normal)`` of the
+paraxial image plane.
 
 Traces a chief ray and a paraxial marginal ray with
 ``trace_world`` and finds the closest-approach point of the two ray
@@ -708,9 +707,9 @@ folded-system unfold step).  Useful when modelling tilted,
 decentered, or off-axis-mirror prescriptions where the
 sequential-local picture loses geometric meaning.
 
-The world-frame trace was added in 3.7.6 alongside the
-`build_run_trace_world_surfaces` helper; see [[Release Notes]]
-for the rollout context.
+See also [[Guide Folded Designs]] for the end-to-end recipe that
+chains `world_surfaces_from_prescription` → `trace_world` →
+`paraxial_focus_world`.
 
 ### `surfaces_from_elements`
 
