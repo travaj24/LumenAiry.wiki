@@ -38,8 +38,8 @@ phase: light incident with complex amplitude
 $E_\mathrm{before}(x, y; z=0^-)$ leaves with amplitude
 
 $$
-E_\mathrm{after}(x, y; z = 0^+) = T(x, y)\, E_\mathrm{before}(x, y; z = 0^-),
-\qquad T(x, y) = e^{i\,\phi(x, y)}.
+E_\mathrm{after}(x, y; z = 0^+) = T(x, y)  E_\mathrm{before}(x, y; z = 0^-),
+\qquad T(x, y) = e^{i \phi(x, y)}.
 $$
 
 The thin-element approximation (TEA) drops three things in exchange
@@ -68,14 +68,14 @@ Consider a periodic phase profile of period $\Lambda$ in one
 dimension:
 
 $$
-T(x) = e^{i\,\phi(x)},\quad \phi(x + \Lambda) = \phi(x).
+T(x) = e^{i \phi(x)},\quad \phi(x + \Lambda) = \phi(x).
 $$
 
 Because $T(x)$ is periodic, it admits a Fourier-series expansion
 
 $$
-T(x) = \sum_{m = -\infty}^{\infty} c_m\, e^{i \, (2\pi m / \Lambda)\, x},
-\qquad c_m = \frac{1}{\Lambda} \int_0^{\Lambda} T(x)\, e^{-i\,(2\pi m/\Lambda)\,x}\, dx.
+T(x) = \sum_{m = -\infty}^{\infty} c_m  e^{i   (2\pi m / \Lambda)  x},
+\qquad c_m = \frac{1}{\Lambda} \int_0^{\Lambda} T(x)  e^{-i (2\pi m/\Lambda) x}  dx.
 $$
 
 When the incident field is a plane wave $E_\mathrm{before} = e^{i k_0 x_0}$
@@ -83,14 +83,14 @@ When the incident field is a plane wave $E_\mathrm{before} = e^{i k_0 x_0}$
 phase $\phi(x)$, the field immediately after is the sum
 
 $$
-E_\mathrm{after}(x) = \sum_m c_m \, e^{i\,(k_0 + 2\pi m/\Lambda)\,x}.
+E_\mathrm{after}(x) = \sum_m c_m   e^{i (k_0 + 2\pi m/\Lambda) x}.
 $$
 
 Each term is a plane wave with transverse wavenumber shifted by
 $2\pi m / \Lambda$ — exactly the **grating equation**
 
 $$
-\sin\theta_m = \sin\theta_0 + m\,\lambda / \Lambda,
+\sin\theta_m = \sin\theta_0 + m \lambda / \Lambda,
 $$
 
 with complex amplitude $c_m$.  The amplitude $|c_m|$ tells you what
@@ -102,7 +102,7 @@ In two dimensions the generalisation is direct.  For a doubly
 periodic phase $\phi(x, y)$ with periods $\Lambda_x, \Lambda_y$,
 
 $$
-T(x, y) = \sum_{m, n} c_{mn}\, \exp\!\Big[i\,2\pi\big(m\,x/\Lambda_x + n\,y/\Lambda_y\big)\Big],
+T(x, y) = \sum_{m, n} c_{mn}  \exp \Big[i 2\pi\big(m x/\Lambda_x + n y/\Lambda_y\big)\Big],
 $$
 
 and each $(m, n)$ index labels a diffraction order with its own
@@ -115,7 +115,7 @@ no absorption or reflection in the TEA), Parseval's theorem gives
 
 $$
 \sum_{m, n} |c_{mn}|^2 = \frac{1}{\Lambda_x \Lambda_y}
-  \int_0^{\Lambda_x}\!\!\int_0^{\Lambda_y} |T(x, y)|^2\, dx\, dy = 1.
+  \int_0^{\Lambda_x}  \int_0^{\Lambda_y} |T(x, y)|^2  dx  dy = 1.
 $$
 
 Every photon entering the DOE leaves it; the distribution across
@@ -150,8 +150,8 @@ $\phi_g$, and duty cycle $f$ (fraction of the period occupied by
 the ridge), the integrals close in form:
 
 $$
-c_0 = f\, e^{i \phi_r} + (1 - f)\, e^{i \phi_g},\qquad
-c_{m \ne 0} = \frac{(e^{i\phi_r} - e^{i\phi_g})\,(e^{-i 2\pi m f} - 1)}{-i\,2\pi m}.
+c_0 = f  e^{i \phi_r} + (1 - f)  e^{i \phi_g},\qquad
+c_{m \ne 0} = \frac{(e^{i\phi_r} - e^{i\phi_g}) (e^{-i 2\pi m f} - 1)}{-i 2\pi m}.
 $$
 
 The transmitted efficiency in order $m$ is $\eta_m = |c_m|^2$, and
@@ -198,14 +198,14 @@ phase at a chosen focal point.  Zone $n$ has its outer radius
 defined by the half-wave-OPD condition
 
 $$
-r_n^2 + f^2 = (f + n\lambda/2)^2 \implies r_n = \sqrt{n\,\lambda\,f + (n\lambda/2)^2}.
+r_n^2 + f^2 = (f + n\lambda/2)^2 \implies r_n = \sqrt{n \lambda f + (n\lambda/2)^2}.
 $$
 
 In the paraxial limit $n\lambda \ll f$, this reduces to the
 textbook
 
 $$
-\boxed{\; r_n = \sqrt{n\,\lambda\,f}\;}
+\boxed{\; r_n = \sqrt{n \lambda f}\;}
 $$
 
 i.e. the zone areas $\pi(r_n^2 - r_{n-1}^2) = \pi\lambda f$ are
@@ -284,9 +284,9 @@ $\Delta r_n = r_n - r_{n-1} \approx \sqrt{\lambda f / n}/2$,
 shrinking as $1/\sqrt{n}$ at the rim.  Sampling Nyquist demands
 roughly two pixels per zone width at the outermost zone you care
 about; this drives the grid pitch when you simulate a large-NA FZP.
-For a 1 mm-radius FZP at $\lambda = 1.31\,\mu$m, $f = 50\,$mm,
+For a 1 mm-radius FZP at $\lambda = 1.31 \mu$m, $f = 50 $mm,
 the outermost zone width is about 32 µm — comfortable for a
-$dx = 2\,\mu$m grid.  Push the same lens to $f = 5\,$mm and the
+$dx = 2 \mu$m grid.  Push the same lens to $f = 5 $mm and the
 outer zones are 3 µm wide — pixel-limited.
 
 ---
@@ -312,7 +312,7 @@ $$
 The first-diffraction-order efficiency of this quantised lens is
 
 $$
-\boxed{\;\eta_1 = \mathrm{sinc}^2\!\left(\frac{1}{n_\mathrm{levels}}\right),\;}
+\boxed{\;\eta_1 = \mathrm{sinc}^2 \left(\frac{1}{n_\mathrm{levels}}\right),\;}
 $$
 
 where $\mathrm{sinc}(x) = \sin(\pi x)/(\pi x)$ is the normalised
@@ -380,7 +380,7 @@ In a simulation the choice is purely cost vs fidelity:
 
 A useful empirical cross-check is the **peak-to-edge intensity
 ratio** at the focal plane.  Comparing the trio on identical
-4 mm-aperture inputs at $\lambda = 1.31\,\mu$m, $f = 50\,$mm:
+4 mm-aperture inputs at $\lambda = 1.31 \mu$m, $f = 50 $mm:
 
 | Element | Peak-to-edge |
 |---|---|
@@ -491,10 +491,10 @@ detectors.  Use a kinoform-style continuous phase if you need
 
 ### Worked example: 5×5 uniform beam splitter
 
-Design and verify a 5×5 spot array at $\lambda = 1.31\,\mu$m,
-period $\Lambda = 80\,\mu$m.  The target order set is the 5×5
+Design and verify a 5×5 spot array at $\lambda = 1.31 \mu$m,
+period $\Lambda = 80 \mu$m.  The target order set is the 5×5
 square centred on the origin; the design grid is automatically
-sized to $\Lambda / (0.5\,\lambda) = 122$ samples per period.
+sized to $\Lambda / (0.5 \lambda) = 122$ samples per period.
 
 ```python
 import lumenairy as la
@@ -605,7 +605,7 @@ faithful:
 | **Lenslet aperture resolution** | $\mathrm{pitch}/dx \gtrsim 16$ (≥ 16 pixels per lenslet face) so the quadratic curvature is well-sampled and the focal spot is resolved. |
 | **Diffraction-pattern Nyquist** | The DOE generates plane-wave components up to $k_\perp = \pi / dx$; the lenslet focal NA must be below that. |
 
-A 64 µm pitch at $dx = 1\,\mu$m gives 64 pixels per lenslet — fine.
+A 64 µm pitch at $dx = 1 \mu$m gives 64 pixels per lenslet — fine.
 A 4 µm pitch at the same $dx$ gives four — useless.
 
 ### `create_periodic_phase_mask`: the workhorse
@@ -853,7 +853,7 @@ The split-and-inject pattern above is the only correct workflow.
   should be laterally offset, pre-shift the input field with a
   linear-phase ramp or roll the cell.
 - **Absolute phase.**  Shifting the DOE by $\Delta x$ multiplies
-  the $m$-th order's coefficient by $e^{i\,2\pi m\,\Delta x/\Lambda}$.
+  the $m$-th order's coefficient by $e^{i 2\pi m \Delta x/\Lambda}$.
   For multi-emitter coherent systems, keep the centring consistent
   — every emitter must see the same DOE position.
 
@@ -950,8 +950,8 @@ $\mathcal{T}$ the magnitude is left free.  The phase $\arg(\hat{T}_n)$
 is *always* preserved:
 
 $$
-\hat{T}_n^{\,\prime}(m_x, m_y) = \begin{cases}
-a_\mathrm{target}\, e^{i\,\arg \hat{T}_n}, & (m_x, m_y) \in \mathcal{T}, \\
+\hat{T}_n^{ \prime}(m_x, m_y) = \begin{cases}
+a_\mathrm{target}  e^{i \arg \hat{T}_n}, & (m_x, m_y) \in \mathcal{T}, \\
 \hat{T}_n(m_x, m_y), & \text{otherwise}.
 \end{cases}
 $$
@@ -965,18 +965,18 @@ annealing schedule tightens.
 the near field:
 
 $$
-T_n^{\,\prime}(x, y) = \mathrm{IFFT}_{N \times N}\{\hat{T}_n^{\,\prime}\}\cdot\sqrt{N \cdot N}.
+T_n^{ \prime}(x, y) = \mathrm{IFFT}_{N \times N}\{\hat{T}_n^{ \prime}\}\cdot\sqrt{N \cdot N}.
 $$
 
 **Step 4 — near-field constraint and phase quantisation.**
-$T_n^{\,\prime}$ in general has magnitude $\ne 1$ (the far-field
+$T_n^{ \prime}$ in general has magnitude $\ne 1$ (the far-field
 projection added energy outside $\mathcal{T}$ or removed energy
 from $\mathcal{T}$).  Project back onto the unit-modulus, quantised
 manifold:
 
 $$
-\phi_n^{\,\prime}(x, y) = \arg(T_n^{\,\prime}(x, y)),\qquad
-\phi_n^{\,q}(x, y) = \frac{2\pi}{L_n}\,\mathrm{round}\!\left(\frac{L_n\,\phi_n^{\,\prime}}{2\pi}\right),
+\phi_n^{ \prime}(x, y) = \arg(T_n^{ \prime}(x, y)),\qquad
+\phi_n^{ q}(x, y) = \frac{2\pi}{L_n} \mathrm{round} \left(\frac{L_n \phi_n^{ \prime}}{2\pi}\right),
 $$
 
 where $L_n$ is the current phase-level count (starts at
@@ -985,7 +985,7 @@ down to $p_\mathrm{levels}$ at the final iteration).  The
 quantised near field for the next iteration is
 
 $$
-T_{n+1} = (1 - \alpha_n)\,T_n + \alpha_n\,e^{i\phi_n^{\,q}},
+T_{n+1} = (1 - \alpha_n) T_n + \alpha_n e^{i\phi_n^{ q}},
 $$
 
 with momentum coefficient $\alpha_n$ ramping from `nfmov` at

@@ -35,7 +35,7 @@ dimensionless ratios decide the regime.
 **Fresnel number.**  For a field with characteristic transverse
 scale $a$ (beam waist, aperture radius, or `L/2` where `L = N·dx`
 is the grid extent), the Fresnel number is
-$$F \;=\; \frac{a^2}{\lambda\,z}.$$
+$$F \;=\; \frac{a^2}{\lambda z}.$$
 Physically, `F` counts the number of Fresnel zones that fit inside
 the aperture as seen from the observation point.  $F \gg 1$ is the
 **near field** (geometric shadow of the aperture survives);
@@ -46,7 +46,7 @@ become the Fourier transform of the aperture).
 
 **Discrete-grid Fresnel ratio.**  The grid imposes a *second*
 threshold that does not appear in textbook diffraction:
-$$Q \;=\; \frac{z\,\lambda}{N\,dx^2} \;=\; \frac{\lambda\,z}{L\,dx}.$$
+$$Q \;=\; \frac{z \lambda}{N dx^2} \;=\; \frac{\lambda z}{L dx}.$$
 This is the ratio of the natural Fresnel pixel
 `λz/(N·dx)` to the input pitch `dx`.  When $Q < 1$, the plain ASM
 transfer function is sampled with at least one cycle per pixel and
@@ -70,16 +70,16 @@ the grid) or move to Rayleigh-Sommerfeld.
 ### 1.2 Sampling: when does plain ASM alias?
 
 The discrete ASM transfer function $H(f_x, f_y; z) = \exp(i k z \sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2})$ is sampled on the FFT
-grid with pitch $\Delta f = 1/(N\,dx)$.  Two adjacent samples differ
+grid with pitch $\Delta f = 1/(N dx)$.  Two adjacent samples differ
 in phase by approximately
 $$\Delta\phi \;\approx\; \left|\frac{\partial \phi}{\partial f_x}\right|\Delta f
 \;=\; \frac{2\pi z \lambda f_x}{N dx \sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2}}.$$
 At the Nyquist edge $\lambda f_x \to 1$ this blows up, but the
 *physical* support of a band-limited field at distance $z$ is the
-cone $|f_x|, |f_y| < L / (2 \lambda z)$ (Matsushima and Schuster's
+cone $|f_x|, |f_y| < L / (2 \lambda z)$ (Matsushima-Shimobaba's
 rectangular criterion).  Inside that cone, the worst-case
 $\Delta\phi$ is
-$$\Delta\phi_{\max} \;\sim\; \frac{2\pi\,L}{N\,dx} \;\sim\; \frac{\pi}{1}\quad\text{when}\quad N\,dx^2 \gtrsim \lambda z,$$
+$$\Delta\phi_{\max} \;\sim\; \frac{2\pi L}{N dx} \;\sim\; \frac{\pi}{1}\quad\text{when}\quad N dx^2 \gtrsim \lambda z,$$
 i.e. ASM is *exactly* fine for $Q \lesssim 1$ and aliases for $Q > 1$.
 This is the threshold that drives the `bandlimit=True` default on
 `la.angular_spectrum_propagate` and the existence of SAS for
@@ -134,9 +134,9 @@ its actual logic.  The prescription branch hands off to
 
 ### 1.4 What this chapter assumes you've internalised
 
-- Plane-wave decomposition: $E(x, y) = \iint \tilde E(f_x, f_y) e^{i 2\pi (f_x x + f_y y)} df_x\,df_y$.
+- Plane-wave decomposition: $E(x, y) = \iint \tilde E(f_x, f_y) e^{i 2\pi (f_x x + f_y y)} df_x df_y$.
 - The FFT delivers samples of $\tilde E$ on a discrete grid of pitch
-  $\Delta f = 1/(N\,dx)$, *centred* by `fftshift`.
+  $\Delta f = 1/(N dx)$, *centred* by `fftshift`.
 - Forward FFT carries $e^{-i 2\pi f x}$ kernel in NumPy's convention,
   i.e. the sign convention that pairs with our `exp(-iωt)` time
   factor so that a plane wave with positive $k_x$ has positive $f_x$
@@ -165,7 +165,7 @@ This is **exact** within scalar diffraction theory.  No paraxial
 approximation, no Fresnel approximation, no small-angle assumption.
 It handles a 0.1 degree tilt and a 60 degree marginal ray with equal
 fidelity.  The only fundamental limit is grid sampling: the FFT only
-sees plane waves with $|f_{x,y}| < 1/(2\,dx)$, so you must choose
+sees plane waves with $|f_{x,y}| < 1/(2 dx)$, so you must choose
 `dx` fine enough to resolve the highest spatial frequencies you care
 about.
 
@@ -173,9 +173,9 @@ about.
 
 Let $\tilde E(f_x, f_y) = \mathcal F\{E(x, y; 0)\}$ be the Fourier
 transform of the input field, and define the transfer function
-$$\boxed{\;H(f_x, f_y; z) \;=\; \exp\!\left(i\,z\,\sqrt{k^2 - (2\pi f_x)^2 - (2\pi f_y)^2}\right)\;}$$
+$$\boxed{\;H(f_x, f_y; z) \;=\; \exp \left(i z \sqrt{k^2 - (2\pi f_x)^2 - (2\pi f_y)^2}\right)\;}$$
 The propagated field is
-$$E(x, y; z) \;=\; \mathcal F^{-1}\!\left\{ \tilde E(f_x, f_y) \cdot H(f_x, f_y; z) \right\}.$$
+$$E(x, y; z) \;=\; \mathcal F^{-1} \left\{ \tilde E(f_x, f_y) \cdot H(f_x, f_y; z) \right\}.$$
 
 Two practical details:
 
@@ -192,7 +192,7 @@ Two practical details:
    the over-sampled regions back into the support of the field.  The
    *rectangular* band-limit window is
    $$|f_x| \;<\; f_{x,\max} \;=\; \frac{L_x}{2\lambda |z|}, \qquad |f_y| \;<\; f_{y,\max} \;=\; \frac{L_y}{2\lambda |z|}$$
-   with $L_x = N_x\,dx$, $L_y = N_y\,dy$.  Multiplying $H$ by the
+   with $L_x = N_x dx$, $L_y = N_y dy$.  Multiplying $H$ by the
    indicator of this rectangle restricts propagation to the modes
    whose discrete sampling is still safe.  In LumenAiry, this is the
    default (`bandlimit=True`); turn it off only when the field's
@@ -261,7 +261,7 @@ Take the ASM transfer function and expand $k_z$ in the **paraxial**
 limit (small angles, large $k_z$):
 $$k_z \;=\; k \sqrt{1 - (k_x/k)^2 - (k_y/k)^2} \;\approx\; k - \frac{k_x^2 + k_y^2}{2k}.$$
 Substitute back into $H$:
-$$H_{\text{Fresnel}}(f_x, f_y; z) \;=\; e^{i k z}\,\exp\!\left(-i \pi \lambda z (f_x^2 + f_y^2)\right).$$
+$$H_{\text{Fresnel}}(f_x, f_y; z) \;=\; e^{i k z} \exp \left(-i \pi \lambda z (f_x^2 + f_y^2)\right).$$
 This is the **paraxial transfer function**.  It still gives a valid
 ASM-style two-FFT propagation, but the algebraic simplification lets
 us collapse the whole pipeline to a *single* FFT - at the price of
@@ -270,11 +270,11 @@ producing the field on a different output grid.
 ### Mathematical model
 
 Combining the two transforms with the quadratic chirp,
-$$E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z}\,e^{i k (x_2^2 + y_2^2)/(2z)}\;\iint E(x_1, y_1; 0)\;e^{i k (x_1^2 + y_1^2)/(2z)}\;e^{-i 2\pi (f_{x_2} x_1 + f_{y_2} y_1)}\,dx_1\,dy_1,$$
+$$E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)}\;\iint E(x_1, y_1; 0)\;e^{i k (x_1^2 + y_1^2)/(2z)}\;e^{-i 2\pi (f_{x_2} x_1 + f_{y_2} y_1)} dx_1 dy_1,$$
 with $(f_{x_2}, f_{y_2}) = (x_2, y_2)/(\lambda z)$.  This is the
 classical Fresnel integral, and the FFT evaluates exactly this
 expression with $(x_2, y_2)$ on the **rescaled grid**
-$$\boxed{\;dx_{\text{out}} \;=\; \frac{\lambda |z|}{N_x \, dx_{\text{in}}}\;}$$
+$$\boxed{\;dx_{\text{out}} \;=\; \frac{\lambda |z|}{N_x   dx_{\text{in}}}\;}$$
 (and analogously for $y$).  This is the same scaling that appears in
 the FFT's natural frequency grid (`np.fft.fftfreq(N, d=dx) * λz`),
 which is *not* an accident - the Fresnel integral *is* a Fourier
@@ -315,14 +315,20 @@ physical space.  This is great if your beam has diverged to fill
 that, terrible if you just wanted to know the field inside a 1 mm
 window (use `la.fresnel_propagate_mft` for that - Section 8).
 
-**Validity boundary.**  Fresnel's paraxial $k_z$ expansion is
-accurate to about half a wave of phase error when
-$\theta^3 z \lesssim \lambda$, i.e. for marginal-ray angle
-$\theta = \mathrm{NA}$ this is $z \lesssim \lambda / \mathrm{NA}^3$.
-A 0.1 NA system at 1550 nm tolerates Fresnel out to $\sim 1.5$ mm
-before the missing $\theta^4$ term dominates; at 0.3 NA the budget
-collapses to 60 um.  For higher NA, use ASM or one of the asymptotic
-methods (Chapter VII).
+**Validity boundary.**  Fresnel's paraxial $k_z$ expansion drops
+the $\theta^4$ term of the radical $\sqrt{1 - \theta^2}$.  The
+half-wave phase-error bound is therefore $z \theta^4 \lesssim
+8\lambda/\pi$, i.e. for marginal-ray angle $\theta = \mathrm{NA}$
+the distance budget is $z \lesssim \lambda / \mathrm{NA}^4$ (up
+to small order-unity prefactors).  A 0.1 NA system at 1550 nm
+tolerates Fresnel out to $\sim 16$ mm before the missing
+$\theta^4$ term dominates; at 0.3 NA the budget collapses to
+$\sim 200$ um.  For higher NA, use ASM or one of the asymptotic
+methods (Chapter VII).  Note: the original $z \theta^3 \lesssim
+\lambda$ scaling that appeared in earlier wiki revisions was
+incorrect — it dropped an exponent in the derivation.  The
+$\theta^4$ scaling is the correct boundary; see Appendix A for
+the full Taylor expansion.
 
 ### See also
 
@@ -341,10 +347,10 @@ Continue past Fresnel into the far field: assume that not only does
 $k_z$ admit the paraxial expansion, but the *input-plane* quadratic
 chirp $e^{i k (x_1^2 + y_1^2)/(2z)}$ is approximately constant
 across the input aperture.  This holds when
-$$\frac{k \, a^2}{2 z} \;\ll\; 2\pi \quad\Leftrightarrow\quad \frac{a^2}{\lambda z} \;=\; F \;\ll\; 1.$$
+$$\frac{k   a^2}{2 z} \;\ll\; 2\pi \quad\Leftrightarrow\quad \frac{a^2}{\lambda z} \;=\; F \;\ll\; 1.$$
 In that limit the input chirp drops out and we land at the
 remarkably clean identity:
-$$\boxed{\;E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z}\,e^{i k (x_2^2 + y_2^2)/(2z)}\;\mathcal F\{E(x_1, y_1; 0)\}\Big|_{f_x = x_2/(\lambda z),\;f_y = y_2/(\lambda z)}\;}$$
+$$\boxed{\;E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)}\;\mathcal F\{E(x_1, y_1; 0)\}\Big|_{f_x = x_2/(\lambda z),\;f_y = y_2/(\lambda z)}\;}$$
 **The far field is the Fourier transform of the aperture, with an
 output-plane quadratic phase wrapper and a $1/(i\lambda z)$
 amplitude prefactor.**  This is the single most-cited result of
@@ -354,7 +360,7 @@ of slits, and PSFs of circular pupils all come from.
 ### Mathematical model
 
 The output grid is the same rescaling as Fresnel,
-$$dx_{\text{out}} \;=\; \frac{\lambda |z|}{N_x \, dx_{\text{in}}},$$
+$$dx_{\text{out}} \;=\; \frac{\lambda |z|}{N_x   dx_{\text{in}}},$$
 which is consistent: dropping the input chirp doesn't change *where*
 the FFT samples, only what it samples.
 
@@ -422,9 +428,9 @@ exact Green's function with no band-limit smearing.
 ### Mathematical model
 
 The first Rayleigh-Sommerfeld solution is the convolution
-$$E(x_2, y_2; z) \;=\; \iint E(x_1, y_1; 0)\;h(x_2 - x_1,\,y_2 - y_1;\,z)\;dx_1\,dy_1$$
+$$E(x_2, y_2; z) \;=\; \iint E(x_1, y_1; 0)\;h(x_2 - x_1, y_2 - y_1; z)\;dx_1 dy_1$$
 with the impulse response
-$$\boxed{\;h(x, y; z) \;=\; \frac{1}{2\pi}\,\frac{z}{r^2}\,\left(i k - \frac{1}{r}\right)\,e^{i k r},\qquad r = \sqrt{x^2 + y^2 + z^2}\;}$$
+$$\boxed{\;h(x, y; z) \;=\; \frac{1}{2\pi} \frac{z}{r^2} \left(i k - \frac{1}{r}\right) e^{i k r},\qquad r = \sqrt{x^2 + y^2 + z^2}\;}$$
 The convolution is evaluated via FFT on a **zero-padded** $2N \times 2N$
 grid to avoid the circular wrap-around that a plain FFT-convolution
 would introduce.
@@ -512,7 +518,7 @@ $$f_{x,0} \;=\; \frac{\sin\theta_x}{\lambda}, \qquad f_{y,0} \;=\; \frac{\sin\th
 Demodulate the field:
 $$E_{\text{demod}}(x, y) \;=\; E(x, y)\;e^{-i 2\pi (f_{x,0} x + f_{y,0} y)}.$$
 The shifted ASM transfer function is
-$$H_{\text{tilted}}(f_x, f_y; z) \;=\; \exp\!\left(i z \sqrt{k^2 - (2\pi(f_x + f_{x,0}))^2 - (2\pi(f_y + f_{y,0}))^2}\right),$$
+$$H_{\text{tilted}}(f_x, f_y; z) \;=\; \exp \left(i z \sqrt{k^2 - (2\pi(f_x + f_{x,0}))^2 - (2\pi(f_y + f_{y,0}))^2}\right),$$
 which acknowledges that the baseband sample at $f_x = 0$ corresponds
 to the original spectral location $f_x = f_{x,0}$.  Apply the
 Matsushima-Shimobaba band-limit to the **baseband** spectrum (the
@@ -566,7 +572,7 @@ in practice, but at very high obliquity you'll need a finer grid.
 
 When $Q = z\lambda/(N dx^2) \gg 1$ (long propagation or coarse
 input grid), the plain ASM transfer function aliases everywhere in
-the spectrum simultaneously, and the input grid extent $L = N\,dx$
+the spectrum simultaneously, and the input grid extent $L = N dx$
 is no longer large enough to contain the diverged beam.  The
 classical solutions both have problems:
 
@@ -592,9 +598,9 @@ gracefully to plain Fresnel as $z$ grows further).
 ### Mathematical model
 
 The kernel is
-$$E(x_2, y_2; z) \;=\; \frac{1}{i\lambda z}\;e^{i k (x_2^2 + y_2^2)/(2z)}\;\mathcal F\!\left\{e^{i k (x_1^2 + y_1^2)/(2z)}\,\mathcal F^{-1}\{\tilde E(f_x, f_y)\,\Delta H(f_x, f_y; z)\}\right\}$$
+$$E(x_2, y_2; z) \;=\; \frac{1}{i\lambda z}\;e^{i k (x_2^2 + y_2^2)/(2z)}\;\mathcal F \left\{e^{i k (x_1^2 + y_1^2)/(2z)} \mathcal F^{-1}\{\tilde E(f_x, f_y) \Delta H(f_x, f_y; z)\}\right\}$$
 with the precompensation
-$$\Delta H(f_x, f_y; z) \;=\; W(f_x, f_y; z)\,\exp\!\left(i k z \left[\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2} - \left(1 - \tfrac{1}{2}(\lambda f_x)^2 - \tfrac{1}{2}(\lambda f_y)^2\right)\right]\right).$$
+$$\Delta H(f_x, f_y; z) \;=\; W(f_x, f_y; z) \exp \left(i k z \left[\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2} - \left(1 - \tfrac{1}{2}(\lambda f_x)^2 - \tfrac{1}{2}(\lambda f_y)^2\right)\right]\right).$$
 The bracketed term is exactly $k_z(f_x, f_y) - k_{z,\text{paraxial}}(f_x, f_y)$
 divided by $k$ - the residual the paraxial expansion misses.  The
 mask $W$ is the region where the Matsushima-Shimobaba-style sampling
@@ -695,7 +701,7 @@ an arbitrary user-specified output grid.
 
 The naive matrix Fourier transform writes the discrete-sum form of
 the FT directly:
-$$F(x_2, y_2) \;=\; \sum_{n_y = 0}^{N_y - 1}\sum_{n_x = 0}^{N_x - 1} E[n_y, n_x]\,e^{-i 2\pi\,\alpha_x (n_x - N_x/2)(k_x - k_{c,x})}\,e^{-i 2\pi\,\alpha_y (n_y - N_y/2)(k_y - k_{c,y})}$$
+$$F(x_2, y_2) \;=\; \sum_{n_y = 0}^{N_y - 1}\sum_{n_x = 0}^{N_x - 1} E[n_y, n_x] e^{-i 2\pi \alpha_x (n_x - N_x/2)(k_x - k_{c,x})} e^{-i 2\pi \alpha_y (n_y - N_y/2)(k_y - k_{c,y})}$$
 with $\alpha_{x,y} = dx_{\text{in}} \cdot dx_{\text{out}} / (\lambda z)$,
 $k_{c,x} = N_{\text{out},x}/2 - x_c/dx_{\text{out}}$ (and the $y$
 analogue), and $(x_c, y_c)$ the physical centre of the output grid.
@@ -743,10 +749,12 @@ x = (np.arange(N_in) - N_in/2) * dx_in
 X, Y = np.meshgrid(x, x)
 pupil = (np.sqrt(X**2 + Y**2) < 2e-3).astype(np.complex128)
 
-# Airy-core scale: lambda*f/D = 1550e-9*10e-3 / 4e-3 = 3.875 um
-airy_diam_m = lam * f / 4e-3
+# Airy-core scale: lambda*f/D = 1550e-9*10e-3 / 4e-3 = 3.875 um.
+# This is roughly the Airy *radius* (lambda f/D = lambda/(2 NA)),
+# not the full Airy disk diameter (~2.44 * lambda f/D).
+airy_scale_m = lam * f / 4e-3
 N_out  = 16
-dx_out = airy_diam_m / 4.0          # 4 samples across the Airy core
+dx_out = airy_scale_m / 4.0          # ~4 samples across the Airy core
 
 E_airy = la.fraunhofer_propagate_mft(
     pupil, z=f, wavelength=lam,
@@ -810,13 +818,13 @@ la.propagate(
 )
 ```
 
-`VALID_METHODS = ('auto', 'asm', 'fresnel', 'fraunhofer', 'rs',
-'maslov', 'asymptotic', 'gbd', 'hfpi', 'hf', 'mhs')`.
+`VALID_METHODS = ('auto', 'asm', 'sas', 'fresnel', 'fraunhofer',
+'rs', 'maslov', 'asymptotic', 'gbd', 'hfpi', 'hf', 'mhs')`.
 
 The free-space-relevant methods in this chapter are
-`{'asm', 'fresnel', 'fraunhofer', 'rs'}`.  The remaining methods
-(`maslov`, `gbd`, `hfpi`, `hf`, `asymptotic`, `mhs`) only fire when
-you pass a `prescription` and are covered in
+`{'asm', 'sas', 'fresnel', 'fraunhofer', 'rs'}`.  The remaining
+methods (`maslov`, `gbd`, `hfpi`, `hf`, `asymptotic`, `mhs`) only
+fire when you pass a `prescription` and are covered in
 [[Physics-IV-Lenses-and-Refraction]],
 [[Physics-VII-Phase-Space-and-Asymptotic]], and
 [[Physics-VIII-Diffractive-Optical-Elements]].
@@ -827,13 +835,24 @@ you pass a `prescription` and are covered in
 if z is None or z == 0:
     return 'asm'                # no-op fallback
 
-a = 0.5 * dx * max(Ny, Nx)
-N_F = a*a / (wavelength * |z|)  # Fresnel number using grid radius
+N_max = max(Ny, Nx)
+a     = 0.5 * dx * N_max
+N_F   = a*a / (wavelength * |z|)              # Fresnel number
+Q     = wavelength * |z| / (N_max * dx**2)    # grid Fresnel ratio
 
 if N_F < 0.1:                   # far field
     return 'fraunhofer'
+if Q > 1.0:                     # ASM kernel aliases on this grid
+    return 'sas'
 return 'asm'                    # everything else
 ```
+
+When `Q > 1` the ASM transfer function chirps faster than the
+FFT grid can sample (Section 1.2), so the dispatcher routes to
+SAS (Section 7), which rescales the output pitch to
+$\lambda z / (\mathrm{pad} \cdot N \cdot dx)$ and keeps the beam
+on the grid.  Explicit `method='sas'` selection is also
+supported.
 
 The dispatcher uses `a = L/2 = N·dx/2` for the characteristic
 aperture size, which is conservative: it assumes the field fills the
@@ -931,22 +950,22 @@ threshold.
 
 The Fresnel propagator follows from ASM by paraxial expansion of
 $k_z$.  Start from the exact transfer function
-$$H(f_x, f_y; z) \;=\; \exp\!\left(i z \sqrt{k^2 - (2\pi f_x)^2 - (2\pi f_y)^2}\right).$$
+$$H(f_x, f_y; z) \;=\; \exp \left(i z \sqrt{k^2 - (2\pi f_x)^2 - (2\pi f_y)^2}\right).$$
 Factor out $k$:
-$$H \;=\; e^{i k z}\,\exp\!\left(i k z \sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2} - i k z\right) \;=\; e^{i k z}\,\exp\!\left(-i k z \left[1 - \sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2}\right]\right).$$
+$$H \;=\; e^{i k z} \exp \left(i k z \sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2} - i k z\right) \;=\; e^{i k z} \exp \left(-i k z \left[1 - \sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2}\right]\right).$$
 Expand the square root for $(\lambda f_x)^2 + (\lambda f_y)^2 \ll 1$
 (small-angle / paraxial):
 $$\sqrt{1 - u} \;\approx\; 1 - \tfrac{1}{2} u - \tfrac{1}{8} u^2 - \cdots,\quad u = (\lambda f_x)^2 + (\lambda f_y)^2.$$
 Keeping only the linear term in $u$:
-$$H_{\text{Fresnel}}(f_x, f_y; z) \;\approx\; e^{i k z}\,e^{-i \pi \lambda z (f_x^2 + f_y^2)}.$$
+$$H_{\text{Fresnel}}(f_x, f_y; z) \;\approx\; e^{i k z} e^{-i \pi \lambda z (f_x^2 + f_y^2)}.$$
 This is the **Fresnel transfer function** in the spatial-frequency
 domain.  The corresponding spatial-domain Green's function (its
 inverse Fourier transform) is
-$$h_{\text{Fresnel}}(x, y; z) \;=\; \frac{e^{i k z}}{i \lambda z}\,e^{i k (x^2 + y^2)/(2z)}.$$
+$$h_{\text{Fresnel}}(x, y; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x^2 + y^2)/(2z)}.$$
 Convolving the input field with $h_{\text{Fresnel}}$ and expanding
 the $(x_2 - x_1)^2$ binomial gives the single-FFT Fresnel formula in
 Section 3:
-$$E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z}\,e^{i k (x_2^2 + y_2^2)/(2z)}\,\mathcal F\!\left\{E(x_1, y_1) e^{i k (x_1^2 + y_1^2)/(2z)}\right\}\!\Big|_{f_{x,y} = (x_2, y_2)/(\lambda z)}.$$
+$$E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)} \mathcal F \left\{E(x_1, y_1) e^{i k (x_1^2 + y_1^2)/(2z)}\right\} \Big|_{f_{x,y} = (x_2, y_2)/(\lambda z)}.$$
 Dropping the input-plane chirp (valid when $k a^2 / (2z) \ll 2\pi$)
 gives Fraunhofer.
 
@@ -965,10 +984,10 @@ Matsushima and Shimobaba's derivation of the rectangular band-limit
 follows from the discrete sampling of the ASM transfer function on
 the FFT grid.  At distance $z$, two adjacent transfer-function
 samples in $f_x$ differ in phase by
-$$\Delta\phi_x(f_x, f_y) \;=\; \frac{\partial \phi}{\partial f_x}\,\Delta f \;=\; -\frac{2\pi z \lambda f_x}{\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2}} \cdot \frac{1}{N\,dx}.$$
+$$\Delta\phi_x(f_x, f_y) \;=\; \frac{\partial \phi}{\partial f_x} \Delta f \;=\; -\frac{2\pi z \lambda f_x}{\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2}} \cdot \frac{1}{N dx}.$$
 For the discrete transfer function to be a Nyquist-safe sample of
 the continuous one, we need $|\Delta\phi_x| < \pi$:
-$$\frac{2 z \lambda |f_x|}{\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2}} \;<\; N\,dx \;=\; L_x.$$
+$$\frac{2 z \lambda |f_x|}{\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2}} \;<\; N dx \;=\; L_x.$$
 In the *paraxial* limit (relevant because the worst-case mode is
 the highest-$f_x$ propagating mode, which is far from evanescent)
 the denominator is ~1 and we get

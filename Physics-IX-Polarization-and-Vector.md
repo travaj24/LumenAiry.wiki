@@ -43,7 +43,7 @@ scalar field.  A monochromatic plane wave propagating along $+z$
 has transverse electric-field components
 
 $$
-\mathbf{E}(\mathbf{r}, t) = \mathrm{Re}\!\left\{
+\mathbf{E}(\mathbf{r}, t) = \mathrm{Re} \left\{
 \begin{pmatrix} E_x \\ E_y \end{pmatrix} e^{i(k z - \omega t)} \right\},
 $$
 
@@ -82,7 +82,7 @@ A linear, dispersionless, lossless optical element transforms a
 Jones vector by a $2 \times 2$ complex matrix:
 
 $$
-\mathbf{J}_\mathrm{out}(x, y) = \mathbf{J}_\mathrm{matrix}(x, y)\, \mathbf{J}_\mathrm{in}(x, y).
+\mathbf{J}_\mathrm{out}(x, y) = \mathbf{J}_\mathrm{matrix}(x, y)  \mathbf{J}_\mathrm{in}(x, y).
 $$
 
 When the element is spatially uniform (e.g. a free-space waveplate),
@@ -104,15 +104,20 @@ It projects $\mathbf{J}_\mathrm{in}$ onto the transmission axis and
 discards the orthogonal component.
 
 **Linear retarder** (waveplate) with fast axis at angle $\theta$
-and retardance $\phi$ between fast and slow axes:
+and retardance $\phi$ between fast and slow axes.  Under the
+library's $e^{-i\omega t}$ time-harmonic convention the slow
+axis arrives later than the fast axis, so it picks up phase
+$e^{-i\phi}$ for $\phi > 0$:
 
 $$
-J_\mathrm{ret}(\theta, \phi) = R(-\theta) \begin{pmatrix} 1 & 0 \\ 0 & e^{i\phi} \end{pmatrix} R(\theta) = \begin{pmatrix} \cos^2\theta + e^{i\phi}\sin^2\theta & \cos\theta\sin\theta\,(1 - e^{i\phi}) \\ \cos\theta\sin\theta\,(1 - e^{i\phi}) & \sin^2\theta + e^{i\phi}\cos^2\theta \end{pmatrix}.
+J_\mathrm{ret}(\theta, \phi) = R(\theta) \begin{pmatrix} 1 & 0 \\ 0 & e^{-i\phi} \end{pmatrix} R(-\theta) = \begin{pmatrix} \cos^2\theta + e^{-i\phi}\sin^2\theta & \cos\theta\sin\theta (1 - e^{-i\phi}) \\ \cos\theta\sin\theta (1 - e^{-i\phi}) & \sin^2\theta + e^{-i\phi}\cos^2\theta \end{pmatrix}.
 $$
 
-The half-wave plate is $\phi = \pi$ (flips linear polarisation
-through the fast axis), the quarter-wave plate $\phi = \pi/2$
-(converts between linear and circular).
+The rotation $R(\theta)$ brings the fast axis to $+x'$ before
+the diag is applied, and $R(-\theta)$ rotates back to the lab
+frame.  The half-wave plate is $\phi = \pi$ (flips linear
+polarisation through the fast axis), the quarter-wave plate
+$\phi = \pi/2$ (converts between linear and circular).
 
 **Rotator** by angle $\theta$:
 
@@ -174,18 +179,27 @@ LumenAiry uses $e^{-i\omega t}$ time dependence (see
 [[Theory-and-Conventions]]).  Three consequences for the Jones
 calculus:
 
-- Right-handed circular polarisation, looking *into* the source, is
-  the Jones vector $(1, +i)/\sqrt{2}$.  Stokes $S_3 > 0$ for RHCP.
-- A retarder's "slow axis" picks up an *additional* phase
-  $e^{i\phi}$ relative to the fast axis (a positive exponent
-  retards the slow component, consistent with $\phi > 0$ being a
-  *retardance*).
+- Right-handed circular polarisation, in the source frame
+  (looking *along* the $+z$ propagation direction), is the Jones
+  vector $(1, +i)/\sqrt{2}$.  Stokes-V uses the convention
+  $V = -2\,\mathrm{Im}\langle E_x E_y^*\rangle$ so that $V > 0$
+  for RHC.  See [[Theory-and-Conventions#7-polarization]] for
+  the IEEE-convention conversion.
+- A retarder's slow axis arrives *later* than the fast axis,
+  picking up phase $e^{-i\phi}$ relative to the fast axis under
+  $e^{-i\omega t}$ (positive $\phi$ is a positive *retardance*
+  that delays the slow component).  This is the textbook
+  convention (Born & Wolf §1.4.2) and is what LumenAiry's
+  `apply_waveplate` implements.  Note: pre-4.7 the library used
+  the opposite sign $e^{+i\phi}$, which produced the wrong
+  handedness on QWP @ 45° — the 4.7 fix flips that sign so the
+  QWP example below behaves textbook-standard.
 - A quarter-wave plate at 45° converts $\mathbf{J} = (1, 0)$ into
-  RHCP $(1, i)/\sqrt{2}$ after the appropriate global-phase
-  normalisation.
+  RHCP $(1, +i)/\sqrt{2}$ after global-phase normalisation, as
+  expected from the textbook chain
+  $R(45^\circ)\,\mathrm{diag}(1, e^{-i\pi/2})\,R(-45^\circ) \cdot (1,0)^T = e^{-i\pi/4}\,(1, +i)/\sqrt{2}$.
 
-These match Born & Wolf, *Principles of Optics*, §1.4.2.  If you
-import Jones vectors from a tool using the EE convention
+If you import Jones vectors from a tool using the EE convention
 $e^{+i\omega t}$, complex-conjugate them.
 
 ---
@@ -209,7 +223,7 @@ thickness $d$ cut with its optic axis in the plane of the surface
 imposes a phase difference
 
 $$
-\phi_\mathrm{ret} = \frac{2\pi}{\lambda}\,(n_e - n_o)\,d
+\phi_\mathrm{ret} = \frac{2\pi}{\lambda} (n_e - n_o) d
 $$
 
 between the two polarisation components.  Different choices of
@@ -279,8 +293,8 @@ $$
 \begin{aligned}
 S_0 &= \langle |E_x|^2 + |E_y|^2 \rangle, \\
 S_1 &= \langle |E_x|^2 - |E_y|^2 \rangle, \\
-S_2 &= 2\,\mathrm{Re}\langle E_x E_y^* \rangle, \\
-S_3 &= -2\,\mathrm{Im}\langle E_x E_y^* \rangle,
+S_2 &= 2 \mathrm{Re}\langle E_x E_y^* \rangle, \\
+S_3 &= -2 \mathrm{Im}\langle E_x E_y^* \rangle,
 \end{aligned}
 $$
 
@@ -332,7 +346,7 @@ The first regime is the focus of this chapter.
 The scalar Rayleigh–Sommerfeld I integral
 
 $$
-E(\mathbf{r}) = \frac{1}{i\lambda} \iint_\Sigma E(\mathbf{r}')\,\frac{e^{i k s}}{s}\,\cos\chi\, dS'
+E(\mathbf{r}) = \frac{1}{i\lambda} \iint_\Sigma E(\mathbf{r}') \frac{e^{i k s}}{s} \cos\chi  dS'
 $$
 
 (with $s = |\mathbf{r} - \mathbf{r}'|$ and $\chi$ the angle from
@@ -440,17 +454,17 @@ $E_z$.
 
 ### The integral
 
-Write the pupil as $\mathbf{P}(\rho_p, \phi_p) = P(\rho_p, \phi_p)\,\hat{\mathbf{p}}$, where $P$ is the (complex) scalar amplitude
+Write the pupil as $\mathbf{P}(\rho_p, \phi_p) = P(\rho_p, \phi_p) \hat{\mathbf{p}}$, where $P$ is the (complex) scalar amplitude
 including any aberration and $\hat{\mathbf{p}} = (p_x, p_y)$ is the
 Jones vector of the input.  At the focal plane $z = 0$, the
 electric field at focal coordinate $\mathbf{r}_f = (x_f, y_f, z_f)$
 is
 
 $$
-\mathbf{E}(\mathbf{r}_f) = \frac{-i k f}{2\pi}\,e^{-i k f}\!\iint_{\Omega} P(\rho_p, \phi_p)\,\sqrt{\cos\theta}\, \hat{\mathbf{e}}(\theta, \phi_p; \hat{\mathbf{p}})\, e^{i k(\sin\theta\,(\cos\phi_p\,x_f + \sin\phi_p\,y_f) + \cos\theta\,z_f)}\, d\Omega,
+\mathbf{E}(\mathbf{r}_f) = \frac{-i k f}{2\pi} e^{-i k f} \iint_{\Omega} P(\rho_p, \phi_p) \sqrt{\cos\theta}  \hat{\mathbf{e}}(\theta, \phi_p; \hat{\mathbf{p}})  e^{i k(\sin\theta (\cos\phi_p x_f + \sin\phi_p y_f) + \cos\theta z_f)}  d\Omega,
 $$
 
-where $d\Omega = \sin\theta\,d\theta\,d\phi_p$ is the
+where $d\Omega = \sin\theta d\theta d\phi_p$ is the
 solid-angle element on the Gaussian reference sphere
 $0 \le \theta \le \theta_\mathrm{max} = \arcsin(\mathrm{NA})$,
 $0 \le \phi_p < 2\pi$, and
@@ -461,9 +475,9 @@ $\hat{\mathbf{e}}$ work out (Leutenegger et al., 2006) to
 
 $$
 \begin{aligned}
-\hat{e}_x &= p_x(\cos^2\phi_p\,\cos\theta + \sin^2\phi_p) + p_y\,\cos\phi_p\sin\phi_p\,(\cos\theta - 1), \\
-\hat{e}_y &= p_x\,\cos\phi_p\sin\phi_p\,(\cos\theta - 1) + p_y(\sin^2\phi_p\,\cos\theta + \cos^2\phi_p), \\
-\hat{e}_z &= -p_x\,\cos\phi_p\,\sin\theta - p_y\,\sin\phi_p\,\sin\theta.
+\hat{e}_x &= p_x(\cos^2\phi_p \cos\theta + \sin^2\phi_p) + p_y \cos\phi_p\sin\phi_p (\cos\theta - 1), \\
+\hat{e}_y &= p_x \cos\phi_p\sin\phi_p (\cos\theta - 1) + p_y(\sin^2\phi_p \cos\theta + \cos^2\phi_p), \\
+\hat{e}_z &= -p_x \cos\phi_p \sin\theta - p_y \sin\phi_p \sin\theta.
 \end{aligned}
 $$
 
@@ -662,7 +676,7 @@ class VectorPathBundle:
 
 A path advances through free space exactly as in scalar HFPI:
 its position updates, its OPL accumulates, and its Jones vector
-picks up the propagation phase $e^{i k\,\Delta\mathrm{OPL}}$
+picks up the propagation phase $e^{i k \Delta\mathrm{OPL}}$
 *coherently* — both $E_x$ and $E_y$ multiplied by the same scalar
 phase.
 
@@ -674,7 +688,7 @@ same obliquity factor.  A more rigorous treatment would project
 $\mathbf{E}_\mathrm{in}$ onto the new direction's transverse plane
 
 $$
-\mathbf{E}_\mathrm{trans} = \mathbf{E}_\mathrm{in} - (\mathbf{E}_\mathrm{in}\cdot\hat{\boldsymbol{\rho}})\,\hat{\boldsymbol{\rho}},
+\mathbf{E}_\mathrm{trans} = \mathbf{E}_\mathrm{in} - (\mathbf{E}_\mathrm{in}\cdot\hat{\boldsymbol{\rho}}) \hat{\boldsymbol{\rho}},
 $$
 
 where $\hat{\boldsymbol{\rho}}$ is the propagation unit vector;
@@ -766,7 +780,7 @@ mixing — comes for free.
 The Monte-Carlo nature of HFPI means the output is *noisy* — Jones
 components $E_x, E_y$ are accumulated from a finite number of
 paths, and the intensity $|E_x|^2 + |E_y|^2$ has Poisson-like
-relative variance $\sim 1/\sqrt{n_\mathrm{paths\,per\,pixel}}$.
+relative variance $\sim 1/\sqrt{n_\mathrm{paths per pixel}}$.
 At $10^6$ paths on a $512 \times 512$ grid, you have $\sim 4$
 paths per pixel and a relative intensity noise of $\sim 50\%$ —
 acceptable for qualitative diffraction patterns, useless for
@@ -936,7 +950,7 @@ $\mathbf{E}$ satisfies the scalar Helmholtz equation, so each can
 be decomposed into plane waves:
 
 $$
-E_j(\mathbf{r}) = \iint \tilde{E}_j(k_x, k_y)\, e^{i(k_x x + k_y y + k_z z)}\, dk_x\, dk_y,\quad k_z = \sqrt{k^2 - k_x^2 - k_y^2}.
+E_j(\mathbf{r}) = \iint \tilde{E}_j(k_x, k_y)  e^{i(k_x x + k_y y + k_z z)}  dk_x  dk_y,\quad k_z = \sqrt{k^2 - k_x^2 - k_y^2}.
 $$
 
 The component amplitudes $(\tilde{E}_x, \tilde{E}_y, \tilde{E}_z)$
@@ -966,8 +980,8 @@ $\phi$ is preserved: $\phi_\mathrm{pupil} = \phi_\mathrm{focal}$.
 
 The Abbe sine condition is more than a coordinate change.  It
 encodes the **energy bookkeeping** between the pupil and the
-Gaussian reference sphere: an area $dA = \rho_p\, d\rho_p\, d\phi$
-in the pupil maps to a solid angle $d\Omega = \sin\theta\, d\theta\, d\phi$
+Gaussian reference sphere: an area $dA = \rho_p  d\rho_p  d\phi$
+in the pupil maps to a solid angle $d\Omega = \sin\theta  d\theta  d\phi$
 on the reference sphere, but the corresponding *areas* differ
 because the projection is not uniform.  The **aplanatic apodisation
 factor**
@@ -1000,9 +1014,9 @@ Applying this composite rotation to $(p_x, p_y, 0)$ gives a
 
 $$
 \begin{aligned}
-\hat{e}_x &= p_x(\cos^2\phi_p\,\cos\theta + \sin^2\phi_p) + p_y\,\cos\phi_p\sin\phi_p\,(\cos\theta - 1), \\
-\hat{e}_y &= p_x\,\cos\phi_p\sin\phi_p\,(\cos\theta - 1) + p_y(\sin^2\phi_p\,\cos\theta + \cos^2\phi_p), \\
-\hat{e}_z &= -p_x\,\cos\phi_p\,\sin\theta - p_y\,\sin\phi_p\,\sin\theta.
+\hat{e}_x &= p_x(\cos^2\phi_p \cos\theta + \sin^2\phi_p) + p_y \cos\phi_p\sin\phi_p (\cos\theta - 1), \\
+\hat{e}_y &= p_x \cos\phi_p\sin\phi_p (\cos\theta - 1) + p_y(\sin^2\phi_p \cos\theta + \cos^2\phi_p), \\
+\hat{e}_z &= -p_x \cos\phi_p \sin\theta - p_y \sin\phi_p \sin\theta.
 \end{aligned}
 $$
 
@@ -1021,10 +1035,10 @@ component to the focal point at $\mathbf{r}_f$ via the kernel
 $e^{i\mathbf{k}\cdot\mathbf{r}_f}$ with $\mathbf{k} = k(\sin\theta\cos\phi_p, \sin\theta\sin\phi_p, \cos\theta)$, gives
 
 $$
-\mathbf{E}(\mathbf{r}_f) = \frac{-i k f}{2\pi}\,e^{-i k f}\!\iint_{\Omega} P(\rho_p, \phi_p)\sqrt{\cos\theta}\,\hat{\mathbf{e}}\,e^{i k(\sin\theta\,(\cos\phi_p\,x_f + \sin\phi_p\,y_f) + \cos\theta\,z_f)}\,d\Omega.
+\mathbf{E}(\mathbf{r}_f) = \frac{-i k f}{2\pi} e^{-i k f} \iint_{\Omega} P(\rho_p, \phi_p)\sqrt{\cos\theta} \hat{\mathbf{e}} e^{i k(\sin\theta (\cos\phi_p x_f + \sin\phi_p y_f) + \cos\theta z_f)} d\Omega.
 $$
 
-The leading $-i k f / (2\pi)\, e^{-i k f}$ prefactor is the
+The leading $-i k f / (2\pi)  e^{-i k f}$ prefactor is the
 Fraunhofer constant from the objective's far-field transform, with
 $e^{-i k f}$ the on-axis propagation phase to the focal point.
 
@@ -1033,7 +1047,7 @@ $e^{-i k f}$ the on-axis propagation phase to the focal point.
 In practice the integral is computed by discretising on a 2-D
 pupil grid, multiplying by the aplanatic apodisation and the
 polarisation weights, and taking the 2-D FFT.  For each focal-plane
-defocus $z_f$ the defocus kernel $e^{i k\,z_f\,\cos\theta}$
+defocus $z_f$ the defocus kernel $e^{i k z_f \cos\theta}$
 multiplies the pupil before transformation.  Pad or crop to the
 desired focal grid resolution, and FFT.
 

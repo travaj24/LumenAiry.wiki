@@ -63,7 +63,7 @@ Parametrising the ray by arc length $s$ and using $d\mathbf{r}/ds = \nabla S / n
 **ray equation**
 
 $$
-\frac{d}{ds}\!\left(n\, \frac{d\mathbf{r}}{ds}\right) \;=\; \nabla n.
+\frac{d}{ds} \left(n  \frac{d\mathbf{r}}{ds}\right) \;=\; \nabla n.
 $$
 
 In a piecewise-homogeneous medium (sequence of glass slabs and air
@@ -142,7 +142,7 @@ $\cos\theta_i = -\hat{\mathbf{d}}_i \cdot \hat{\mathbf{n}} > 0$.
 The refracted direction is
 
 $$
-\hat{\mathbf{d}}_t \;=\; \mu\, \hat{\mathbf{d}}_i + \bigl(\mu \cos\theta_i - \cos\theta_t\bigr)\, \hat{\mathbf{n}},
+\hat{\mathbf{d}}_t \;=\; \mu  \hat{\mathbf{d}}_i + \bigl(\mu \cos\theta_i - \cos\theta_t\bigr)  \hat{\mathbf{n}},
 \qquad \mu = n_1 / n_2,
 \qquad \cos\theta_t = \sqrt{1 - \mu^2(1 - \cos^2\theta_i)}.
 $$
@@ -150,7 +150,7 @@ $$
 If $1 - \mu^2(1 - \cos^2\theta_i) < 0$ the ray undergoes total
 internal reflection (TIR) and is killed (LumenAiry's
 `RAY_TIR = 1`).  For a mirror replace the refraction formula by
-$\hat{\mathbf{d}}_r = \hat{\mathbf{d}}_i + 2 \cos\theta_i \, \hat{\mathbf{n}}$.
+$\hat{\mathbf{d}}_r = \hat{\mathbf{d}}_i + 2 \cos\theta_i   \hat{\mathbf{n}}$.
 
 **Newton intersection.**  Given a ray at $(x_0, y_0, z_0)$ with
 direction $(L, M, N)$, find the parameter $t$ such that
@@ -162,7 +162,7 @@ $$
 Newton iteration $t \leftarrow t - F(t)/F'(t)$ with
 
 $$
-F'(t) \;=\; N \;-\; \frac{\partial \text{sag}}{\partial x}\, L \;-\; \frac{\partial \text{sag}}{\partial y}\, M
+F'(t) \;=\; N \;-\; \frac{\partial \text{sag}}{\partial x}  L \;-\; \frac{\partial \text{sag}}{\partial y}  M
 $$
 
 converges in ~3-8 iterations from a paraxial initial guess
@@ -320,7 +320,7 @@ of coord-breaks and optical surfaces:
 * On a **coord-break** with order = 0 (decenter then tilt):
   $$
   \mathbf{r}_\text{new} \;=\; \mathbf{r} + R \cdot (\Delta x, \Delta y, 0)^T, \qquad
-  R_\text{new} \;=\; R \cdot R_x(\theta_x)\, R_y(\theta_y)\, R_z(\theta_z).
+  R_\text{new} \;=\; R \cdot R_x(\theta_x)  R_y(\theta_y)  R_z(\theta_z).
   $$
   Then advance along the new $+z$ axis by the coord-break's
   thickness: $\mathbf{r} \leftarrow \mathbf{r} + t \cdot R[:, 2]$.
@@ -442,7 +442,7 @@ The **system ABCD** for a sequence of surfaces $1, 2, \ldots, K$
 separated by translations $T_1, T_2, \ldots, T_{K-1}$ is
 
 $$
-M_\text{sys} \;=\; L_K\, T_{K-1}\, L_{K-1}\, \cdots\, T_1\, L_1.
+M_\text{sys} \;=\; L_K  T_{K-1}  L_{K-1}  \cdots  T_1  L_1.
 $$
 
 Read right-to-left, in physical order of the ray's encounter.
@@ -456,16 +456,22 @@ The four entries $(A, B, C, D)$ give:
 | Principal plane $H'$ | $(1 - A)/C$ behind last vertex          |
 | Principal plane $H$  | $(D - 1)/C$ in front of first vertex    |
 
-The **Lagrange / optical invariant** $H = n y u$ (with $y$ at any
-plane, $u$ the conjugate angle there, $n$ the local index) is
-conserved through any rotationally-symmetric paraxial system.
-For a system with f-number $f/\#$ and field height $h$, the
-invariant evaluates to
+The **Lagrange / optical invariant** $H = y_m u_c - y_c u_m$,
+evaluated at any plane in the system (with the marginal-ray
+height/angle $(y_m, u_m)$ and chief-ray height/angle
+$(y_c, u_c)$), is conserved through any rotationally-symmetric
+paraxial system.  Evaluated at the entrance pupil
+($y_c = 0$, $y_m = D/2$, $u_c = h/f$ for an object at infinity
+producing field height $h$ on the image side), it reduces to
 
 $$
-H \;=\; \frac{D/2}{2 \cdot (f/\#)} \cdot \frac{h}{f}
-  \;=\; \frac{h \cdot D}{4 \cdot (f/\#) \cdot f}.
+H \;=\; y_m u_c \;=\; \frac{D}{2} \cdot \frac{h}{f}
+  \;=\; \frac{D h}{2 f}
+  \;=\; \frac{h}{2 (f/\\#)}
 $$
+
+where $f/\\# = f/D$.  This is the formula `la.optical_invariant`
+returns.
 
 ### Numerical recipe
 
@@ -649,21 +655,44 @@ The wavefront error in third order is
 
 $$
 W(\rho, \theta) \;=\;
-\tfrac{1}{8} S_1\, \rho^4
+\tfrac{1}{8} S_1  \rho^4
 \;+\;
-\tfrac{1}{2} S_2\, \rho^3 \cos\theta
+\tfrac{1}{2} S_2  \rho^3 \cos\theta
 \;+\;
-\tfrac{1}{2} S_3\, \rho^2 \cos^2\theta
+\tfrac{1}{2} S_3  \rho^2 \cos^2\theta
 \;+\;
-\tfrac{1}{4} S_4\, \sigma^2 \rho^2
+\tfrac{1}{4} S_4  \sigma^2 \rho^2
 \;+\;
-\tfrac{1}{2} S_5\, \rho \cos\theta
+\tfrac{1}{2} S_5  \rho \cos\theta
 $$
 
 where $\rho \in [0, 1]$ is the normalised pupil radius and
-$\sigma$ is the chief-ray field angle (already absorbed into
-$S_2, S_3, S_5$ in some conventions; LumenAiry follows Welford,
-which carries $\sigma$ explicitly in the $S_4$ term).
+$\sigma$ is the chief-ray field angle.
+
+**LumenAiry's σ convention is implementation-anchored, not
+strict Welford.**  The Seidel totals returned by
+`seidel_coefficients` already absorb the field-angle factors
+into $S_2$, $S_3$, $S_5$ via the chief-ray Abbe invariants
+$A_c \propto \sigma$ at each surface, so $S_2 \propto \sigma$,
+$S_3 \propto \sigma^2$, $S_5 \propto \sigma^3$ already.  Only
+$S_4$ (the Petzval / field-curvature term) is purely
+geometric — it has no $A_c$ factor — which is why $\sigma^2$
+appears explicitly only on $S_4$ in the formula above.  Strict
+Welford (e.g. eq. 7.1 of Welford 1986) instead exposes
+$\sigma$ on every field-dependent term and reports
+$\sigma$-independent $S_n$ coefficients.  The two are
+equivalent algebraically; LumenAiry's implementation chooses
+the absorbed form because it makes
+`seidel_field_sweep` reusable (the per-field $S_n$ values plot
+directly without extra $\sigma$-power normalization).
+
+**If you need the Welford σ-explicit reconstruction** — for
+cross-library comparison or for analytic plots in $\sigma$ —
+the relation is
+$S_n^\text{Welford} = S_n^\text{Lum} / \sigma^{p_n}$
+with $(p_1, p_2, p_3, p_4, p_5) = (0, 1, 2, 0, 3)$, evaluated
+at the chief-ray angle the LumenAiry totals were computed at.
+Physics VI §5 shows the Welford form for reference.
 
 Each $S_n$ is a sum of per-surface contributions, each computed
 from the local marginal and chief ray heights / angles via the
@@ -809,11 +838,11 @@ The convention LumenAiry follows.  The wavefront error has the
 expansion
 
 $$
-W \;=\; \tfrac{1}{8} S_1\, \rho^4
-       + \tfrac{1}{2} S_2\, \rho^3 \cos\theta
-       + \tfrac{1}{2} S_3\, \rho^2 \cos^2\theta
-       + \tfrac{1}{4} S_4\, \sigma^2 \rho^2
-       + \tfrac{1}{2} S_5\, \rho \cos\theta
+W \;=\; \tfrac{1}{8} S_1  \rho^4
+       + \tfrac{1}{2} S_2  \rho^3 \cos\theta
+       + \tfrac{1}{2} S_3  \rho^2 \cos^2\theta
+       + \tfrac{1}{4} S_4  \sigma^2 \rho^2
+       + \tfrac{1}{2} S_5  \rho \cos\theta
 $$
 
 with $\rho$ the normalised pupil radius and $\sigma$ the chief-ray

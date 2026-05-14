@@ -34,7 +34,7 @@ A uniform-amplitude wave propagating at angles $(\theta_x, \theta_y)$ relative t
 ramp:
 
 $$
-E(x, y) = A\, \exp\!\big(\,i\, k\, [\sin\theta_x\, x + \sin\theta_y\, y]\big),
+E(x, y) = A  \exp \big( i  k  [\sin\theta_x  x + \sin\theta_y  y]\big),
 \qquad k = 2\pi/\lambda.
 $$
 
@@ -54,9 +54,9 @@ The on-axis case `angle_x = angle_y = 0` is just a constant `A`
 across the grid — useful as a uniformly illuminated pupil, the
 classical starting point for a Fourier-optics imaging problem.
 
-Watch the **Nyquist limit**: $|\sin\theta| \le \lambda/(2\,dx)$,
+Watch the **Nyquist limit**: $|\sin\theta| \le \lambda/(2 dx)$,
 otherwise the linear phase ramp wraps around the grid.  At
-$\lambda = 1.55\,\mu\mathrm{m}$ and $dx = 5\,\mu\mathrm{m}$ the
+$\lambda = 1.55 \mu\mathrm{m}$ and $dx = 5 \mu\mathrm{m}$ the
 maximum representable tilt is $\sin\theta \approx 0.155$ —
 plenty for off-axis imaging, narrow for laser beam steering at
 high angles.
@@ -67,7 +67,7 @@ A spherical wave from a point source at $(x_0, y_0, z_0)$, sampled
 on the plane $z = 0$:
 
 $$
-E(x, y) = A\,\frac{e^{i k r}}{r},
+E(x, y) = A \frac{e^{i k r}}{r},
 \qquad r = \sqrt{(x - x_0)^2 + (y - y_0)^2 + z_0^2}.
 $$
 
@@ -78,17 +78,26 @@ E, x, y = la.create_point_source(
 )
 ```
 
-Sign convention: $z_0 < 0$ puts the source *behind* the grid
-plane and produces a diverging wave; $z_0 > 0$ puts it *after*
-the plane and produces a converging wave that will focus 250 mm
-downstream.  $z_0 = 0$ degenerates to a delta-function spike at
-$(x_0, y_0)$ — useful as an impulse for finding system PSFs
-(though `propagate_through_system` provides a cleaner API for
-that).
+Sign convention: under the library's $e^{-i\omega t}$ time
+factor, $E = A\,e^{+ikr}/r$ is an **outgoing** spherical wave
+from $(x_0, y_0, z_0)$ for any sign of $z_0$.  Setting $z_0 < 0$
+places the virtual source behind the grid plane so the sampled
+wavefront diverges outward as you propagate forward in $+z$ —
+the standard use case.  Setting $z_0 > 0$ places the virtual
+source *ahead* of the grid plane, which still produces an
+outgoing wave from that point, **not** a converging wave; if
+you propagate forward, the field continues to spread, it does
+not focus.  To synthesise a converging beam, use
+`apply_thin_lens` (or any `apply_*_lens`) on a plane wave with
+a focal length of your choice, or set $z_0 < 0$ and propagate
+backward (`z` negative in subsequent propagator calls).
+$z_0 = 0$ degenerates to a delta-function spike at $(x_0, y_0)$
+— useful as an impulse for finding system PSFs (though
+`propagate_through_system` provides a cleaner API for that).
 
 The Nyquist constraint near the source axis is more severe than
 for a plane wave because the local tilt $\sin\theta \approx r_\perp / z_0$ grows linearly with off-axis distance.  Make sure
-$r_\perp / |z_0| \le \lambda/(2\,dx)$ across the part of the grid
+$r_\perp / |z_0| \le \lambda/(2 dx)$ across the part of the grid
 that carries non-negligible amplitude.
 
 ### Gaussian beam
@@ -100,7 +109,7 @@ both finite extent and analytic propagation.  At the waist
 $z = 0$ with flat phase,
 
 $$
-E(x, y) = E_0\, \exp\!\Big(-\frac{x^2 + y^2}{w_0^2}\Big),
+E(x, y) = E_0  \exp \Big(-\frac{x^2 + y^2}{w_0^2}\Big),
 $$
 
 where $w_0$ is the **$1/e^2$ intensity radius**.  The
@@ -113,11 +122,11 @@ Key parameters:
 - **Waist** $w_0$ — the beam's narrowest transverse extent.
 - **Rayleigh range** $z_R = \pi w_0^2 / \lambda$ — the distance
   over which the beam stays roughly collimated; the radius
-  doubles to $\sqrt{2}\,w_0$ at $z = z_R$.
+  doubles to $\sqrt{2} w_0$ at $z = z_R$.
 - **Divergence half-angle** $\theta = \lambda / (\pi w_0)$ — the
   far-field cone half-angle.  Note $z_R = w_0 / \tan\theta$ for
   small angles.
-- **Wavefront radius of curvature** $R(z) = z\,[\,1 + (z_R/z)^2\,]$.
+- **Wavefront radius of curvature** $R(z) = z [ 1 + (z_R/z)^2 ]$.
 - **Gouy phase** $\psi(z) = \arctan(z/z_R)$ — the
   axial-only phase shift the beam picks up across its waist.
 
@@ -165,9 +174,9 @@ cylindrical symmetry respectively.
 ### Hermite-Gauss (HG) — Cartesian symmetry
 
 $$
-\mathrm{HG}_{mn}(x, y) = H_m\!\left(\frac{\sqrt{2}\,x}{w_0}\right)\,
-                        H_n\!\left(\frac{\sqrt{2}\,y}{w_0}\right)\,
-                        \exp\!\Big(-\frac{x^2 + y^2}{w_0^2}\Big)
+\mathrm{HG}_{mn}(x, y) = H_m \left(\frac{\sqrt{2} x}{w_0}\right) 
+                        H_n \left(\frac{\sqrt{2} y}{w_0}\right) 
+                        \exp \Big(-\frac{x^2 + y^2}{w_0^2}\Big)
 $$
 
 with $H_m$ the *physicist's* Hermite polynomial of order $m$.
@@ -191,10 +200,10 @@ exposed in case you want it for custom mode-decomposition work.
 
 $$
 \mathrm{LG}_{p\ell}(r, \theta) =
-  \left(\frac{r\sqrt{2}}{w_0}\right)^{|\ell|}\,
-  L_p^{|\ell|}\!\left(\frac{2 r^2}{w_0^2}\right)\,
-  \exp\!\Big(-\frac{r^2}{w_0^2}\Big)\,
-  e^{i\,\ell\,\theta}
+  \left(\frac{r\sqrt{2}}{w_0}\right)^{|\ell|} 
+  L_p^{|\ell|} \left(\frac{2 r^2}{w_0^2}\right) 
+  \exp \Big(-\frac{r^2}{w_0^2}\Big) 
+  e^{i \ell \theta}
 $$
 
 with $L_p^{|\ell|}$ the generalised Laguerre polynomial.  LG
@@ -244,10 +253,10 @@ exactly this representation.
 `create_hermite_gauss` and `create_laguerre_gauss` default to
 `normalize='power'` — the integrated intensity is unity on the
 grid.  The normalisation is computed numerically by summing
-$|E|^2\,dx\,dy$, which is grid-exact for grids that contain
+$|E|^2 dx dy$, which is grid-exact for grids that contain
 the mode (typically $L \ge 4 w_0$ for low orders, more for
 higher orders because tail extent grows roughly like
-$\sqrt{N+1}\,w_0$).  For modal-asymptotic chains use the
+$\sqrt{N+1} w_0$).  For modal-asymptotic chains use the
 analytical normalisation built into
 `fit_canonical_polynomials`; the grid integration drifts by
 $\sim 10^{-6}$ on typical grids and faster as the grid clips
@@ -355,8 +364,8 @@ deviation is parameterised by the **beam-quality parameter** $M^2$
 divergence-beam-size product to the ideal Gaussian's:
 
 $$
-M^2 = \frac{w(z)\,\theta_\text{actual}}{w_0\,\theta_\text{ideal}}
-     = \frac{\pi\,w_0\,\theta_\text{actual}}{\lambda}.
+M^2 = \frac{w(z) \theta_\text{actual}}{w_0 \theta_\text{ideal}}
+     = \frac{\pi w_0 \theta_\text{actual}}{\lambda}.
 $$
 
 For an ideal Gaussian, $M^2 = 1$; for a real single-mode laser,
@@ -370,7 +379,7 @@ the propagation reduces to the same Gaussian formulas with the
 Rayleigh range shrunk by $M^2$:
 
 $$
-z_R^{(M^2)} = \frac{\pi w_0^2}{M^2\,\lambda}.
+z_R^{(M^2)} = \frac{\pi w_0^2}{M^2 \lambda}.
 $$
 
 You build an $M^2$ beam in LumenAiry by generating an $M^2 = 1$
@@ -395,23 +404,23 @@ maximum local tilt, which for a converging beam means the
 marginal ray:
 
 $$
-\sin\theta_{\max} = \frac{D_\text{beam}}{2\,f}
+\sin\theta_{\max} = \frac{D_\text{beam}}{2 f}
 $$
 
 for a beam of diameter $D_\text{beam}$ converging to focus at
 distance $f$.  Nyquist demands
 
 $$
-dx \le \frac{\lambda}{2\,\sin\theta_{\max}}
-   = \frac{\lambda\,f}{D_\text{beam}}
-   = \lambda \,/ \, (\,2\,\mathrm{NA}\,)\,/\,2.
+dx \le \frac{\lambda}{2 \sin\theta_{\max}}
+   = \frac{\lambda f}{D_\text{beam}}
+   = \frac{\lambda}{2 \mathrm{NA}}.
 $$
 
-At $\lambda = 1.55\,\mu\mathrm{m}$, NA 0.1, you need
-$dx \le 7.75\,\mu\mathrm{m}$ — fine, 5 µm works.  At NA 0.5
-you need $dx \le 1.55\,\mu\mathrm{m}$, which is starting to bite.
+At $\lambda = 1.55 \mu\mathrm{m}$, NA 0.1, you need
+$dx \le 7.75 \mu\mathrm{m}$ — fine, 5 µm works.  At NA 0.5
+you need $dx \le 1.55 \mu\mathrm{m}$, which is starting to bite.
 At NA 0.85 (oil immersion microscope objective) you need
-$dx \le 0.91\,\mu\mathrm{m}$ — sub-wavelength sampling.
+$dx \le 0.91 \mu\mathrm{m}$ — sub-wavelength sampling.
 
 When you are propagating *from* a measured beam (the laser is in
 the lab, the beam profile is in a `.csv` file, the simulation is
@@ -435,9 +444,9 @@ Once `dx` and the propagation distance are set, check three
 quantities before you propagate:
 
 - **Source-plane Nyquist** — does the largest tilt in the source
-  satisfy $\sin\theta < \lambda / (2\,dx)$?
+  satisfy $\sin\theta < \lambda / (2 dx)$?
 - **Far-field grid extent** — does the grid extent
-  $L = N\,dx$ exceed $2\,\lambda z / d_\text{min}$ for the
+  $L = N dx$ exceed $2 \lambda z / d_\text{min}$ for the
   smallest feature you intend to resolve at distance $z$?
 - **Edge support** — is the amplitude at $|x| = L/2$ below
   $10^{-3}$ of peak?  If not, soft-aperture the source.
@@ -452,7 +461,7 @@ kicks in if you pass `verbose=True`.  Trust the warning.
 LumenAiry ships five non-Gaussian source factories, each with a
 specific lab use case.
 
-### `create_point_source` — Idealised diverging or converging spherical wave
+### `create_point_source` — Idealised diverging spherical wave
 
 ```python
 E, x, y = la.create_point_source(
@@ -461,8 +470,10 @@ E, x, y = la.create_point_source(
 )
 ```
 
-The closed-form spherical wave $A e^{i k r}/r$ from a point at
-$(x_0, y_0, z_0)$ evaluated at $z = 0$.  Use cases: PSF impulses,
+The closed-form outgoing spherical wave $A e^{+i k r}/r$ from a
+point at $(x_0, y_0, z_0)$ evaluated at $z = 0$.  Always
+*diverging* under the library's $e^{-i\omega t}$ convention,
+regardless of the sign of $z_0$.  Use cases: PSF impulses,
 hologram playback, the canonical "object point at infinity"
 test, illumination from a fiber tip back-tracked to the launch
 plane.  For $|z_0|$ large enough that the wavefront looks
@@ -513,7 +524,7 @@ A Gaussian with $w_0 = \mathrm{MFD}/2$.  The numerical aperture
 `na` is informational — the near-field profile is determined
 entirely by MFD; NA encodes the far-field divergence
 $\theta_\mathrm{NA} \approx \arcsin(\mathrm{NA})$.  For
-SMF-28 at 1550 nm, MFD $\approx 10.4\,\mu\mathrm{m}$, NA $\approx 0.14$, so $w_0 = 5.2\,\mu\mathrm{m}$ and $\theta \approx 8°$.  The MFD-based Gaussian is the standard model used by
+SMF-28 at 1550 nm, MFD $\approx 10.4 \mu\mathrm{m}$, NA $\approx 0.14$, so $w_0 = 5.2 \mu\mathrm{m}$ and $\theta \approx 8°$.  The MFD-based Gaussian is the standard model used by
 every fiber-coupling efficiency calculator in the wild.
 
 ### `create_led_source` — Lambertian LED with sampled emission cone
@@ -547,7 +558,7 @@ E, x, y = la.create_bessel_beam(
 ```
 
 The closed-form $E \propto J_0(k_r r)$ with
-$k_r = k\,\sin(\text{cone\_angle})$.  A mathematically ideal
+$k_r = k \sin(\text{cone\_angle})$.  A mathematically ideal
 Bessel beam has infinite extent and infinite energy — what you
 get on a finite grid is the analytic profile truncated by the
 grid.  In the lab a Bessel-Gauss beam is produced by passing a
@@ -583,7 +594,7 @@ the standard definition of beam size that works for arbitrary
 beam profiles, not just Gaussians.  In one dimension,
 
 $$
-D_{4\sigma,x} = 4\,\sigma_x = 4\,\sqrt{\frac{\iint x^2\, I(x, y)\, dx\,dy}{\iint I(x, y)\, dx\,dy}},
+D_{4\sigma,x} = 4 \sigma_x = 4 \sqrt{\frac{\iint x^2  I(x, y)  dx dy}{\iint I(x, y)  dx dy}},
 $$
 
 with the integral taken over the *intensity* $I = |E|^2$ around
@@ -635,9 +646,26 @@ that you passed the **field** standard deviation $\sigma$ when
 the function expected $w_0$ (or vice versa) — see the conversion
 $w_0 = \sigma \sqrt{2}$.
 
-The same diagnostic works for HG/LG modes after the analytical
-$D_{4\sigma}$ correction $\sqrt{2 N_\text{mode} + 1}$ (where
-$N_\text{mode} = m + n$ for HG, $2p + |\ell|$ for LG).
+The same diagnostic works for HG/LG modes once you correct for
+the mode's broader second moment.  The HG/LG $D_{4\sigma}$
+expressions are **axis-specific**, not a single scalar
+correction:
+
+- $\mathrm{HG}_{mn}$: $D_{4\sigma,x} = 2 w_0 \sqrt{2m + 1}$ and
+  $D_{4\sigma,y} = 2 w_0 \sqrt{2n + 1}$ — the two axes scale
+  independently.  ($\mathrm{HG}_{11}$: $D_{4\sigma} = \sqrt{3}\,w_0$
+  on each axis, **not** $\sqrt{5}\,w_0$ as a $\sqrt{2(m+n)+1}$
+  scalar formula would predict.)
+- $\mathrm{LG}_{p\ell}$: the radial second moment is
+  $\langle r^2\rangle = (w_0^2 / 2)(2p + |\ell| + 1)$, so the
+  rotationally-averaged $D_{4\sigma} = 2 w_0 \sqrt{2p + |\ell| + 1}$.
+  $D_{4\sigma,x}$ and $D_{4\sigma,y}$ separately reflect both
+  the radial broadening and the $\cos(\ell\theta) / \sin(\ell\theta)$
+  azimuthal structure.
+
+Use the appropriate per-axis formula when calibrating
+`beam_d4sigma` against an analytical reference for non-Gaussian
+modes.
 
 ---
 

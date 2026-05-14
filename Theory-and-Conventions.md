@@ -9,7 +9,7 @@ this is the first place to check.
 Every complex field, transfer function, and phase-screen in
 LumenAiry assumes the time-harmonic dependence
 
-$$E(\mathbf{r}, t) = E(\mathbf{r}) \, e^{-i \omega t}$$
+$$E(\mathbf{r}, t) = E(\mathbf{r})   e^{-i \omega t}$$
 
 This is the **physics / optics** convention (as opposed to the
 electrical-engineering `exp(+iωt)`).  Practical consequences:
@@ -18,8 +18,12 @@ electrical-engineering `exp(+iωt)`).  Practical consequences:
 - A converging lens of focal length `f` adds the phase
   `exp(-i k r² / (2f))` (note the **negative** exponent — opposite
   to the EE convention).
-- A right-handed circularly polarized field (looking into the source)
-  is `(1, +i)/√2`.
+- A right-handed circularly polarized field is `(1, +i)/√2`,
+  paired with Stokes $V = -2\,\mathrm{Im}\langle E_x E_y^*\rangle > 0$
+  for RHC.  This is the **physics / source-frame** convention
+  (looking along $+z$ from source to receiver); the IEEE /
+  antenna convention swaps the Jones-vector sign and the
+  $V$-sign together (see §7).
 
 If you import a field generated under the opposite convention,
 take the complex conjugate first.
@@ -39,7 +43,7 @@ nm, microns, or mm shortcuts; pass `1550e-9` not `1550` or `1.55`.
 | Aperture / lens diameter | metres |
 | Time `t` | seconds |
 | Frequency `ω`, `f_optical` | rad/s, Hz |
-| Power | watts (intensity is `|E|²` in arbitrary units unless calibrated) |
+| Power | watts (intensity is `\|E\|²` in arbitrary units unless calibrated) |
 
 Refractive indices are dimensionless.  Glass dispersion is
 evaluated at the wavelength you pass — do not pre-multiply.
@@ -65,7 +69,7 @@ $$E(x, y; z) = \mathcal{F}^{-1} \big\{ \tilde{E}(k_x, k_y) \cdot H(k_x, k_y; z) 
 
 with the **exact** transfer function
 
-$$H(k_x, k_y; z) = \exp\!\left( i \, z \sqrt{k^2 - k_x^2 - k_y^2} \right)$$
+$$H(k_x, k_y; z) = \exp \left( i   z \sqrt{k^2 - k_x^2 - k_y^2} \right)$$
 
 where `k = 2π n / λ` and `(k_x, k_y)` are the spatial-frequency
 coordinates conjugate to `(x, y)`.
@@ -78,8 +82,8 @@ Two important details:
    never get a NaN, and the decay is correctly reproduced.
 2. **Bandlimit.**  At long propagation distances the highest-`k`
    components alias under the FFT's periodic boundary.  Pass
-   `bandlimit=True` (the default) to apply the Matsushima/Schuster
-   anti-aliasing mask.  Disable it only when you know your field's
+   `bandlimit=True` (the default) to apply the Matsushima-Shimobaba
+   (2009) anti-aliasing mask.  Disable it only when you know your field's
    support is well inside the grid.
 
 The ASM is **exact within scalar diffraction theory** — there is
@@ -97,7 +101,7 @@ Three flavours of real-lens application live in `lumenairy.lenses`:
 Each refracting surface is modelled as a thin phase screen with
 sag-dependent OPD:
 
-$$\Delta \phi(x, y) = (n_2 - n_1) \, \frac{2 \pi}{\lambda} \, \mathrm{sag}(x, y)$$
+$$\Delta \phi(x, y) = (n_2 - n_1)   \frac{2 \pi}{\lambda}   \mathrm{sag}(x, y)$$
 
 (or the slant-corrected `n_2 \, \mathrm{sag}/\cos\theta_t -
 n_1 \, \mathrm{sag}/\cos\theta_i` if `slant_correction=True`).
@@ -153,8 +157,21 @@ sense (propagation, lenses, apertures); polarization-changing
 optics live in their own functions (`apply_polarizer`,
 `apply_waveplate`, `apply_jones_matrix`, …).
 
-The Stokes parameters use the standard ordering
-`(S0, S1, S2, S3) = (I, Q, U, V)` with right-circular = `+V`.
+The Stokes parameters use the ordering
+`(S0, S1, S2, S3) = (I, Q, U, V)`.  Under the library's
+$e^{-i\omega t}$ time-harmonic convention with RHC Jones vector
+$(1, +i)/\sqrt{2}$, the consistent Stokes-V definition is
+
+$$S_3 = V = -2 \, \mathrm{Im}\langle E_x E_y^* \rangle,$$
+
+which gives $V > 0$ for RHC.  Some references (Born & Wolf,
+Hecht, RF/antenna IEEE) use the opposite-sign definition
+$V = +2 \, \mathrm{Im}\langle E_x E_y^* \rangle$ combined with
+RHC = $(1, -i)/\sqrt{2}$ — both conventions agree on the
+physical handedness, but the Jones-vector and $V$-sign labels
+flip together.  If you import IEEE-convention Jones / Stokes
+data, flip $E_y \to -E_y$ (or equivalently $V \to -V$) before
+feeding it to LumenAiry's polarization routines.
 
 ## 8. What is *not* assumed
 

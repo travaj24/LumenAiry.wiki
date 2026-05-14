@@ -3,8 +3,8 @@
 > **Audience.**  Goodman / Saleh-Teich-level undergraduate familiar
 > with Fourier optics, Zernike polynomials, and the angular spectrum
 > method.  Prior chapters [[Physics-VI-Aberrations-and-WFE]] (Zernike
-> bases) and [[Physics-XI-Adaptive-Optics]]
-> (Kolmogorov turbulence) are recommended pre-reading.
+> bases) and [[Physics-X-Coherence-and-Polychromatic]] (turbulence
+> coherence properties) are recommended pre-reading.
 >
 > **Conventions.**  Time dependence `exp(-i omega t)`, SI throughout,
 > field `E(x, y; z)`, wavenumber `k = 2 pi / lambda`.  Pupil-plane
@@ -84,7 +84,7 @@ Over a sub-aperture of size $d_{\text{lens}}$ the **average**
 wavefront slope is
 
 $$
-\bar{s}_x = \frac{1}{d_{\text{lens}}^2} \iint_{\text{lenslet}} \frac{\partial \phi}{\partial x} \, dA
+\bar{s}_x = \frac{1}{d_{\text{lens}}^2} \iint_{\text{lenslet}} \frac{\partial \phi}{\partial x}   dA
 $$
 
 and similarly for $\bar{s}_y$.  These two scalars per sub-aperture
@@ -97,20 +97,20 @@ For a sub-aperture extracted at lenslet $(i, j)$ centred at pupil
 coordinate $(x_{ij}, y_{ij})$, the field after the lenslet is
 
 $$
-E_{\text{lens}}(x', y') = E_{\text{pup}}(x', y') \, \exp\!\left( -\frac{i k (x'^{2} + y'^{2})}{2 f_{\text{lens}}} \right)
+E_{\text{lens}}(x', y') = E_{\text{pup}}(x', y')   \exp \left( -\frac{i k (x'^{2} + y'^{2})}{2 f_{\text{lens}}} \right)
 $$
 
 where $(x', y')$ are coordinates centred on the sub-aperture.  The
 focal-plane intensity is
 
 $$
-I_{\text{focus}}(x_f, y_f) = \left| \mathcal{F}\{E_{\text{lens}}\}\!\left( \frac{x_f}{\lambda f_{\text{lens}}}, \frac{y_f}{\lambda f_{\text{lens}}} \right) \right|^2
+I_{\text{focus}}(x_f, y_f) = \left| \mathcal{F}\{E_{\text{lens}}\} \left( \frac{x_f}{\lambda f_{\text{lens}}}, \frac{y_f}{\lambda f_{\text{lens}}} \right) \right|^2
 $$
 
 and the **centroid of energy** is
 
 $$
-\bar{x}_f = \frac{\iint x_f I_{\text{focus}}(x_f, y_f) \, dx_f \, dy_f}{\iint I_{\text{focus}}(x_f, y_f) \, dx_f \, dy_f}, \qquad \bar{y}_f = \frac{\iint y_f I_{\text{focus}} \, dx_f \, dy_f}{\iint I_{\text{focus}} \, dx_f \, dy_f}
+\bar{x}_f = \frac{\iint x_f I_{\text{focus}}(x_f, y_f)   dx_f   dy_f}{\iint I_{\text{focus}}(x_f, y_f)   dx_f   dy_f}, \qquad \bar{y}_f = \frac{\iint y_f I_{\text{focus}}   dx_f   dy_f}{\iint I_{\text{focus}}   dx_f   dy_f}
 $$
 
 with the wavefront-slope estimate
@@ -183,7 +183,7 @@ vector of actuator commands $\mathbf{a} \in \mathbb{R}^{N_{\text{act}}}$
 maps to a continuous pupil-plane phase
 
 $$
-\phi_{\text{DM}}(x, y) = \sum_{n=1}^{N_{\text{act}}} a_n \, f_n(x, y)
+\phi_{\text{DM}}(x, y) = \sum_{n=1}^{N_{\text{act}}} a_n   f_n(x, y)
 $$
 
 where $f_n(x, y)$ is the **influence function** of actuator $n$ — the
@@ -218,7 +218,7 @@ LumenAiry's [`DeformableMirror`](Function-Reference-Adaptive-Optics)
 uses Gaussian influence functions on a Cartesian grid:
 
 $$
-f_n(x, y) = \exp\!\left( -\frac{(x - x_n)^2 + (y - y_n)^2}{2 \sigma_{\text{IF}}^2} \right)
+f_n(x, y) = \exp \left( -\frac{(x - x_n)^2 + (y - y_n)^2}{2 \sigma_{\text{IF}}^2} \right)
 $$
 
 with the influence-function width $\sigma_{\text{IF}}$ derived from
@@ -323,7 +323,7 @@ vector $\hat{\mathbf{s}}$, the reconstruction problem is to find
 $\hat{\boldsymbol{\alpha}}$:
 
 $$
-\hat{\boldsymbol{\alpha}} = R \, \hat{\mathbf{s}}, \qquad R = B^{+}
+\hat{\boldsymbol{\alpha}} = R   \hat{\mathbf{s}}, \qquad R = B^{+}
 $$
 
 where $B^{+}$ is the Moore-Penrose pseudo-inverse.  Without
@@ -386,7 +386,7 @@ of:
   end-to-end example in the [Function-Reference-Adaptive-Optics](Function-Reference-Adaptive-Optics)
   page).
 - Precomputing a constant modal-to-zonal projection matrix
-  $M_{ZA} = \text{pinv}(F) \, Z$, where $Z$ is the Zernike-basis
+  $M_{ZA} = \text{pinv}(F)   Z$, where $Z$ is the Zernike-basis
   evaluated on the pupil grid and $F$ is the DM influence-function
   basis from Section 3.  Then $\mathbf{a} = M_{ZA} \boldsymbol{\alpha}$
   is a single matrix-vector product per loop.
@@ -430,7 +430,7 @@ plant (DM + WFS combination) has transfer function $P(z)$, the
 controller is
 
 $$
-C(z) = \frac{g \, z^{-d}}{1 - (1 - \ell) z^{-1}}
+C(z) = \frac{g   z^{-d}}{1 - (1 - \ell) z^{-1}}
 $$
 
 where $d \geq 1$ is the **loop delay** in frames (typically 1-2 for
@@ -444,7 +444,7 @@ S(z) = \frac{1}{1 + P(z) C(z)}.
 $$
 
 For unit plant gain and zero leak, the loop is stable when
-$|g \, P(e^{i \omega})| < 2$ at the gain-crossover frequency, with
+$|g   P(e^{i \omega})| < 2$ at the gain-crossover frequency, with
 the usual phase-margin caveats.  In practice:
 
 - Pure integrator with single-frame delay: $g < 1$ is the textbook
@@ -457,7 +457,7 @@ The closed-loop **0 dB bandwidth** (the frequency at which the
 sensitivity transfer function $|S|$ crosses unity) is roughly
 
 $$
-f_{\text{BW}} \approx \frac{g \, f_s}{2 \pi}
+f_{\text{BW}} \approx \frac{g   f_s}{2 \pi}
 $$
 
 so at $g = 0.5$ and $f_s = 1$ kHz the loop suppresses disturbances
@@ -602,7 +602,7 @@ Three sweeps capture the loop's design tradeoffs:
 The 0.87-0.91 plateau is the loop's **fitting error floor** — the
 combined effect of (i) the 15-mode reconstructor missing
 higher-order Zernikes, and (ii) the 11x11 DM not resolving spatial
-frequencies above $1/(2 d_{\text{act}}) = 25 \, \text{m}^{-1}$.
+frequencies above $1/(2 d_{\text{act}}) = 25   \text{m}^{-1}$.
 Pushing past 0.95 Strehl requires either a denser DM or a richer
 modal basis (~40 modes for $D/r_0 = 4$).
 
@@ -617,7 +617,7 @@ $n(\mathbf{r}, t)$ that fluctuates in space and time.  A wavefront
 passing through a column of thickness $L$ accumulates a phase
 
 $$
-\phi(x, y) = k \int_0^L \delta n(x, y, z) \, dz
+\phi(x, y) = k \int_0^L \delta n(x, y, z)   dz
 $$
 
 where $\delta n = n - \langle n \rangle$ is the deviation from the
@@ -627,7 +627,7 @@ refractive index — the variance of differences as a function of
 separation — scales as
 
 $$
-D_n(r) = \langle |\delta n(\mathbf{r}_0 + \mathbf{r}) - \delta n(\mathbf{r}_0)|^2 \rangle = C_n^2 \, r^{2/3}
+D_n(r) = \langle |\delta n(\mathbf{r}_0 + \mathbf{r}) - \delta n(\mathbf{r}_0)|^2 \rangle = C_n^2   r^{2/3}
 $$
 
 for $l_0 \ll r \ll L_0$, where $C_n^2$ is the refractive-index
@@ -663,7 +663,7 @@ The wavelength scaling is $r_0 \propto \lambda^{6/5}$.
 Equivalently, the phase **power spectral density** (PSD) is
 
 $$
-\Phi_\phi(\kappa) = 0.023 \, r_0^{-5/3} \, \kappa^{-11/3}
+\Phi_\phi(\kappa) = 0.023   r_0^{-5/3}   \kappa^{-11/3}
 $$
 
 for Kolmogorov, where $\kappa$ is the spatial wavenumber in units of
@@ -673,7 +673,7 @@ have an outer scale $L_0$ that cuts the cascade off at low spatial
 frequencies; the **von Karman** modification is
 
 $$
-\Phi_\phi^{\text{vK}}(\kappa) = 0.023 \, r_0^{-5/3} \left( \kappa^2 + L_0^{-2} \right)^{-11/6}
+\Phi_\phi^{\text{vK}}(\kappa) = 0.023   r_0^{-5/3} \left( \kappa^2 + L_0^{-2} \right)^{-11/6}
 $$
 
 which prevents the divergence of the integrated variance at
@@ -717,7 +717,7 @@ wavefronts.  The angular distance over which the wavefronts remain
 correlated (the **isoplanatic angle**, $\theta_0$) is
 
 $$
-\theta_0 = 2.914 \, k^2 \int_0^\infty C_n^2(h) \, h^{5/3} \, dh^{-3/5}
+\theta_0 = 2.914   k^2 \int_0^\infty C_n^2(h)   h^{5/3}   dh^{-3/5}
 $$
 
 with typical values 1-3 arcsec at $\lambda = 500$ nm.  For wider

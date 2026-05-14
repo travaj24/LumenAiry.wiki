@@ -56,7 +56,7 @@ is the **same** as the input grid.
 - **`dx`** *(float, m)* — pixel pitch in x.
 - **`dy`** *(float, optional)* — pitch in y; defaults to `dx`.
 - **`bandlimit`** *(bool, default True)* — apply the
-  Matsushima/Schuster anti-alias mask.  Cutoff per axis is
+  Matsushima-Shimobaba (2009) anti-alias mask.  Cutoff per axis is
   `f_max = L / (2λ|z|)`.  Recommended for long propagation; turn
   off only when you know the field's support is well inside the
   grid.

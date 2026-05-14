@@ -185,7 +185,7 @@ in the residual.
   on-axis peak intensity.  Published Strehl ratios *implicitly*
   assume best-RMS focus.  The closed-form shift is
 
-  $$\frac{1}{R'} = \frac{1}{R} + \frac{2 c_1 \, \lambda}{r_{\rm pup}^2}$$
+  $$\frac{1}{R'} = \frac{1}{R} + \frac{2 c_1   \lambda}{r_{\rm pup}^2}$$
 
   where $c_1$ is the defocus coefficient in waves and $r_{\rm pup}$
   is the entrance-pupil semi-aperture.  LumenAiry uses this
@@ -294,17 +294,17 @@ aberrations across designs.
 The Zernike polynomial $Z_n^m(\rho, \theta)$ is the product of a
 radial polynomial $R_n^{|m|}(\rho)$ and an angular factor:
 
-$$Z_n^m(\rho, \theta) = N_n^m \, R_n^{|m|}(\rho) \times \begin{cases} \cos(m \theta), & m \ge 0 \\ \sin(|m| \theta), & m < 0 \end{cases}$$
+$$Z_n^m(\rho, \theta) = N_n^m   R_n^{|m|}(\rho) \times \begin{cases} \cos(m \theta), & m \ge 0 \\ \sin(|m| \theta), & m < 0 \end{cases}$$
 
 where the radial polynomial is
 
-$$R_n^{|m|}(\rho) = \sum_{s = 0}^{(n - |m|)/2} \frac{(-1)^s (n - s)!}{s! \, [(n + |m|)/2 - s]! \, [(n - |m|)/2 - s]!} \, \rho^{n - 2 s}$$
+$$R_n^{|m|}(\rho) = \sum_{s = 0}^{(n - |m|)/2} \frac{(-1)^s (n - s)!}{s!   [(n + |m|)/2 - s]!   [(n - |m|)/2 - s]!}   \rho^{n - 2 s}$$
 
 with $n \ge 0$, $|m| \le n$, and $n - |m|$ even.  The Noll
 normalisation $N_n^m = \sqrt{n + 1}$ for $m = 0$, $\sqrt{2(n + 1)}$
 otherwise, makes the modes orthonormal on the unit disk:
 
-$$\frac{1}{\pi} \int_0^1 \int_0^{2\pi} Z_{n}^{m}(\rho, \theta) Z_{n'}^{m'}(\rho, \theta) \, \rho \, d\rho \, d\theta = \delta_{n n'} \delta_{m m'}.$$
+$$\frac{1}{\pi} \int_0^1 \int_0^{2\pi} Z_{n}^{m}(\rho, \theta) Z_{n'}^{m'}(\rho, \theta)   \rho   d\rho   d\theta = \delta_{n n'} \delta_{m m'}.$$
 
 The factor $1/\pi$ is the disk area divided into the integral so
 that each mode has unit RMS over the disk.
@@ -347,7 +347,7 @@ the design matrix whose columns are the first $J$ Zernikes
 evaluated at the pupil pixels, and $w_i$ the OPD samples inside
 the pupil.  The Zernike coefficients $c_j$ satisfy
 
-$$A^T A \, c = A^T w$$
+$$A^T A   c = A^T w$$
 
 solved by Householder QR with column pivoting (LAPACK `gelsy`) for
 numerical stability when the basis is ill-conditioned (sparse
@@ -453,7 +453,7 @@ how the Airy core widens under aberration.
 The encircled-energy curve is the fraction of total irradiance
 within radius $r$ of the chief image point, as a function of $r$:
 
-$$\mathrm{EE}(r) = \frac{\int_0^r I(\rho) \, 2 \pi \rho \, d\rho}{\int_0^\infty I(\rho) \, 2 \pi \rho \, d\rho}.$$
+$$\mathrm{EE}(r) = \frac{\int_0^r I(\rho)   2 \pi \rho   d\rho}{\int_0^\infty I(\rho)   2 \pi \rho   d\rho}.$$
 
 For a diffraction-limited circular aperture $\mathrm{EE}(r_{\rm Airy}) = 0.84$;
 for an aberrated system the same radius captures less.  EE is the
@@ -520,7 +520,7 @@ floor).  Do not use beyond the Marechal regime.
 **(c) Phase-integral Strehl** -- the exact small-aberration
 formula from Born & Wolf 9.1.10:
 
-$$S = \left| \frac{\int A(x, y) \, e^{i \phi(x, y)} \, dA}{\int A(x, y) \, dA} \right|^2$$
+$$S = \left| \frac{\int A(x, y)   e^{i \phi(x, y)}   dA}{\int A(x, y)   dA} \right|^2$$
 
 where $A = |{\rm pupil}|$ and $\phi = \arg({\rm pupil})$.  This is
 the *exact* expression for the on-axis peak of the diffraction PSF
@@ -572,9 +572,25 @@ wavefront error of a centred axisymmetric system as a polynomial
 in three variables: pupil radius $\rho$, pupil azimuth $\theta$,
 and chief-ray field height $\sigma$ (angular for an object at
 infinity, linear in metres for finite conjugates).  Up to third
-order in the small parameters,
+order in the small parameters, **in strict Welford σ-explicit
+form**,
 
-$$W(\rho, \theta; \sigma) = \tfrac{1}{8} S_1 \rho^4 + \tfrac{1}{2} S_2 \sigma \rho^3 \cos\theta + \tfrac{1}{2} S_3 \sigma^2 \rho^2 \cos^2\theta + \tfrac{1}{4} S_4 \sigma^2 \rho^2 + \tfrac{1}{2} S_5 \sigma^3 \rho \cos\theta.$$
+$$W(\rho, \theta; \sigma) = \tfrac{1}{8} S_1^\text{W} \rho^4 + \tfrac{1}{2} S_2^\text{W} \sigma \rho^3 \cos\theta + \tfrac{1}{2} S_3^\text{W} \sigma^2 \rho^2 \cos^2\theta + \tfrac{1}{4} S_4^\text{W} \sigma^2 \rho^2 + \tfrac{1}{2} S_5^\text{W} \sigma^3 \rho \cos\theta.$$
+
+LumenAiry's `seidel_coefficients` returns the **σ-absorbed**
+form where $S_2^\text{Lum} = \sigma S_2^\text{W}$,
+$S_3^\text{Lum} = \sigma^2 S_3^\text{W}$,
+$S_5^\text{Lum} = \sigma^3 S_5^\text{W}$, and $S_4^\text{Lum} =
+S_4^\text{W}$ (Petzval has no chief-ray dependence so no
+absorption).  In that absorbed form `seidel_wfe` evaluates
+
+$$W(\rho, \theta) = \tfrac{1}{8} S_1 \rho^4 + \tfrac{1}{2} S_2 \rho^3 \cos\theta + \tfrac{1}{2} S_3 \rho^2 \cos^2\theta + \tfrac{1}{4} S_4 \sigma^2 \rho^2 + \tfrac{1}{2} S_5 \rho \cos\theta,$$
+
+equivalent to the strict-Welford form on substitution.  See
+[[Physics-V-Ray-Optics-and-Paraxial#math-the-hopkins-welford-expansion]]
+for the convention rationale and the per-surface
+$A_m, A_c, h, \Delta(u/n)$ inputs from which both forms are
+computed.
 
 The five Seidel sums encode:
 
@@ -609,7 +625,7 @@ sagittal ($\theta = 0$, $\pi/2$) and tangential ($\theta = \pi/4$,
 $3\pi/4$) meridians.  An astigmatic field point shows two distinct
 axial foci, with the tangential focus closer to the lens by
 
-$$\Delta z_{T} = \frac{(S_3 + S_4 / 2) \, \sigma^2 \, d_{\rm img}^2}{r_{\rm pup}^2}$$
+$$\Delta z_{T} = \frac{(S_3 + S_4 / 2)   \sigma^2   d_{\rm img}^2}{r_{\rm pup}^2}$$
 
 (Welford eq. 7.34), and the sagittal focus closer still by an
 amount $S_4$ alone produces.  Between the two foci lies the *medial*
@@ -690,7 +706,7 @@ RHO, THETA = np.meshgrid(rho_grid, theta_grid)
 W_third_order = la.seidel_wfe(seidel, RHO, THETA)
 ```
 
-Compare $W_{\rm third\,order}$ to the full ray-traced
+Compare $W_{\rm third order}$ to the full ray-traced
 $W$ (`eval_image_plane_wfe`); the residual is the higher-order
 aberration content that third-order theory misses.  For a typical
 fast singlet the residual is mostly 5th- and 7th-order spherical,
@@ -713,7 +729,7 @@ The wave-optical propagator through a prescription (full theory in
 expansion when the source, pupil, and output fields are written in
 Laguerre-Gaussian bases:
 
-$$\mathrm{LG}_{p, \ell}(x, y; w) = N_{p, \ell} \, (\sqrt{2}/w)^{|\ell|} (x + i \, {\rm sgn}(\ell) y)^{|\ell|} L_p^{|\ell|}(2 r^2 / w^2) \, e^{-r^2 / w^2}$$
+$$\mathrm{LG}_{p, \ell}(x, y; w) = N_{p, \ell}   (\sqrt{2}/w)^{|\ell|} (x + i   {\rm sgn}(\ell) y)^{|\ell|} L_p^{|\ell|}(2 r^2 / w^2)   e^{-r^2 / w^2}$$
 
 with $r^2 = x^2 + y^2$ and $L_p^{|\ell|}$ the associated Laguerre
 polynomial.  The leading-order asymptotic propagator (Maslov's
@@ -818,7 +834,7 @@ preview pointer.
 The relevant computational identity: in the
 `apply_real_lens_maslov` path, the output field is
 
-$$E(s_2) = \int E_{\rm in}(s_1(s_2, v_2)) \, e^{2 \pi i \, \Phi(s_2, v_2)} \, |\det(\partial s_1 / \partial v_2)| \, d^2 v_2,$$
+$$E(s_2) = \int E_{\rm in}(s_1(s_2, v_2))   e^{2 \pi i   \Phi(s_2, v_2)}   |\det(\partial s_1 / \partial v_2)|   d^2 v_2,$$
 
 quadratured in $v_2$ on the same Chebyshev nodes as the fit.  In
 the `aberration_tensor` path, the LG modal expansion turns this
@@ -835,13 +851,13 @@ the asymptotic propagator?
 The answer is computational, not physical.  The Maslov integral
 has the form
 
-$$E(s_2) = \int \mathrm{polynomial}(v_2) \times e^{-(\eta_x^2 + \eta_y^2) M_{ij}} \, d^2 \eta$$
+$$E(s_2) = \int \mathrm{polynomial}(v_2) \times e^{-(\eta_x^2 + \eta_y^2) M_{ij}}   d^2 \eta$$
 
 after the source / pupil amplitudes have been expanded in modes
 and the integration variable rescaled by the envelope-stationary
 shift.  Gaussian-weighted integrals on the full plane have a
 clean *Wick-contraction* closed form -- you can compute
-$\int x^a y^b e^{-x^2 M_{ij}} \, d^2 x$ analytically as a sum of
+$\int x^a y^b e^{-x^2 M_{ij}}   d^2 x$ analytically as a sum of
 products of the covariance entries.  *That* is what
 `gaussian_moment_2d` / `gaussian_moment_table_2d` evaluate.
 
@@ -850,7 +866,7 @@ Gaussian basis on the plane.  It has a Gaussian envelope
 $e^{-r^2/w^2}$ baked in, so when you expand
 $E_{\rm in}(s_1)$ in LG modes,
 
-$$E_{\rm in}(s_1) = \sum_n a_n N_n \, \mathrm{poly}_n(s_1) \, e^{-s_1^2 / w_s^2},$$
+$$E_{\rm in}(s_1) = \sum_n a_n N_n   \mathrm{poly}_n(s_1)   e^{-s_1^2 / w_s^2},$$
 
 the Gaussian envelope merges into the Gaussian weight of the
 Maslov integrand, leaving a *polynomial* integrand that the
@@ -973,15 +989,15 @@ even though $u_k$ and $h_k$ are each refracted.
 
 Welford's third-order surface contributions (eq. 8.46-8.50) are:
 
-$$S_1^{(k)} = -A_k^2 \, h_k \, \Delta(u/n)_k$$
+$$S_1^{(k)} = -A_k^2   h_k   \Delta(u/n)_k$$
 
-$$S_2^{(k)} = -A_k \, \bar A_k \, h_k \, \Delta(u/n)_k$$
+$$S_2^{(k)} = -A_k   \bar A_k   h_k   \Delta(u/n)_k$$
 
-$$S_3^{(k)} = -\bar A_k^2 \, h_k \, \Delta(u/n)_k$$
+$$S_3^{(k)} = -\bar A_k^2   h_k   \Delta(u/n)_k$$
 
-$$S_4^{(k)} = -\frac{H^2 c_k \, \Delta(1/n)_k}{1}$$
+$$S_4^{(k)} = -\frac{H^2 c_k   \Delta(1/n)_k}{1}$$
 
-$$S_5^{(k)} = -\bar A_k^3 \, h_k \, \Delta(u/n)_k / A_k$$
+$$S_5^{(k)} = -\bar A_k^3   h_k   \Delta(u/n)_k / A_k$$
 
 with $\Delta(X)_k = X_k - X_{k-1}$ the change in quantity $X$
 across surface $k$, and $H$ the Lagrange invariant

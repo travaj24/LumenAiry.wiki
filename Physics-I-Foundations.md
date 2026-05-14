@@ -49,7 +49,7 @@ $\nabla \times \nabla \times \mathbf{E} = \nabla(\nabla \cdot \mathbf{E}) - \nab
 equation
 
 $$
-\nabla^2 \mathbf{E} - \frac{n^2}{c^2}\,\partial_t^2 \mathbf{E}
+\nabla^2 \mathbf{E} - \frac{n^2}{c^2} \partial_t^2 \mathbf{E}
   = \nabla(\nabla \cdot \mathbf{E}).
 $$
 
@@ -61,7 +61,7 @@ component of $\mathbf{E}$ separately satisfies the homogeneous
 wave equation
 
 $$
-\nabla^2 E_j - \frac{n^2}{c^2}\,\partial_t^2 E_j = 0.
+\nabla^2 E_j - \frac{n^2}{c^2} \partial_t^2 E_j = 0.
 $$
 
 This is the **scalar approximation**.  It is excellent for paraxial
@@ -75,12 +75,12 @@ need the full vector physics LumenAiry hands you off to
 `lumenairy.propagators.vectorial_hfpi`; everywhere else the scalar
 field $E(\mathbf{r}, t)$ is the right object.
 
-For monochromatic light, $E(\mathbf{r}, t) = \mathrm{Re}\{ E(\mathbf{r})\, e^{-i \omega t} \}$.  Substituting
+For monochromatic light, $E(\mathbf{r}, t) = \mathrm{Re}\{ E(\mathbf{r})  e^{-i \omega t} \}$.  Substituting
 into the scalar wave equation collapses the time dependence and
 leaves the **Helmholtz equation**
 
 $$
-\nabla^2 E(\mathbf{r}) + k^2 n^2(\mathbf{r})\, E(\mathbf{r}) = 0,
+\nabla^2 E(\mathbf{r}) + k^2 n^2(\mathbf{r})  E(\mathbf{r}) = 0,
 \qquad k = 2\pi/\lambda,
 $$
 
@@ -94,7 +94,7 @@ tractable is the **slowly-varying envelope approximation** (SVEA).
 A beam propagating mostly along $+z$ can be written as
 
 $$
-E(\mathbf{r}) = U(\mathbf{r})\, e^{+i k z},
+E(\mathbf{r}) = U(\mathbf{r})  e^{+i k z},
 $$
 
 where the envelope $U(\mathbf{r})$ varies slowly compared to one
@@ -102,7 +102,7 @@ wavelength, $|\partial_z U| \ll k |U|$.  Substituting and dropping
 the small $\partial_z^2 U$ term yields the paraxial wave equation
 
 $$
-2 i k\,\partial_z U + \nabla_\perp^2 U = 0,
+2 i k \partial_z U + \nabla_\perp^2 U = 0,
 \qquad \nabla_\perp^2 = \partial_x^2 + \partial_y^2.
 $$
 
@@ -131,14 +131,14 @@ out the wrong way.
 **LumenAiry uses the physics convention** throughout:
 
 $$
-E(\mathbf{r}, t) = E(\mathbf{r})\, e^{-i \omega t}.
+E(\mathbf{r}, t) = E(\mathbf{r})  e^{-i \omega t}.
 $$
 
 Three consequences follow immediately.
 
 1. **A wave propagating in $+z$ carries the factor $e^{+i k z}$.**
    The angular spectrum kernel is
-   $H(k_x, k_y; z) = \exp\!\big(i z \sqrt{k^2 - k_x^2 - k_y^2}\,\big)$
+   $H(k_x, k_y; z) = \exp \big(i z \sqrt{k^2 - k_x^2 - k_y^2} \big)$
    with a *positive* sign in the exponent.
 
 2. **A converging lens of focal length $f$ adds $\exp(-i k r^2/(2f))$.**
@@ -196,8 +196,8 @@ leaks) below it.  The grid contract is:
   `Nx//2`.  Library helpers generate `x = (arange(Nx) - Nx/2)*dx`.
 - **Periodic boundary** — the FFT treats the grid as one tile of
   an infinite periodic field.  Anti-aliasing protection is
-  provided by Matsushima–Schuster bandlimiting (enabled by default
-  in `angular_spectrum_propagate`).
+  provided by Matsushima-Shimobaba (2009) bandlimiting (enabled
+  by default in `angular_spectrum_propagate`).
 
 ### Spatial Nyquist
 
@@ -214,10 +214,10 @@ $$
 The maximum angle a grid with pitch `dx` can represent is
 
 $$
-\sin\theta_{\max} = \frac{\lambda}{2\, dx}.
+\sin\theta_{\max} = \frac{\lambda}{2  dx}.
 $$
 
-At $\lambda = 1.55\,\mu\mathrm{m}$ and $dx = 5\,\mu\mathrm{m}$ the
+At $\lambda = 1.55 \mu\mathrm{m}$ and $dx = 5 \mu\mathrm{m}$ the
 grid handles tilts up to $\sin\theta_{\max} = 0.155$, i.e. ~8.9°
 or NA 0.155 — fine for most paraxial work, marginal for fast
 imaging lenses, useless for high-NA microscope objectives.  If
@@ -226,10 +226,10 @@ you need NA 0.7, you need $dx \le \lambda / 1.4 \approx \lambda/1.4$ — sub-wav
 ### Grid-extent and source aperture
 
 For an aperture of half-width $a$ sitting on a grid of extent
-$L = N\,dx$, the field's first diffraction null sits at
-$\theta_1 \approx 1.22\,\lambda / (2a)$ (circular aperture).
+$L = N dx$, the field's first diffraction null sits at
+$\theta_1 \approx 1.22 \lambda / (2a)$ (circular aperture).
 After a propagation distance $z$, the Airy disk has spread to
-radius $r_1 \approx 1.22\,\lambda z / (2a)$.  Two complementary
+radius $r_1 \approx 1.22 \lambda z / (2a)$.  Two complementary
 constraints follow:
 
 - **Near-field constraint** — the grid must contain the aperture
@@ -237,8 +237,8 @@ constraints follow:
   $L \ge 4a$.
 - **Far-field constraint (Fresnel aliasing)** — the highest spatial
   frequency content $f_{\max} = a/(\lambda z)$ must satisfy
-  $f_{\max} \le 1/(2\,dx)$.  Equivalently
-  $L \ge 2\,\lambda z / dx$, which `angular_spectrum_propagate`
+  $f_{\max} \le 1/(2 dx)$.  Equivalently
+  $L \ge 2 \lambda z / dx$, which `angular_spectrum_propagate`
   enforces internally with the bandlimit mask.
 
 ### Padding strategies
@@ -278,7 +278,8 @@ plane-wave component decays exponentially.  In a propagating
 simulation those components contain numerical garbage from the
 sub-Nyquist sampling regime.  LumenAiry casts the square-root
 argument as `complex` so you never see a NaN, and the
-Matsushima–Schuster bandlimit (default on) zeroes the offending
+Matsushima-Shimobaba (2009) bandlimit (default on) zeroes the
+offending
 high-$k_\perp$ region before the IFFT.  You can disable it with
 `bandlimit=False` when you *want* the evanescent decay (very near
 field; sub-wavelength propagation), but you should know that you
@@ -289,12 +290,12 @@ are then trusting your own sub-Nyquist tail.
 Before any propagation, ask three questions.
 
 1. **Is `dx` small enough for the largest angle in the source?**
-   Compute $\sin\theta_{\max} = \lambda/(2\,dx)$ and confirm your
+   Compute $\sin\theta_{\max} = \lambda/(2 dx)$ and confirm your
    beam's marginal ray is well inside it.
 
-2. **Is $L = N\,dx$ large enough for the propagation distance?**
+2. **Is $L = N dx$ large enough for the propagation distance?**
    Compute the Fresnel-aliasing bound
-   $L \ge 2\,\lambda z\,/\,dx$ for the smallest feature you care
+   $L \ge 2 \lambda z / dx$ for the smallest feature you care
    about.  When in doubt, zero-pad.
 
 3. **Are the source amplitudes near the grid edge negligibly
@@ -321,7 +322,7 @@ default to **power-normalisation** for mode-family beams (HG, LG,
 top-hat, annulus, fiber-mode) — the integrated intensity is unity:
 
 $$
-\iint I(x, y)\, dx\, dy = 1.
+\iint I(x, y)  dx  dy = 1.
 $$
 
 The bare `create_gaussian_beam` defaults to **peak-normalisation**
@@ -331,7 +332,7 @@ chaining or comparing.  On a discrete grid the integral becomes a
 sum:
 
 $$
-P = \sum_{i,j} |E_{ij}|^2 \cdot dx\, dy.
+P = \sum_{i,j} |E_{ij}|^2 \cdot dx  dy.
 $$
 
 That's the function `la.beam_power(E, dx)` (with optional `dy`).

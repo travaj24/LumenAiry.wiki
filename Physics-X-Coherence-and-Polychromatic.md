@@ -17,10 +17,10 @@ stochastic, broadband intensity that real detectors integrate.
 The two enabling ideas are:
 
 1. **Coherence functions**: replace the field $E$ with a
-   second-order correlation function $\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t)\, E^*(\mathbf{r}_2, t + \tau)\rangle$ that describes how
+   second-order correlation function $\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t)  E^*(\mathbf{r}_2, t + \tau)\rangle$ that describes how
    correlated the field is between two space–time points.  For a
    fully coherent monochromatic field, $\Gamma$ factorises:
-   $\Gamma = E(\mathbf{r}_1)\,E^*(\mathbf{r}_2)\,e^{-i\omega\tau}$.
+   $\Gamma = E(\mathbf{r}_1) E^*(\mathbf{r}_2) e^{-i\omega\tau}$.
    For an arbitrarily partial coherence state, $\Gamma$ carries
    the full statistical content.
 2. **Linear superposition of intensities**: a stochastic source
@@ -47,7 +47,7 @@ space–time points $(\mathbf{r}_1, t)$ and $(\mathbf{r}_2, t + \tau)$
 the simplest non-trivial moment is the **mutual coherence function**
 
 $$
-\boxed{\;\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t)\, E^*(\mathbf{r}_2, t + \tau)\rangle,\;}
+\boxed{\;\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t)  E^*(\mathbf{r}_2, t + \tau)\rangle,\;}
 $$
 
 where the angle brackets denote a time / ensemble average.  Two
@@ -55,7 +55,7 @@ useful normalisations follow:
 
 - The **intensity** at a point: $I(\mathbf{r}) = \Gamma(\mathbf{r}, \mathbf{r}; 0)$.
 - The **complex degree of coherence**:
-  $\gamma_{12}(\tau) = \Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) / \sqrt{I(\mathbf{r}_1)\,I(\mathbf{r}_2)}$,
+  $\gamma_{12}(\tau) = \Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) / \sqrt{I(\mathbf{r}_1) I(\mathbf{r}_2)}$,
   with $|\gamma_{12}| \in [0, 1]$.  $|\gamma_{12}| = 1$ means
   fully coherent between the two points; $|\gamma_{12}| = 0$ means
   fully incoherent.
@@ -73,7 +73,7 @@ Helmholtz-like wave equations on $\Gamma$ in each of its spatial
 arguments:
 
 $$
-\nabla_1^2\,\Gamma + k^2\,\Gamma = 0,\qquad \nabla_2^2\,\Gamma + k^2\,\Gamma = 0,
+\nabla_1^2 \Gamma + k^2 \Gamma = 0,\qquad \nabla_2^2 \Gamma + k^2 \Gamma = 0,
 $$
 
 with $\nabla_i^2$ acting on the $\mathbf{r}_i$ coordinate.  This
@@ -94,7 +94,7 @@ from an *incoherent* planar source is the **Fourier transform** of
 the source's intensity distribution, up to a phase:
 
 $$
-\Gamma(\mathbf{r}_1, \mathbf{r}_2; 0) = \frac{e^{i\,k\,|\mathbf{r}_1|^2 - |\mathbf{r}_2|^2 / (2z)}}{(\lambda z)^2}\,\iint I_\mathrm{source}(\mathbf{\xi})\, e^{i\,k(\mathbf{\xi}\cdot(\mathbf{r}_2 - \mathbf{r}_1))/z}\,d^2\xi.
+\Gamma(\mathbf{r}_1, \mathbf{r}_2; 0) = \frac{e^{i k (|\mathbf{r}_1|^2 - |\mathbf{r}_2|^2) / (2z)}}{(\lambda z)^2} \iint I_\mathrm{source}(\mathbf{\xi})  e^{i k(\mathbf{\xi}\cdot(\mathbf{r}_2 - \mathbf{r}_1))/z} d^2\xi.
 $$
 
 The Fourier integral depends only on the **difference**
@@ -106,11 +106,11 @@ memory:
 
 - An angular source of half-angle $\theta_s$ produces a
   **coherence length** at the observation plane of
-  $\ell_c \approx 0.61\,\lambda / \theta_s$ (the radius of the
+  $\ell_c \approx 0.61 \lambda / \theta_s$ (the radius of the
   central peak of the Airy-disk-like coherence function for a
-  uniform circular source).  At $\lambda = 550\,\mathrm{nm}$ and
-  $\theta_s = 0.01\,\mathrm{rad}$ (a 1 cm bulb at 1 m), the
-  coherence length is $\approx 34\,\mu$m — sub-pixel for a 5 µm
+  uniform circular source).  At $\lambda = 550 \mathrm{nm}$ and
+  $\theta_s = 0.01 \mathrm{rad}$ (a 1 cm bulb at 1 m), the
+  coherence length is $\approx 34 \mu$m — sub-pixel for a 5 µm
   camera grid.
 - A point source $\theta_s \to 0$ gives infinite coherence length
   — the canonical "fully coherent" limit recovered by every
@@ -157,7 +157,7 @@ same.
    screens).
 2. Propagate each realisation through the system independently,
    keeping the *complex* field at the observation plane.
-3. Average $E(\mathbf{r}_1)\,E^*(\mathbf{r}_2)$ over the ensemble.
+3. Average $E(\mathbf{r}_1) E^*(\mathbf{r}_2)$ over the ensemble.
 
 Variance of the estimator goes as $1/N$.  For $|\gamma_{12}|$ to
 1% accuracy in the central coherence peak, $N \gtrsim 10^4$
@@ -204,7 +204,7 @@ to an input plane wave at angle $\alpha$, the partially-coherent
 image of an object with transmittance $t(\mathbf{r}_o)$ is
 
 $$
-I(\mathbf{r}) = \iint p(\alpha)\, \left| \int t(\mathbf{r}_o)\, e^{i k\,\alpha\cdot\mathbf{r}_o}\,h(\mathbf{r} - M\,\mathbf{r}_o; \alpha)\,d^2 r_o \right|^2\,d^2\alpha,
+I(\mathbf{r}) = \iint p(\alpha)  \left| \int t(\mathbf{r}_o)  e^{i k \alpha\cdot\mathbf{r}_o} h(\mathbf{r} - M \mathbf{r}_o; \alpha) d^2 r_o \right|^2 d^2\alpha,
 $$
 
 where $p(\alpha)$ is the source intensity at angle $\alpha$
@@ -321,7 +321,7 @@ oscillations) and a slow rise across roughly $\lambda/\mathrm{NA}$.
 The partially-coherent profile rises monotonically with no
 ringing, and the rise is **faster** (the edge-spread function is
 narrower) than the coherent case — the resolution limit shifts
-from $\lambda/(2\,\mathrm{NA})$ to $\lambda/(2\,(1+\sigma)\,\mathrm{NA})$
+from $\lambda/(2 \mathrm{NA})$ to $\lambda/(2 (1+\sigma) \mathrm{NA})$
 as $\sigma$ increases.
 
 This is the canonical demonstration of why microscopists pick
@@ -457,12 +457,12 @@ The polychromatic PSF accumulates the per-wavelength intensities
 on a *common image-plane grid*:
 
 $$
-I_\mathrm{poly}(x, y) = \sum_i w_i\,|E_i(x, y;\,z_\mathrm{image})|^2,
+I_\mathrm{poly}(x, y) = \sum_i w_i |E_i(x, y; z_\mathrm{image})|^2,
 $$
 
 where $\{(\lambda_i, w_i)\}$ is the wavelength weighting (e.g. a
 blackbody spectrum, an LED emission curve, AM1.5 solar), and
-$E_i(x, y;\,z_\mathrm{image})$ is the field at the **same** image
+$E_i(x, y; z_\mathrm{image})$ is the field at the **same** image
 plane $z_\mathrm{image}$ for every wavelength.  The crucial
 "same image plane" choice means each wavelength experiences its own
 **chromatic defocus** relative to the paraxial focus at the
@@ -508,7 +508,7 @@ and `info` is a dict with diagnostic metrics:
   centroid and $D_{4\sigma}$ widths of the accumulated PSF.
 
 The `normalize` argument controls the output scaling:
-- `'power'` (default): $\int I\,dx\,dy = 1$, correct for
+- `'power'` (default): $\int I dx dy = 1$, correct for
   relative-throughput and encircled-energy calculations.
 - `'peak'`: $\max I = 1$, useful for PSF-shape visualisations.
 - `'none'`: raw weighted-sum, in the units of the input.
@@ -535,8 +535,8 @@ i.e. the axial chromatic aberration.  For a singlet, this scales
 as the dispersion of the glass; for an achromat, the shift can be
 reduced by an order of magnitude.
 
-For an N-BK7 singlet with $f = 50\,$mm over the O-band, the BFL
-shifts by $\sim 150\,\mu$m peak-to-valley — enough to broaden the
+For an N-BK7 singlet with $f = 50 $mm over the O-band, the BFL
+shifts by $\sim 150 \mu$m peak-to-valley — enough to broaden the
 spot at the centroid focus by $2$–$3\times$ over the
 diffraction-limited spot.
 
@@ -575,7 +575,7 @@ question.
 For a polychromatic PSF, the encircled-energy curve
 
 $$
-P(r) = \int_0^r 2\pi r'\,I_\mathrm{poly}(r')\,dr'
+P(r) = \int_0^r 2\pi r' I_\mathrm{poly}(r') dr'
 $$
 
 is often the bottom-line metric for fibre coupling or pixel-binning
@@ -648,8 +648,8 @@ efls, bfls, shift = la.chromatic_focal_shift(lens, wavelengths)
 print(f"Axial chromatic shift over O-band: {shift*1e6:.1f} um")
 ```
 
-Typical output for this geometry: monochromatic $D_{4\sigma} \approx 30\,\mu$m, polychromatic $D_{4\sigma} \approx 50\,\mu$m, an
-axial chromatic shift of $\approx 150\,\mu$m.  The polychromatic
+Typical output for this geometry: monochromatic $D_{4\sigma} \approx 30 \mu$m, polychromatic $D_{4\sigma} \approx 50 \mu$m, an
+axial chromatic shift of $\approx 150 \mu$m.  The polychromatic
 PSF is roughly $1.7\times$ broader than the monochromatic Airy
 disk, with a long-tailed core dominated by the wavelengths whose
 foci have drifted past the detector plane.
@@ -680,8 +680,8 @@ $$
 n_\lambda \gtrsim \frac{\Delta z}{z_\mathrm{Rayleigh}}.
 $$
 
-For the O-band singlet above, $\Delta z \approx 150\,\mu$m,
-$z_\mathrm{Rayleigh} \approx 25\,\mu$m at NA $\approx 0.1$, so
+For the O-band singlet above, $\Delta z \approx 150 \mu$m,
+$z_\mathrm{Rayleigh} \approx 25 \mu$m at NA $\approx 0.1$, so
 $n_\lambda \gtrsim 6$.  Nine samples is comfortably converged.
 
 For broadband white-light analyses (400–800 nm in one shot),
@@ -726,16 +726,16 @@ field of preceding chapters).  A broadband source is a random
 process
 
 $$
-E(\mathbf{r}, t) = \int d\omega\,A(\omega)\,E_\omega(\mathbf{r})\,e^{-i\omega t},
+E(\mathbf{r}, t) = \int d\omega A(\omega) E_\omega(\mathbf{r}) e^{-i\omega t},
 $$
 
 where $A(\omega)$ is the (random) complex amplitude per unit
-frequency.  Under the stationarity assumption $\langle A(\omega)\, A^*(\omega')\rangle = S(\omega)\,\delta(\omega - \omega')$, with
+frequency.  Under the stationarity assumption $\langle A(\omega)  A^*(\omega')\rangle = S(\omega) \delta(\omega - \omega')$, with
 $S(\omega)$ the **power spectral density** of the source, the
 time-averaged intensity at the detector is
 
 $$
-\langle I(\mathbf{r})\rangle = \int d\omega\,S(\omega)\,|E_\omega(\mathbf{r})|^2.
+\langle I(\mathbf{r})\rangle = \int d\omega S(\omega) |E_\omega(\mathbf{r})|^2.
 $$
 
 This is the **incoherent superposition over frequency**, paralleling
@@ -747,11 +747,11 @@ the time integral), so their *intensities* add.
 
 A continuous spectrum is replaced by a finite sample:
 $\{(\lambda_i, w_i)\}_{i = 1}^{N_\lambda}$ with
-$w_i = S(\omega_i)\,\Delta\omega_i$, where $\Delta\omega_i$ is the
+$w_i = S(\omega_i) \Delta\omega_i$, where $\Delta\omega_i$ is the
 spectral bin width.  The discrete polychromatic PSF is
 
 $$
-I_\mathrm{poly}(\mathbf{r}) = \sum_i w_i\,|E_{\lambda_i}(\mathbf{r})|^2.
+I_\mathrm{poly}(\mathbf{r}) = \sum_i w_i |E_{\lambda_i}(\mathbf{r})|^2.
 $$
 
 LumenAiry normalises $\sum_i w_i = 1$ internally, so the user
@@ -788,7 +788,7 @@ For each wavelength $\lambda_i$:
 2. ASM-propagate to the common image plane:
    $E_\mathrm{image, i} = \mathtt{angular\_spectrum\_propagate}( E_\mathrm{exit, i}, z_\mathrm{image}, \lambda_i, dx)$.
 3. Square: $I_i = |E_\mathrm{image, i}|^2$.
-4. Accumulate: $I_\mathrm{acc} \mathrel{+}= w_i\,I_i$.
+4. Accumulate: $I_\mathrm{acc} \mathrel{+}= w_i I_i$.
 
 After the loop, $I_\mathrm{acc}$ is the unnormalised polychromatic
 intensity.
@@ -835,7 +835,7 @@ The `info` dict returned by `polychromatic_psf` includes:
 
 - `wavelengths`, `weights`, `image_distance` — echoed inputs
   (weights renormalised).
-- `centroid_wavelength` — $\sum_i w_i\,\lambda_i$.
+- `centroid_wavelength` — $\sum_i w_i \lambda_i$.
 - `per_wavelength_peak` — raw peak intensity at each $\lambda_i$.
 - `per_wavelength_strehl` — peak / reference, per the §A.5 definition.
 - `centroid` — intensity-weighted $(x, y)$ of $I_\mathrm{acc}$.
