@@ -469,8 +469,7 @@ $$
 
 These collapse to expected limits.  For $\theta \to 0$:
 $\hat{\mathbf{e}} \to (p_x, p_y, 0)$, the input polarisation
-unchanged (no $E_z$).  For $\mathrm{NA} \to 1$, $\theta_\mathrm{max}
-\to \pi/2$, and the $\sin\theta$ factor on $\hat{e}_z$ peaks —
+unchanged (no $E_z$).  For $\mathrm{NA} \to 1$, $\theta_\mathrm{max} \to \pi/2$, and the $\sin\theta$ factor on $\hat{e}_z$ peaks —
 $E_z$ becomes comparable in magnitude to the transverse
 components.
 
@@ -885,8 +884,7 @@ map.  The off-diagonal elements $J_{xy}, J_{yx}$ encode
 system, and grow with each polarising element in the chain or with
 the obliquity-rotation in high-NA optics.
 
-A useful design rule of thumb: aim for $|J_{xy}|, |J_{yx}| \le
-0.01 \cdot |J_{xx}|$ across the working aperture for a "polarisation-
+A useful design rule of thumb: aim for $|J_{xy}|, |J_{yx}| \le 0.01 \cdot |J_{xx}|$ across the working aperture for a "polarisation-
 neutral" imaging system.
 
 ---
@@ -943,8 +941,7 @@ $$
 
 The component amplitudes $(\tilde{E}_x, \tilde{E}_y, \tilde{E}_z)$
 are *not* independent: the transverse-wave constraint
-$\nabla\cdot\mathbf{E} = 0$ requires $\mathbf{k}\cdot\tilde{\mathbf{E}}
-= 0$ for each plane-wave component, so
+$\nabla\cdot\mathbf{E} = 0$ requires $\mathbf{k}\cdot\tilde{\mathbf{E}} = 0$ for each plane-wave component, so
 
 $$
 \tilde{E}_z(k_x, k_y) = -\frac{k_x \tilde{E}_x + k_y \tilde{E}_y}{k_z}.
@@ -1021,8 +1018,7 @@ Multiplying the input pupil amplitude $P(\rho_p, \phi_p)$ by the
 aplanatic apodisation $\sqrt{\cos\theta}$ and the polarisation
 weights $\hat{\mathbf{e}}$, and propagating each plane-wave
 component to the focal point at $\mathbf{r}_f$ via the kernel
-$e^{i\mathbf{k}\cdot\mathbf{r}_f}$ with $\mathbf{k} =
-k(\sin\theta\cos\phi_p, \sin\theta\sin\phi_p, \cos\theta)$, gives
+$e^{i\mathbf{k}\cdot\mathbf{r}_f}$ with $\mathbf{k} = k(\sin\theta\cos\phi_p, \sin\theta\sin\phi_p, \cos\theta)$, gives
 
 $$
 \mathbf{E}(\mathbf{r}_f) = \frac{-i k f}{2\pi}\,e^{-i k f}\!\iint_{\Omega} P(\rho_p, \phi_p)\sqrt{\cos\theta}\,\hat{\mathbf{e}}\,e^{i k(\sin\theta\,(\cos\phi_p\,x_f + \sin\phi_p\,y_f) + \cos\theta\,z_f)}\,d\Omega.

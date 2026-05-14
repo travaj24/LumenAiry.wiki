@@ -471,8 +471,7 @@ simulation grid.
 ### When to use Dammann vs a simple binary grating
 
 A binary grating ($f = 0.5$, $\phi_r - \phi_g = \pi$) splits a beam
-into the $\pm 1$ orders with $\sim 40\%$ each and a small $\pm 3,
-\pm 5$ tail.  Two orders, one symmetry: that is all you get from a
+into the $\pm 1$ orders with $\sim 40\%$ each and a small $\pm 3, \pm 5$ tail.  Two orders, one symmetry: that is all you get from a
 two-phase profile.
 
 A Dammann grating with $N$ phase transitions per period can

@@ -347,6 +347,27 @@ fails) and is everywhere differentiable through the Chebyshev
 polynomial fit, so it pairs naturally with JAX for gradient-based
 design optimisation.
 
+### Decision tree
+
+```mermaid
+graph TD
+  Q[Lens application:<br/>which apply_*_lens?]
+  Q --> T{Have a real prescription?<br/>radii / glasses / thicknesses}
+  T -->|No - just a focal length| THIN[apply_thin_lens<br/>paraxial quadratic phase]
+  T -->|Yes| C{Will the output plane<br/>be at or near a caustic?}
+  C -->|Yes| MAS[apply_real_lens_maslov<br/>caustic-safe]
+  C -->|No| J{Inside a JAX autodiff<br/>design loop?}
+  J -->|Yes| MASJAX[apply_real_lens_maslov_jax<br/>differentiable]
+  J -->|No| ACC{Need sub-nm OPD<br/>on doublets or multi-surface<br/>curved interfaces?}
+  ACC -->|Yes| TRC[apply_real_lens_traced<br/>per-pixel ray-traced OPL]
+  ACC -->|No, fast wave model is fine| RL[apply_real_lens<br/>default path]
+  RL -.diffractive surface in prescription?.-> DOE[Split and inject<br/>see Physics-VIII / Guide-DOE-Workflows]
+  TRC -.diffractive surface in prescription?.-> DOE
+```
+
+The table below expands the same logic with use-case rows so you
+can find your scenario by symptom rather than question order.
+
 ### Decision matrix
 
 |                                          | `apply_real_lens` | `apply_real_lens_traced` | `apply_real_lens_maslov` |

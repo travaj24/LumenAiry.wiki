@@ -7,8 +7,7 @@
 >
 > Ray direction is parametrised by **direction cosines**
 > $(L, M, N)$ with $L^2 + M^2 + N^2 = 1$.  Optical path length is
-> denoted OPL or OPD interchangeably and accumulated as $\sum_k n_k
-> \ell_k$ along the ray.
+> denoted OPL or OPD interchangeably and accumulated as $\sum_k n_k > \ell_k$ along the ray.
 
 Ray optics is what wave optics looks like in the limit
 $\lambda \to 0$.  This chapter develops the limit carefully, builds
@@ -23,8 +22,7 @@ wave-optics simulation.
 
 ### Physical picture
 
-A monochromatic scalar wave $E(\mathbf{r}) = A(\mathbf{r})
-e^{i k_0 S(\mathbf{r})}$ has two real-valued components: an
+A monochromatic scalar wave $E(\mathbf{r}) = A(\mathbf{r}) e^{i k_0 S(\mathbf{r})}$ has two real-valued components: an
 **amplitude** $A(\mathbf{r})$ that says how bright the field is
 at each point, and a **phase function** $k_0 S(\mathbf{r})$
 that says where the wavefronts are.  The **eikonal** $S$ has
@@ -61,8 +59,7 @@ The transport equation says that $|A|^2$ flux is conserved along
 the ray directions $\nabla S / n$ -- precisely energy conservation
 along the rays.
 
-Parametrising the ray by arc length $s$ and using $d\mathbf{r}/ds =
-\nabla S / n$, the eikonal equation rearranges into the
+Parametrising the ray by arc length $s$ and using $d\mathbf{r}/ds = \nabla S / n$, the eikonal equation rearranges into the
 **ray equation**
 
 $$
@@ -153,8 +150,7 @@ $$
 If $1 - \mu^2(1 - \cos^2\theta_i) < 0$ the ray undergoes total
 internal reflection (TIR) and is killed (LumenAiry's
 `RAY_TIR = 1`).  For a mirror replace the refraction formula by
-$\hat{\mathbf{d}}_r = \hat{\mathbf{d}}_i + 2 \cos\theta_i \,
-\hat{\mathbf{n}}$.
+$\hat{\mathbf{d}}_r = \hat{\mathbf{d}}_i + 2 \cos\theta_i \, \hat{\mathbf{n}}$.
 
 **Newton intersection.**  Given a ray at $(x_0, y_0, z_0)$ with
 direction $(L, M, N)$, find the parameter $t$ such that
@@ -285,8 +281,7 @@ the root cause.
 ## 3. World-frame tracing for folded / non-sequential layouts
 
 The sequential trace described above assumes a single straight
-optical axis: every surface sits at $z = z_\text{prev} +
-\text{thickness}_\text{prev}$ along $+z$, with no tilts or
+optical axis: every surface sits at $z = z_\text{prev} + \text{thickness}_\text{prev}$ along $+z$, with no tilts or
 decenters.  Real laboratory layouts -- folded designs with
 mirrors, periscopes, off-axis paraboloids, anything from a
 Zemax `.zmx` with `COORDBRK` entries -- need a richer description.
@@ -350,8 +345,7 @@ A mirror surface in the world frame is handled by:
 1. Transforming the incoming ray into the surface's local frame
    using $R^T$.
 2. Finding the local intersection and reflecting in the local
-   frame (the usual $\hat{\mathbf{d}}_r = \hat{\mathbf{d}}_i + 2
-   \cos\theta_i \hat{\mathbf{n}}$).
+   frame (the usual $\hat{\mathbf{d}}_r = \hat{\mathbf{d}}_i + 2 \cos\theta_i \hat{\mathbf{n}}$).
 3. Transforming the reflected ray back into the world frame
    with $R$.
 
@@ -734,8 +728,7 @@ print(f"WFE RMS = {(W * 1e9).std():.2f} nm at h = {heights[-1]:.3f} rad")
 
 `la.seidel_field_sweep` is a thin wrapper around
 `seidel_coefficients` that vectorises over a 1-D grid of field
-angles, returning per-surface arrays of shape $(N_\text{surf},
-N_\text{fields})$ and total sums of shape $(N_\text{fields},)$.
+angles, returning per-surface arrays of shape $(N_\text{surf}, N_\text{fields})$ and total sums of shape $(N_\text{fields},)$.
 `la.seidel_wfe` reconstructs the third-order $W(\rho, \theta)$
 from the totals using the Welford expansion above; pass it the
 result dict from either entry point.

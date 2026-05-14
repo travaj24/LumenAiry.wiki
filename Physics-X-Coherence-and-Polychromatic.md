@@ -17,9 +17,7 @@ stochastic, broadband intensity that real detectors integrate.
 The two enabling ideas are:
 
 1. **Coherence functions**: replace the field $E$ with a
-   second-order correlation function $\Gamma(\mathbf{r}_1,
-   \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t)\,
-   E^*(\mathbf{r}_2, t + \tau)\rangle$ that describes how
+   second-order correlation function $\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t)\, E^*(\mathbf{r}_2, t + \tau)\rangle$ that describes how
    correlated the field is between two space–time points.  For a
    fully coherent monochromatic field, $\Gamma$ factorises:
    $\Gamma = E(\mathbf{r}_1)\,E^*(\mathbf{r}_2)\,e^{-i\omega\tau}$.
@@ -55,8 +53,7 @@ $$
 where the angle brackets denote a time / ensemble average.  Two
 useful normalisations follow:
 
-- The **intensity** at a point: $I(\mathbf{r}) = \Gamma(\mathbf{r},
-  \mathbf{r}; 0)$.
+- The **intensity** at a point: $I(\mathbf{r}) = \Gamma(\mathbf{r}, \mathbf{r}; 0)$.
 - The **complex degree of coherence**:
   $\gamma_{12}(\tau) = \Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) / \sqrt{I(\mathbf{r}_1)\,I(\mathbf{r}_2)}$,
   with $|\gamma_{12}| \in [0, 1]$.  $|\gamma_{12}| = 1$ means
@@ -254,8 +251,7 @@ image = la.koehler_image(
 illumination angles inside the condenser cone, propagates each as
 a coherent sub-image through the prescription, and accumulates the
 intensities.  Source points outside the condenser cone are
-skipped, so the actual number of evaluations is $\sim \pi/4 \cdot
-n_\mathrm{src}^2$ for a circular condenser.
+skipped, so the actual number of evaluations is $\sim \pi/4 \cdot n_\mathrm{src}^2$ for a circular condenser.
 
 ### Source-grid sampling
 
@@ -269,8 +265,7 @@ A rule of thumb: the source grid should resolve the **finest
 spatial-frequency component** of the object that the system
 transmits.  For an object with maximum spatial frequency
 $f_\mathrm{obj} = 1/\lambda_\mathrm{feature}$, the source grid
-should have at least $f_\mathrm{obj} / f_\mathrm{Nyquist,
-condenser}$ samples across the condenser cone, where
+should have at least $f_\mathrm{obj} / f_\mathrm{Nyquist, condenser}$ samples across the condenser cone, where
 $f_\mathrm{Nyquist, condenser} = \mathrm{NA}_\mathrm{condenser}/\lambda$.
 In practice $n_\mathrm{src} \in [9, 21]$ is enough for most
 imaging scenes; high-resolution / coherent-edge artefacts may
@@ -401,8 +396,7 @@ source_weights = list(weights[mask].ravel())
 
 The incoherent-sum approach is computationally tractable when:
 
-- The number of source points is modest ($n_\mathrm{src} \lesssim
-  10^3$) — each source point is one full coherent simulation.
+- The number of source points is modest ($n_\mathrm{src} \lesssim 10^3$) — each source point is one full coherent simulation.
 - The detector-plane intensity is the only quantity needed
   (not the full mutual coherence function).
 - The source is **spatially incoherent** — different source
@@ -654,8 +648,7 @@ efls, bfls, shift = la.chromatic_focal_shift(lens, wavelengths)
 print(f"Axial chromatic shift over O-band: {shift*1e6:.1f} um")
 ```
 
-Typical output for this geometry: monochromatic $D_{4\sigma}
-\approx 30\,\mu$m, polychromatic $D_{4\sigma} \approx 50\,\mu$m, an
+Typical output for this geometry: monochromatic $D_{4\sigma} \approx 30\,\mu$m, polychromatic $D_{4\sigma} \approx 50\,\mu$m, an
 axial chromatic shift of $\approx 150\,\mu$m.  The polychromatic
 PSF is roughly $1.7\times$ broader than the monochromatic Airy
 disk, with a long-tailed core dominated by the wavelengths whose
@@ -737,8 +730,7 @@ E(\mathbf{r}, t) = \int d\omega\,A(\omega)\,E_\omega(\mathbf{r})\,e^{-i\omega t}
 $$
 
 where $A(\omega)$ is the (random) complex amplitude per unit
-frequency.  Under the stationarity assumption $\langle A(\omega)\,
-A^*(\omega')\rangle = S(\omega)\,\delta(\omega - \omega')$, with
+frequency.  Under the stationarity assumption $\langle A(\omega)\, A^*(\omega')\rangle = S(\omega)\,\delta(\omega - \omega')$, with
 $S(\omega)$ the **power spectral density** of the source, the
 time-averaged intensity at the detector is
 
@@ -792,11 +784,9 @@ centroid wavelength $\bar\lambda = \sum_i w_i \lambda_i$.
 For each wavelength $\lambda_i$:
 
 1. Propagate the input field through the prescription:
-   $E_\mathrm{exit, i} = \mathtt{apply\_real\_lens}(E_\mathrm{in},
-   \mathrm{rx}, \lambda_i, dx)$.
+   $E_\mathrm{exit, i} = \mathtt{apply\_real\_lens}(E_\mathrm{in}, \mathrm{rx}, \lambda_i, dx)$.
 2. ASM-propagate to the common image plane:
-   $E_\mathrm{image, i} = \mathtt{angular\_spectrum\_propagate}(
-   E_\mathrm{exit, i}, z_\mathrm{image}, \lambda_i, dx)$.
+   $E_\mathrm{image, i} = \mathtt{angular\_spectrum\_propagate}( E_\mathrm{exit, i}, z_\mathrm{image}, \lambda_i, dx)$.
 3. Square: $I_i = |E_\mathrm{image, i}|^2$.
 4. Accumulate: $I_\mathrm{acc} \mathrel{+}= w_i\,I_i$.
 

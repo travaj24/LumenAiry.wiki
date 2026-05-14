@@ -30,8 +30,7 @@ form the foundation of every other source.
 
 ### Plane wave
 
-A uniform-amplitude wave propagating at angles $(\theta_x,
-\theta_y)$ relative to the optical axis carries a linear phase
+A uniform-amplitude wave propagating at angles $(\theta_x, \theta_y)$ relative to the optical axis carries a linear phase
 ramp:
 
 $$
@@ -88,8 +87,7 @@ $(x_0, y_0)$ — useful as an impulse for finding system PSFs
 that).
 
 The Nyquist constraint near the source axis is more severe than
-for a plane wave because the local tilt $\sin\theta \approx
-r_\perp / z_0$ grows linearly with off-axis distance.  Make sure
+for a plane wave because the local tilt $\sin\theta \approx r_\perp / z_0$ grows linearly with off-axis distance.  Make sure
 $r_\perp / |z_0| \le \lambda/(2\,dx)$ across the part of the grid
 that carries non-negligible amplitude.
 
@@ -515,9 +513,7 @@ A Gaussian with $w_0 = \mathrm{MFD}/2$.  The numerical aperture
 `na` is informational — the near-field profile is determined
 entirely by MFD; NA encodes the far-field divergence
 $\theta_\mathrm{NA} \approx \arcsin(\mathrm{NA})$.  For
-SMF-28 at 1550 nm, MFD $\approx 10.4\,\mu\mathrm{m}$, NA $\approx
-0.14$, so $w_0 = 5.2\,\mu\mathrm{m}$ and $\theta \approx
-8°$.  The MFD-based Gaussian is the standard model used by
+SMF-28 at 1550 nm, MFD $\approx 10.4\,\mu\mathrm{m}$, NA $\approx 0.14$, so $w_0 = 5.2\,\mu\mathrm{m}$ and $\theta \approx 8°$.  The MFD-based Gaussian is the standard model used by
 every fiber-coupling efficiency calculator in the wild.
 
 ### `create_led_source` — Lambertian LED with sampled emission cone

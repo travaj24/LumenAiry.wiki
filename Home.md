@@ -14,6 +14,27 @@ a numerical artifact at the FFT level.  Wave optics and classical
 ray-trace prescriptions live in the same workflow, on NumPy by default
 with optional CuPy GPU (CUDA / ROCm) and JAX autodiff backends.
 
+## Topic map
+
+```mermaid
+graph TD
+  S[I want to...]
+  S --> A{Propagate a field<br/>through free space?}
+  S --> B{Apply a lens<br/>to a field?}
+  S --> C{Trace rays<br/>through a system?}
+  S --> D{Analyse an output<br/>field or wavefront?}
+  S --> E{Optimise or tolerance<br/>a design?}
+  A -->|Pick a propagator| A1[Physics III - Free-Space tree]
+  B -->|Pick a lens function| B1[Physics IV - Lens tree]
+  C -->|Including folded designs| C1[Physics V + Guide-Folded-Designs]
+  D -->|PSF / MTF / Strehl / Zernike / WFE| D1[Physics VI / Function Reference Analysis]
+  E -->|Merit terms + JAX autodiff| E1[Function Reference Optimization]
+```
+
+The decision trees inside chapters III and IV are the granular
+versions of the top-level branches above.  If your question doesn't
+fit any of them, the [[Glossary]] indexes the vocabulary by example.
+
 ## Where to start
 
 | If you want to... | Read |

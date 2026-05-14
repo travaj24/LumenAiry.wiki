@@ -294,8 +294,7 @@ factor is the obvious blow-up at $\det \mathbf J = 0$.  It is
 ### The fix: change coordinates
 
 Maslov's insight (1965, see Maslov 1972 for the canonical exposition):
-near a caustic, the Lagrangian submanifold $L = \{(\mathbf s_2, \mathbf v_2) :
-\mathbf s_2 = \mathbf s_2(\mathbf s_1, \mathbf v_1)\}$ is still a
+near a caustic, the Lagrangian submanifold $L = \{(\mathbf s_2, \mathbf v_2) : \mathbf s_2 = \mathbf s_2(\mathbf s_1, \mathbf v_1)\}$ is still a
 smooth surface; only its projection onto $\mathbf s_2$-space is
 singular.  Change coordinates: project onto $\mathbf v_2$ instead.
 In the new coordinate the integral is
@@ -303,8 +302,7 @@ In the new coordinate the integral is
 $$E(\mathbf s_2) = \int E_{\rm in}(\mathbf s_1(\mathbf s_2, \mathbf v_2)) \, e^{2 \pi i \, \Phi(\mathbf s_2, \mathbf v_2)} \, |\det \mathbf J(\mathbf v_2)| \, d^2 \mathbf v_2$$
 
 where now $\Phi$ and $\mathbf s_1$ are both functions of $\mathbf s_2$
-and $\mathbf v_2$.  The Jacobian $\det \mathbf J = \partial \mathbf s_1 /
-\partial \mathbf v_2$ is generically non-zero on the Lagrangian (it is
+and $\mathbf v_2$.  The Jacobian $\det \mathbf J = \partial \mathbf s_1 / \partial \mathbf v_2$ is generically non-zero on the Lagrangian (it is
 zero exactly where projection to $\mathbf s_2$-space is non-singular!),
 so the integrand is smooth everywhere on the integration domain.  The
 integral is well-defined at the caustic; the geometric-optics blow-up
@@ -386,8 +384,7 @@ pixel:
 
 1. Evaluate $\mathbf s_1$ and $\Phi$ on the $\mathbf v_2$ grid using
    the polynomial fit.
-2. Evaluate the Jacobian $\det \mathbf J = \det (\partial \mathbf s_1 /
-   \partial \mathbf v_2)$ from the analytic derivatives of the same fit.
+2. Evaluate the Jacobian $\det \mathbf J = \det (\partial \mathbf s_1 / \partial \mathbf v_2)$ from the analytic derivatives of the same fit.
 3. Bilinearly interpolate $E_{\rm in}$ at the $\mathbf s_1$ samples.
 4. Sum the integrand with Tukey weighting.
 
@@ -754,8 +751,7 @@ Each path has:
   importance from $|E_{\rm in}|^2$).
 * A starting direction $\hat{\mathbf k}_i$ (sampled uniformly in
   the forward hemisphere, optionally restricted to a cone).
-* A complex weight $w_i = E_{\rm in}(\mathbf r_i) \cdot
-  \cos\theta_i \cdot dx^2$ (sampling probability cancellation).
+* A complex weight $w_i = E_{\rm in}(\mathbf r_i) \cdot \cos\theta_i \cdot dx^2$ (sampling probability cancellation).
 * An accumulated optical path length, updated as the path
   traverses free-space gaps and refractive surfaces.
 * An `alive` flag (False after rejection at an aperture or

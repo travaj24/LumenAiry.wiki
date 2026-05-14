@@ -50,8 +50,7 @@ $$Q \;=\; \frac{z\,\lambda}{N\,dx^2} \;=\; \frac{\lambda\,z}{L\,dx}.$$
 This is the ratio of the natural Fresnel pixel
 `λz/(N·dx)` to the input pitch `dx`.  When $Q < 1$, the plain ASM
 transfer function is sampled with at least one cycle per pixel and
-the algorithm is well-conditioned.  When $Q > 1$, the chirp $e^{i k z}
-\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2}$ aliases on the grid:
+the algorithm is well-conditioned.  When $Q > 1$, the chirp $e^{i k z} \sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2}$ aliases on the grid:
 adjacent transfer-function pixels differ by more than $\pi$ radians,
 and the inverse FFT folds high-`f` components back into the
 support of the field.  This is the regime where you need either
@@ -70,8 +69,7 @@ the grid) or move to Rayleigh-Sommerfeld.
 
 ### 1.2 Sampling: when does plain ASM alias?
 
-The discrete ASM transfer function $H(f_x, f_y; z) = \exp(i k z
-\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2})$ is sampled on the FFT
+The discrete ASM transfer function $H(f_x, f_y; z) = \exp(i k z \sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2})$ is sampled on the FFT
 grid with pitch $\Delta f = 1/(N\,dx)$.  Two adjacent samples differ
 in phase by approximately
 $$\Delta\phi \;\approx\; \left|\frac{\partial \phi}{\partial f_x}\right|\Delta f
@@ -496,8 +494,7 @@ $(f_x, f_y) = (0, 0)$.  In the band-limit window
 $|f_{x,y}| < L_{x,y}/(2\lambda|z|)$ that means propagation efficiency
 falls off as the beam tilts away from on-axis: a beam with a strong
 *carrier* (mean propagation angle off-axis) puts most of its spectral
-content near $(f_{x,c}, f_{y,c}) = (\sin\theta_x/\lambda,
-\sin\theta_y/\lambda)$, and the on-axis band-limit window doesn't
+content near $(f_{x,c}, f_{y,c}) = (\sin\theta_x/\lambda, \sin\theta_y/\lambda)$, and the on-axis band-limit window doesn't
 overlap the beam at all.  You end up zeroing the propagating field
 entirely, or - if you turn off the band-limit - aliasing the off-
 axis content into nonsense.
@@ -603,8 +600,7 @@ divided by $k$ - the residual the paraxial expansion misses.  The
 mask $W$ is the region where the Matsushima-Shimobaba-style sampling
 inequalities hold for *both* the ASM and Fresnel pieces:
 $$W = \left\{ (f_x, f_y) : \frac{(\lambda f_x)^2 \left(1 + t_x^2\right)}{t_x^2} + (\lambda f_y)^2 \le 1 \;\;\text{and the } x \leftrightarrow y \text{ analogue}\right\},$$
-with $t_x = L_{\text{pad}}/(2z) + |\lambda f_x|$ and $L_{\text{pad}}
-= pad \cdot N \cdot dx$ the padded grid extent.  The output grid pitch
+with $t_x = L_{\text{pad}}/(2z) + |\lambda f_x|$ and $L_{\text{pad}} = pad \cdot N \cdot dx$ the padded grid extent.  The output grid pitch
 is
 $$\boxed{\;dx_{\text{out}} \;=\; \frac{\lambda z}{pad \cdot N \cdot dx}\;}$$
 which is the Fresnel rescaling on the padded grid - exactly the
@@ -655,8 +651,7 @@ factor of $Q / pad^2$.
 aperture at $\lambda = 1550$ nm propagating 1 m.  $L = 1$ mm,
 $Q = 1\text{e-9} \cdot 1 / (1024 \cdot (1\text{e-6})^2) \approx 10^3$.
 Plain ASM needs $N \sim 30$k.  SAS at $N = 1024$, $pad = 2$ gives
-$dx_{\text{out}} = 1550\text{e-9} \cdot 1 / (2 \cdot 1024 \cdot 1\text{e-6})
-= 0.76$ um/pix, output extent 0.78 mm - exactly the right zoom to
+$dx_{\text{out}} = 1550\text{e-9} \cdot 1 / (2 \cdot 1024 \cdot 1\text{e-6}) = 0.76$ um/pix, output extent 0.78 mm - exactly the right zoom to
 view the divergent far field.
 
 ### See also

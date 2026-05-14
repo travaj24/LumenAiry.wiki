@@ -506,8 +506,7 @@ for axisymmetric residuals.
 small-aberration expression
 $S \approx \exp(-(2 \pi \sigma)^2)$, with $\sigma$ the RMS WFE in
 waves.  Exact for piston-tilt-free wavefronts in the limit
-$\sigma \to 0$; accurate to a few percent up to $\sigma \approx
-0.1$ waves.  Available as
+$\sigma \to 0$; accurate to a few percent up to $\sigma \approx 0.1$ waves.  Available as
 
 ```python
 S = la.strehl_marechal(rms_waves)

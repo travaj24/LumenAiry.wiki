@@ -45,8 +45,7 @@ $$
 with $\mathbf{D} = \epsilon_0 n^2 \mathbf{E}$ and
 $\mathbf{B} = \mu_0 \mathbf{H}$.  Taking the curl of the first
 equation and using the second and the identity
-$\nabla \times \nabla \times \mathbf{E} = \nabla(\nabla \cdot
-\mathbf{E}) - \nabla^2 \mathbf{E}$ yields the vector wave
+$\nabla \times \nabla \times \mathbf{E} = \nabla(\nabla \cdot \mathbf{E}) - \nabla^2 \mathbf{E}$ yields the vector wave
 equation
 
 $$
@@ -76,8 +75,7 @@ need the full vector physics LumenAiry hands you off to
 `lumenairy.propagators.vectorial_hfpi`; everywhere else the scalar
 field $E(\mathbf{r}, t)$ is the right object.
 
-For monochromatic light, $E(\mathbf{r}, t) =
-\mathrm{Re}\{ E(\mathbf{r})\, e^{-i \omega t} \}$.  Substituting
+For monochromatic light, $E(\mathbf{r}, t) = \mathrm{Re}\{ E(\mathbf{r})\, e^{-i \omega t} \}$.  Substituting
 into the scalar wave equation collapses the time dependence and
 leaves the **Helmholtz equation**
 
@@ -207,8 +205,7 @@ The continuous field can be decomposed into plane-wave
 components $e^{i(k_x x + k_y y)}$ with transverse wavenumber
 $k_\perp = \sqrt{k_x^2 + k_y^2}$.  A plane wave propagating at
 angle $\theta$ from the optical axis has $k_\perp = k \sin\theta$,
-i.e. a spatial frequency $f_\perp = k_\perp / 2\pi =
-\sin\theta / \lambda$.  Nyquist demands two samples per period:
+i.e. a spatial frequency $f_\perp = k_\perp / 2\pi = \sin\theta / \lambda$.  Nyquist demands two samples per period:
 
 $$
 \boxed{\; dx \;\le\; \frac{\lambda}{2 \sin\theta_{\max}} \;}
@@ -224,8 +221,7 @@ At $\lambda = 1.55\,\mu\mathrm{m}$ and $dx = 5\,\mu\mathrm{m}$ the
 grid handles tilts up to $\sin\theta_{\max} = 0.155$, i.e. ~8.9°
 or NA 0.155 — fine for most paraxial work, marginal for fast
 imaging lenses, useless for high-NA microscope objectives.  If
-you need NA 0.7, you need $dx \le \lambda / 1.4 \approx
-\lambda/1.4$ — sub-wavelength pixels.
+you need NA 0.7, you need $dx \le \lambda / 1.4 \approx \lambda/1.4$ — sub-wavelength pixels.
 
 ### Grid-extent and source aperture
 
