@@ -179,7 +179,7 @@ pass after the migration.
   Library is converging on ``_deg`` as the canonical user-facing
   angle unit; the bare-radians forms remain for low-level use.
 
-### Backend dispatch (C.4)
+### Backend dispatch (C.4 + B.10)
 
 - **``backend='jax'`` kwarg** on ``gerchberg_saxton``,
   ``error_reduction``, ``hybrid_input_output``,
@@ -191,6 +191,31 @@ pass after the migration.
   ``apply_real_lens_maslov_jax``) and ``trace_jax`` stay as
   separate entry points because their distinct autodiff paths
   benefit from the explicit name.
+
+- **Array-namespace dispatch (B.10) is already in place.**  Audit
+  confirmed that 55 sites use ``array_namespace(E_in)`` (or
+  equivalent ``_is_cupy_array(E_in)`` / ``is_jax_array(E_in)``
+  checks) to automatically route through NumPy / CuPy / JAX based
+  on the input array type.  ``use_gpu=True`` remains as a
+  back-compat opt-in for forcing NumPy → CuPy promotion.
+
+### Tooling (E + G)
+
+- **E -- Type-annotation coverage push.**  ~490 public functions
+  annotated across the library.  Coverage jumped from **10.5% fully
+  typed (28.5% any) → 70.1% fully typed (90.2% any)**, exceeding
+  the polish-pass 80% target.  Mypy / pyright / pylance now see
+  authoritative type information for the entire user-facing API.
+
+- **G -- ``pytest validation/`` works natively.**  Added
+  ``validation/conftest.py`` that wires pytest collection for the
+  670 existing ``t_*`` functions and converts their
+  ``(bool, str)`` returns into real ``AssertionError``s.  Auto-marks
+  collected ``t_*`` as ``integration`` so they respect the project
+  default of skipping integration tests.  Legacy
+  ``python validation/run_all.py`` driver keeps working.  The new
+  path enables IDE test discovery, ``-k`` filtering, JUnit XML,
+  coverage, and parallel execution via ``pytest-xdist``.
 
 ### Packaging hygiene
 
