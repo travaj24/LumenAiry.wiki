@@ -179,6 +179,19 @@ pass after the migration.
   Library is converging on ``_deg`` as the canonical user-facing
   angle unit; the bare-radians forms remain for low-level use.
 
+### Backend dispatch (C.4)
+
+- **``backend='jax'`` kwarg** on ``gerchberg_saxton``,
+  ``error_reduction``, ``hybrid_input_output``,
+  ``through_focus_scan``, and ``monte_carlo_tolerancing`` dispatches
+  to the JAX-traced implementation when requested.  The
+  ``_jax``-suffixed siblings remain importable but
+  ``backend='jax'`` is the canonical entry point.  The lens-trio
+  ``_jax`` twins (``apply_real_lens_traced_jax``,
+  ``apply_real_lens_maslov_jax``) and ``trace_jax`` stay as
+  separate entry points because their distinct autodiff paths
+  benefit from the explicit name.
+
 ### Packaging hygiene
 
 - **Module rename**: ``lumenairy.analysis.analysis`` →
