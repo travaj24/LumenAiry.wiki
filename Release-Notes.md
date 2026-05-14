@@ -22,10 +22,58 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## What's new in 4.7.0
 
-**Polish-pass release: input validation, glass-registry overhaul,
-API symmetry, packaging hygiene.**  No breaking changes; the
-public API is fully back-compatible with 4.6.  All 34 validation
-files (~670 ``t_*`` assertions) and 94 unit tests pass.
+**Polish-pass release + full J.2 API-consistency pass.**  Implements
+the verified items from the ``lumenairy_4_6_polish_pass`` audit:
+A.1, A.2, A.3, B.1, B.2, B.4, B.5, B.6, B.7, B.9, B.11, C.1, C.2,
+D, F.1, F.3, F.4, H.1, H.2, H.3, H.4, H.5, I.1, I.2, I.3.
+
+**Breaking changes** -- 4.7 makes several API standardisations
+that drop back-compat aliases.  Library has a single user at
+present, so there's no deprecation cycle; the migration is
+mechanical and uniform.  Internal callers across
+``validation/``, ``tests/``, ``examples/``, the GUI, and the
+library proper (~40 files) were updated.  Three pre-existing
+positional-order bugs surfaced and were fixed.  All 34
+validation files (~670 ``t_*`` assertions) and 94 unit tests
+pass after the migration.
+
+### Breaking changes (API consistency)
+
+* **B.1 -- everything past ``E_in`` is keyword-only** on the 8
+  ``apply_*_lens`` functions (``apply_thin_lens``,
+  ``apply_spherical_lens``, ``apply_aspheric_lens``,
+  ``apply_cylindrical_lens``, ``apply_grin_lens``,
+  ``apply_real_lens``, ``apply_real_lens_traced``,
+  ``apply_real_lens_maslov``) and their ``_jax`` twins.  Removes
+  the positional inconsistency where ``wavelength`` sat at pos 3
+  in some, 5 in others, and 6 in ``apply_spherical_lens``.
+* **B.2 -- ``apply_real_lens`` trio renamed ``lens_prescription``
+  to ``prescription``** (matches the 54 other uses across the
+  library).
+* **B.5 -- diffractive-lens factories drop the ``_m`` suffix**
+  -- ``create_diffractive_lens``, ``create_kinoform``,
+  ``create_fresnel_zone_plate`` now take ``dx`` /
+  ``focal_length`` / ``wavelength`` like the rest of the library.
+* **B.6 -- source-factory canonical ordering** is
+  ``(N, dx, wavelength, *, source_specific)``.
+  ``create_gaussian_beam``, ``create_top_hat_beam``,
+  ``create_annular_beam``, and ``create_fiber_mode`` now require
+  ``sigma`` / ``diameter`` / ``outer_diameter`` /
+  ``inner_diameter`` / ``mode_field_diameter`` as keyword-only.
+* **B.7 -- ``wavelength`` is required** (no default) on
+  ``keplerian_telescope``, ``beam_expander_prescription``, every
+  Zemax / CODE V / Quadoa exporter, and ``make_ray``.  Removes
+  the silently disagreeing defaults (550 nm vs 1310 nm) flagged
+  in the audit.
+* **C.2 -- Zemax loaders renamed**: ``load_zmx_prescription`` →
+  ``load_zemax_zmx`` (matches ``export_zemax_zmx``);
+  ``load_zemax_prescription_txt`` →
+  ``load_zemax_prescription_data_txt`` (disambiguates from the
+  ``.zmx`` loader).
+
+### Added (non-breaking)
+
+#### Input validation
 
 ### Input validation
 
@@ -75,53 +123,94 @@ files (~670 ``t_*`` assertions) and 94 unit tests pass.
   a `Did you mean: [...]` suggestion (substring match first,
   difflib closest-spelling match as fallback).
 
+### Propagator family (H.1 / H.2 / H.3)
+
+- **Canonical-order propagator aliases.**  ``propagate_gbd``,
+  ``propagate_hfpi``, ``propagate_huygens_fresnel`` are now all
+  available with the canonical ``(E_in, z, wavelength, dx, ...)``
+  argument order matching ``angular_spectrum_propagate``.  The
+  trio-of-functions per family (free-space / through-prescription
+  / specialised) remains for niche workflows.
+
+- **``asm_propagate``** auto-selects between ``asm`` /
+  ``asm_tilted`` / ``asm_mft`` / ``sas`` / ``fraunhofer`` based on
+  the geometry (tilt, requested output pitch, Fresnel number) and
+  runs the chosen variant.
+
+- **``which_propagator``** returns the same choice without
+  running -- useful in notebooks / GUIs that want to surface the
+  decision rather than hide it.
+
+### GUI-only analyses lifted (H.4 / H.5)
+
+- **``plot_lens_layout(prescription, *, ax=None, ...)``** draws a
+  2-D cross-section of a lens prescription (surfaces, glass
+  shading, optical axis, image plane, ray fans).  Script /
+  notebook equivalent of the GUI's ``Layout2DView``.  Needs only
+  matplotlib.
+
+- **``abbe_diagram`` and ``plot_glass_map``** draw the classic
+  n_d-vs-V_d Abbe diagram and a two-panel variant pairing it with
+  ``n(lambda)`` dispersion curves over the visible + near-IR.
+  Lifted out of the GUI's ``glass_map_dock``.
+
 ### API symmetry
 
-- **`dy` kwarg on the `apply_real_lens` trio.**  All three lens
-  variants now accept `dy=None` to match the rest of the lens
-  family (`apply_thin_lens`, `create_diffractive_lens*`,
-  `apply_grin_lens`, ...).  The closed-form `apply_real_lens`
-  honours non-square pixels through the per-surface phase screens
-  and in-glass ASM; the traced and Maslov variants accept the
-  kwarg but raise on `dy != dx` (their interpolation paths
-  assume square pixels).
+- **``dy`` kwarg on the ``apply_real_lens`` trio.**  All three
+  variants now accept ``dy=None`` for API symmetry with the rest
+  of the lens family.  The closed-form ``apply_real_lens``
+  honours non-square pixels; the traced and Maslov variants
+  raise on ``dy != dx`` (their interpolation paths assume square
+  pixels).
 
 - **Field-analysis dataclass returns.**  The 4.4-era
-  `distortion_grid`, `footprint_per_surface`, and
-  `spot_diagram_vs_field` returned bare dicts / list-of-dicts,
-  while the rest of the field suite already returned typed
-  dataclasses.  This inconsistency is now fixed: new
-  `DistortionGrid`, `SurfaceFootprint` (with `FieldFootprint`),
-  and `SpotDiagramField` dataclasses replace the dict returns.
-  They subscript like dicts (`result['actual_x']` and
-  `fp[0]['fields'][0]['x']` keep working) so 4.4 callers don't
-  need migration.
+  ``distortion_grid``, ``footprint_per_surface``, and
+  ``spot_diagram_vs_field`` now return named ``DistortionGrid``,
+  ``SurfaceFootprint`` (with ``FieldFootprint``), and
+  ``SpotDiagramField`` dataclasses.  They subscript like dicts
+  via a ``_DictAttrMixin`` so old call sites that did
+  ``result['actual_x']`` keep working.
+
+- **``_deg`` kwarg aliases** on the most-visible angle-taking
+  functions (``create_tilted_plane_wave``,
+  ``angular_spectrum_propagate_tilted``, ``seidel_coefficients``,
+  ``apply_polarizer``, ``apply_waveplate``,
+  ``apply_half_wave_plate``, ``apply_quarter_wave_plate``).
+  Library is converging on ``_deg`` as the canonical user-facing
+  angle unit; the bare-radians forms remain for low-level use.
 
 ### Packaging hygiene
 
-- **Module rename**: `lumenairy.analysis.analysis` →
-  `lumenairy.analysis.core`.  The historical doubled-name was an
+- **Module rename**: ``lumenairy.analysis.analysis`` →
+  ``lumenairy.analysis.core``.  The historical doubled-name was an
   accident.  A back-compat shim at
-  `lumenairy/analysis/analysis.py` re-exports the new module's
+  ``lumenairy/analysis/analysis.py`` re-exports the new module's
   public surface, so existing user code keeps working.
 
-- **Module-level `__all__`** in all 9 analysis submodules
-  (`core`, `coherence`, `detector`, `ghost`, `image_plane_wfe`,
-  `through_focus`, `interferometry`, `phase_retrieval`,
-  `plotting`).
+- **Module-level ``__all__``** in all 9 analysis submodules
+  (``core``, ``coherence``, ``detector``, ``ghost``,
+  ``image_plane_wfe``, ``through_focus``, ``interferometry``,
+  ``phase_retrieval``, ``plotting``).
 
-- **PyPI `Changelog` + `Releases` URLs** in `pyproject.toml` so
-  the project page on PyPI links directly to the in-repo
-  `CHANGELOG.md` and the GitHub Releases page.
+- **``py.typed`` marker** so type checkers (mypy, pyright,
+  pylance) honour the library's type hints.
 
-### No breaking changes
+- **PyPI ``Changelog`` + ``Releases`` URLs** in ``pyproject.toml``.
 
-All existing user code continues to work.  Callers that used
-dict-indexing on the 4.4 field-analysis returns keep working via
-the dict-style mixin on the new dataclasses.  Callers that imported
-from `lumenairy.analysis.analysis` keep working via the shim.
-Callers that used the 4.6 glass / propagator / lens APIs see no
-signature changes.
+- **``lumenairy._deprecation`` helper module** centralises
+  ``DeprecationWarning`` emission for future API transitions.
+
+### Partial back-compat retained
+
+- Callers that used dict-indexing on the 4.4 field-analysis returns
+  (``result['actual_x']`` etc.) keep working via the
+  ``_DictAttrMixin`` on the new dataclasses.
+- Callers that imported from ``lumenairy.analysis.analysis`` keep
+  working via the back-compat shim.
+
+The breaking changes listed above (B.1 / B.2 / B.5 / B.6 / B.7 /
+C.2) are NOT shimmed; existing positional calls must be rewritten
+to use the new keyword-only signatures and renamed loaders.
 
 ---
 
