@@ -135,6 +135,12 @@ backend:
 without actually performing the FFT — useful for diagnostic
 logging.
 
+For controlling the pyFFTW planner (`FFTW_ESTIMATE` /
+`FFTW_MEASURE` / etc.), pre-warming FFT plans for known shapes,
+overriding the FFT thread count, and the RAM-budgeting helpers
+that drive batch-size selection (`set_max_ram`, `estimate_op_memory`,
+`pick_batch_size`, ...), see [[Function-Reference-Memory]].
+
 ---
 
 ## RandomState

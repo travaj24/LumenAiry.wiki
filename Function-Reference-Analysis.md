@@ -667,13 +667,265 @@ matplotlib.  Returns `(fig, (ax_det, ax_height))`.
 
 ---
 
+## Coherence and partial-coherence imaging
+
+`lumenairy.analysis.coherence`.
+
+### `koehler_image`
+
+```python
+koehler_image(object_field, lens, wavelength, dx,
+               *,
+               condenser_NA, n_source_points=9,
+               focal_length, ...) -> ndarray
+```
+
+Köhler-illumination partial-coherent imaging.  Iterates over an
+$n_\text{source\_points} \times n_\text{source\_points}$ uniformly-
+sampled condenser source (angular range = `condenser_NA`) and sums
+the intensity contributions to give the partially-coherent
+image.  Implements the Hopkins isoplanatic Köhler integral: a
+single on-axis PSF is reused for every source angle, valid for
+small condenser cones on a slow system; see
+[[Physics-X-Coherence-and-Polychromatic#2-koehler-illumination]]
+for the math.
+
+### `extended_source_image`
+
+```python
+extended_source_image(object_field, lens, wavelength, dx,
+                       *,
+                       source_intensity_map,
+                       source_dx, ...) -> ndarray
+```
+
+Generalised version of `koehler_image` for an arbitrary
+intensity-map source (not just a circular condenser cone) —
+e.g. an LED chip, a structured illumination pattern, or a
+shaped Köhler illuminator.
+
+### `mutual_coherence`
+
+```python
+mutual_coherence(fields, dx) -> Tuple[ndarray, ndarray]
+```
+
+Build the $(N_x, N_x)$ mutual-coherence matrix
+$\Gamma(\mathbf{r}_1, \mathbf{r}_2) = \langle E(\mathbf{r}_1)
+E^*(\mathbf{r}_2)\rangle$ from a list of complex-field
+realisations, evaluated along the central row $y = 0$.  Returns
+$(\Gamma, x)$.  Restricted to 1-D along the central row for
+memory reasons (the full 2-D matrix is
+$N_y N_x N_y N_x$ = up to TBs at $N = 512$); see
+[[Physics-X-Coherence-and-Polychromatic#mutual_coherence]] for
+the rationale.
+
+---
+
+## Phase retrieval (Gerchberg-Saxton family)
+
+`lumenairy.analysis.phase_retrieval`.  Used in the GUI Phase
+Retrieval dock.
+
+### `gerchberg_saxton`
+
+```python
+gerchberg_saxton(source_amplitude, target_amplitude,
+                  n_iter=200, initial_phase=None,
+                  return_history=False, *,
+                  backend='numpy')
+    -> source_phase, error[, history]
+```
+
+Standard Gerchberg-Saxton phase retrieval: find a source-plane
+phase that maps `source_amplitude` to `target_amplitude` under
+Fourier transform.  `backend='jax'` dispatches to
+`gerchberg_saxton_jax` for autodiff-friendly use.  Returns the
+recovered source-plane phase plus a final mean-squared-error
+value (and the per-iteration error history if requested).
+
+### `error_reduction`
+
+```python
+error_reduction(source_amplitude, target_amplitude,
+                 n_iter=200, ..., *, backend='numpy')
+```
+
+A constrained variant of GS that enforces sign and amplitude
+constraints on both planes more strictly.  Typically slower
+convergence than GS for unconstrained problems but more robust
+when the target has hard-edge constraints.
+
+### `hybrid_input_output`
+
+```python
+hybrid_input_output(source_amplitude, target_amplitude,
+                     n_iter=200, beta=0.7, ..., *,
+                     backend='numpy')
+```
+
+Fienup's hybrid-input-output algorithm: combines GS with a
+relaxation term that lets the algorithm escape local minima.
+The `beta` parameter (0 < β < 1; default 0.7) controls the
+relaxation strength; pure GS is `beta = 0`.
+
+All three accept `backend='jax'` for autodiff routing per the
+4.7 release notes.
+
+---
+
+## Interferometry
+
+`lumenairy.analysis.interferometry`.  Used in the GUI
+Interferometry / Twyman-Green dock.
+
+### `simulate_interferogram`
+
+```python
+simulate_interferogram(test_field, reference_field, dx,
+                        *,
+                        tilt_x=0.0, tilt_y=0.0,
+                        bias=0.0, contrast=1.0,
+                        wavelength=None) -> ndarray
+```
+
+Synthesise a 2-D interferogram from a complex test field and a
+reference (typically a tilted plane wave).  Used for
+Twyman-Green / Fizeau-style WFE recovery via phase-shifting.
+
+### `phase_shift_extract`
+
+```python
+phase_shift_extract(interferograms, phase_steps,
+                     *,
+                     mask=None) -> ndarray
+```
+
+Extract the wrapped phase map from a stack of phase-shifted
+interferograms using the standard N-bucket algorithm (4-, 5-,
+or 8-step depending on `phase_steps`).
+
+### `fringe_spacing`
+
+```python
+fringe_spacing(wavelength, tilt_angle) -> float
+```
+
+The geometric fringe spacing $\lambda / \sin(\theta)$ given the
+wavelength and the reference-beam tilt angle.
+
+---
+
+## Ghost / non-sequential stray light
+
+`lumenairy.analysis.ghost`.  Used in the GUI Ghost Analysis dock.
+
+### `enumerate_ghost_paths`
+
+```python
+enumerate_ghost_paths(n_surfaces) -> list[tuple[int, int]]
+```
+
+Enumerate the second-order (single double-bounce) ghost paths
+through an `n_surfaces` system as `(reflect_at, reflect_at)`
+pairs.  $n(n-1)/2$ pairs for an $n$-surface system.
+
+### `ghost_analysis`
+
+```python
+ghost_analysis(prescription, wavelength, dx,
+                *,
+                aperture_diameter, ...) -> dict
+```
+
+Wave-optics ghost analysis: launch a field, propagate through
+each enumerated ghost path, sum into a ghost intensity map.
+Returns a dict with per-path peak intensity and the integrated
+ghost map.
+
+### `non_sequential_stray_light`
+
+```python
+non_sequential_stray_light(prescription, wavelength, dx,
+                            *, ...) -> ndarray
+```
+
+Higher-order (triple-bounce and above) stray-light
+contributions, integrated via Monte Carlo path sampling.
+
+---
+
+## Vector / Richards-Wolf focusing
+
+The Richards-Wolf focal-field calculation lives in
+`lumenairy.propagators.vector_diffraction`:
+
+```python
+richards_wolf_focus(pupil, wavelength, NA, f, dx_pupil,
+                     *, polarization='x', ...) -> (Ex, Ey, Ez, x, y)
+debye_wolf_psf(pupil, wavelength, NA, f, dx_pupil,
+                *, polarization='x', ...) -> ndarray
+```
+
+`richards_wolf_focus` returns the full vector field $(E_x, E_y,
+E_z)$ at the focal plane of an aplanatic objective from a pupil
+$P(\rho, \phi)$ and a uniform input polarisation state.
+`debye_wolf_psf` returns the focal-plane intensity $|E_x|^2 +
+|E_y|^2 + |E_z|^2$ in one call.  Both are documented in detail
+on [[Physics-IX-Polarization-and-Vector#richards-wolf]] and in
+[[Function-Reference-Polarization]].
+
+---
+
+## RCWA-adjacent grating analysis
+
+`lumenairy.elements.rcwa`.  Used in the GUI RCWA Grating dock.
+
+### `thin_grating_efficiency_1d`
+
+```python
+thin_grating_efficiency_1d(phase_levels, *,
+                            wavelength, period,
+                            orders=range(-5, 6),
+                            ...) -> dict
+```
+
+Compute the per-order diffraction efficiency of a 1-D thin
+phase grating from its phase-level array.  This is the *thin-
+grating scalar approximation* (no S-matrix interface matching,
+no reflected orders) — the function was renamed from `rcwa_1d`
+in 4.4 to reflect what it actually computes.  For genuine
+rigorous coupled-wave analysis use an external tool (S4,
+Lumerical RCWA, etc.) and pipe per-order efficiencies into a
+LumenAiry `Diffractive` element manually.
+
+### `grating_efficiency_vs_wavelength`
+
+```python
+grating_efficiency_vs_wavelength(phase_levels, *,
+                                   period,
+                                   wavelengths,
+                                   orders=range(-5, 6),
+                                   ...) -> dict
+```
+
+Sweep `thin_grating_efficiency_1d` across a wavelength array
+and return the per-order, per-wavelength efficiency matrix
+ready for plotting.
+
+---
+
 ## See also
 
 - [[Function Reference Lenses]] — generates the fields these
   metrics analyse.
 - [[Function Reference Raytrace]] — geometric ray-trace metrics
   (Seidel coefficients, spot RMS, ray fans) live there, not here.
+- [[Function Reference Polarization]] — Richards-Wolf focal
+  fields, Jones-matrix elements, Stokes / DOP analysis.
 - `validation/test_analysis.py`, `validation/test_zernike.py`,
-  `validation/test_aberration_summary.py`, and
-  `validation/test_caustic_diagnostic.py` in the repo —
-  comprehensive correctness checks.
+  `validation/test_aberration_summary.py`,
+  `validation/test_caustic_diagnostic.py`,
+  `validation/test_phase_retrieval.py`, and
+  `validation/test_ghost.py` in the repo — comprehensive
+  correctness checks.

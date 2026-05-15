@@ -24,6 +24,7 @@ end-to-end workflow:
 | **Optimise** | [[Function Reference Optimization]] | `design_optimize`, merit-term library, JAX-traceable variants. |
 | **Persist** | [[Function Reference Storage]] | Unified HDF5 / Zarr field storage. |
 | **Backend** | [[Function Reference Backend]] | NumPy / CuPy / JAX dispatch, FFT helpers, backend-aware RNG. |
+| **Memory** | [[Function Reference Memory]] | RAM budgeting, batch-size selection, pyFFTW plan / thread tuning. |
 
 ## Detail pages
 
@@ -81,6 +82,10 @@ end-to-end workflow:
   `is_numpy_array` / `is_cupy_array` / `is_jax_array`,
   `to_numpy` / `to_backend`, backend-aware FFT helpers,
   `RandomState`, `CUPY_AVAILABLE` / `JAX_AVAILABLE` flags.
+- **[[Function Reference Memory]]** — `set_max_ram`,
+  `available_memory_bytes`, `memory_info`, `estimate_op_memory`,
+  `pick_batch_size`, `print_memory_report`,
+  `set_pyfftw_planner`, `warmup_fft_plans`, `set_fft_threads`.
 - **[[Function Reference Coronagraphs]]** — Lyot focal-plane
   mask, scalar vortex, Lyot stop, entrance-pupil apodizer.  Pair
   with the MFT propagator family for the focal-plane-zoom
@@ -184,8 +189,8 @@ analysis.
 
 | Function | What it does |
 |---|---|
-| `rcwa_1d(grating_profile, wavelength, angle, n_orders, ...)` | Rigorous coupled-wave analysis of a 1-D grating. |
-| `grating_efficiency_vs_wavelength(grating, wavelengths, ...)` | Sweep wavelength and return per-order efficiency. |
+| `thin_grating_efficiency_1d(phase_levels, *, wavelength, period, orders, ...)` | **Scalar thin-grating approximation** of per-order diffraction efficiency (no S-matrix interface matching).  Renamed from `rcwa_1d` in 4.4 because the implementation has always been the scalar approximation, not genuine RCWA.  For 1-D rigorous coupled-wave analysis, use an external tool (S4, inkstone, grcwa). |
+| `grating_efficiency_vs_wavelength(phase_levels, *, period, wavelengths, orders, ...)` | Sweep `thin_grating_efficiency_1d` across a wavelength array; returns per-order × per-wavelength efficiency. |
 
 ## Multi-configuration / afocal (`lumenairy.multiconfig`)
 
@@ -229,6 +234,9 @@ dict format, full parameter detail, and round-trip examples.
 |---|---|
 | `create_periodic_phase_mask(N, dx, phase_cell, cell_pixel_size)` | Tile a user-supplied complex `phase_cell` (NxN, radians) at its native `cell_pixel_size` onto the simulation grid. |
 | `create_microlens_array(N, dx, pitch, focal_length, ...)` | MLA built from `apply_thin_lens(local_only)`. |
+| `create_diffractive_lens(N, dx_m, focal_length_m, wavelength_m)` | Continuous-phase $\exp(-ikr^2/2f)$ thin-lens equivalent — the kinoform $n \to \infty$ limit. |
+| `create_kinoform(N, dx_m, focal_length_m, wavelength_m, n_levels=8)` | Multi-level quantized phase profile (etched DOE / SLM). First-order efficiency = $\mathrm{sinc}^2(1/n_\mathrm{levels})$. |
+| `create_fresnel_zone_plate(N, dx_m, focal_length_m, wavelength_m, binary=True, n_zones=None)` | Classical amplitude FZP (`binary=True`, ~10% efficiency) or Rayleigh-Wood phase FZP (`binary=False`, ~40%). |
 | `makedammann2d(N, dx, beam_count, period, ...)` | Generate a 2-D Dammann grating phase. |
 | `load_phase_file(path)`, `save_phase_file(path, phase)` | Plain-text or NumPy phase round-trip. |
 | `load_fits_field(path)`, `save_fits_field(path, E)` | FITS round-trip (requires `[fits]` extra). |
