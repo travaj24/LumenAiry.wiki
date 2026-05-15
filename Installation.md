@@ -42,7 +42,9 @@ git clone https://github.com/travaj24/LumenAiry.git
 cd LumenAiry                    # repo directory name matches the URL
 python -m venv .venv
 . .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -e ".[all,dev,gui]"
+pip install -e ".[all,dev]"     # CPU + tests; add [gui] and/or [gpu] below
+# For the Optical Designer:    pip install -e ".[gui]"
+# For CUDA / ROCm acceleration: pip install -e ".[gpu]"
 ```
 
 > **Filesystem-case note:** the repo directory is `LumenAiry` (capital L and A),

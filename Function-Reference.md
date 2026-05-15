@@ -34,7 +34,9 @@ end-to-end workflow:
   `_jax` variant for autodiff)*, `apply_real_lens_maslov` *(plus
   `_jax`)*, `apply_cylindrical_lens`, `apply_grin_lens`,
   `apply_axicon`, surface-sag helpers, `check_grid_vs_apertures`
-  pre-flight.
+  pre-flight, `recommend_grid_for_prescription` (auto-sized grid
+  from EFL / aperture / wavelength), `close_worker_pool` (release
+  the persistent traced-lens worker pool at shutdown).
 - **[[Function Reference Propagation]]** — classical free-space:
   ASM, tilted ASM, Fresnel, Fraunhofer, Rayleigh-Sommerfeld,
   Scalable-ASM, resampling, FFT / cache backend control.
@@ -232,6 +234,8 @@ See **[[Function Reference Optimization]]** for the deep page.
 | `load_zmx_prescription(path)`, `load_zemax_prescription_txt(path)` | Import Zemax `.zmx` and `.txt`. |
 | `export_zemax_lens_data(prescription, path)`, `export_zemax_zmx(prescription, path)` | Export to Zemax. |
 | `load_codev_seq(path)`, `export_codev_seq(prescription, path)` | CodeV `.seq` round-trip. |
+| `load_quadoa_qos(path)`, `export_quadoa_qos(prescription, path)` | Quadoa `.qos` round-trip; export currently writes the geometry-only subset (no aspheric / freeform fields). |
+| `scale_prescription(prescription, factor)` | Geometric self-similar rescale (all radii / thicknesses / apertures multiplied by `factor`).  Use for unit conversion (`factor=1e-3` for mm→m input) or focal-length-target fast-fits. |
 
 See **[[Function Reference Prescriptions]]** for the prescription
 dict format, full parameter detail, and round-trip examples.
