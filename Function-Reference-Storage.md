@@ -118,8 +118,15 @@ writer — large stacks never live in RAM.
   Zarr chunking.  Smaller = better partial-load performance, more
   per-chunk overhead.
 
-The HDF5 path takes additional kwargs (`compression='gzip'`,
-`compression_opts=4`); the Zarr path ignores them.
+The HDF5 path takes additional kwargs `compression='gzip'` and
+`compression_opts=4` (gzip level 0-9).  **The Zarr path currently
+ignores these kwargs silently** — Zarr writes at the default codec
+(Blosc/LZ4) regardless of what you pass.  This is a known gap;
+when writing to Zarr and needing a specific codec, build a
+`numcodecs.GZip(level=4)` (or similar) and pass it explicitly via
+the Zarr-native codec mechanism.  A future release will either
+translate `compression='gzip'` to the matching numcodecs choice on
+the Zarr path or raise `TypeError` to make the mismatch explicit.
 
 ### `load_planes`
 
@@ -289,8 +296,32 @@ class TempFieldStore:
 
 Context-managed scratch HDF5 store.  Drops large complex fields to
 disk (uncompressed for speed, chunked for partial loads) and gives
-you a string handle to `load()` them back later.  The temp file is
-deleted on context exit.
+you a string handle to `load()` them back later.  The handle
+format is an HDF5 dataset path within the temp file, e.g.
+`'/scratch/field_0001'` — opaque to most users, but inspect-able
+with `h5py` if you need to debug.  The temp file is deleted on
+context exit.
+
+**Disk usage.**  TempFieldStore writes complex128 fields
+uncompressed for speed.  Rule of thumb:
+
+| Grid | Per-field disk |
+|---|---|
+| 1024² | 16 MB |
+| 2048² | 64 MB |
+| 4096² | 256 MB |
+| 8192² | 1 GB |
+
+A long `apply_real_lens_traced` run on 8K grids can produce tens
+of GB of scratch.  The default `prefix='op_temp_'` writes to the
+OS temp directory (`tempfile.gettempdir()`), which on Linux is
+often a small in-memory `/tmp`.  For large workflows pass a
+`prefix=` path on a larger volume:
+
+```python
+with lm.TempFieldStore(prefix='/mnt/scratch/op_temp_') as store:
+    ...
+```
 
 ```python
 import numpy as np, lumenairy as lm
@@ -323,6 +354,16 @@ multi-plane archive in one call.  Reads every plane from the
 archive, resolves the embedded prescription (saved by
 `append_plane` from 3.7.x onward), and returns a populated
 result object ready for re-analysis.
+
+> **Archives written by Lumenairy ≤ 3.6.x do not carry the
+> embedded prescription** — `replay_run` will issue a
+> `RuntimeWarning` and return a `PropagationResult` with
+> `prescription=None`.  Downstream analyses that consult the
+> prescription (e.g. `eval_image_plane_wfe` called on the
+> result) will then either re-derive what they need from the
+> field data or raise a clear error.  To upgrade a pre-3.7.x
+> archive in place, open it, attach `prescription` to the file's
+> root group metadata via `write_sim_metadata`, and re-save.
 
 * `label_prefix` — filter planes by an optional prefix
   (e.g., `'tx_'` to load only the TX-leg planes).

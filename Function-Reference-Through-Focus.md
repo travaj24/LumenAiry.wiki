@@ -379,6 +379,15 @@ vectorised via `jax.vmap` over the random perturbation seeds;
 the per-trial Strehl evaluation runs as one JIT-compiled
 kernel.
 
+> **z_scan_n default differs between NumPy and JAX variants** —
+> NumPy `monte_carlo_tolerancing` defaults to `z_scan_n=21`, the
+> JAX variant defaults to `z_scan_n=11`.  The JAX-vmap version
+> trades per-trial scan density for trial-count parallelism;
+> bump to `z_scan_n=21` to match the NumPy variant exactly,
+> or to `31` to match `design_optimize`'s internal scan
+> resolution.  Other related defaults: `through_focus_scan`
+> uses 21, `tolerancing_sweep` uses 21, `design_optimize` uses 31.
+
 ### `monte_carlo_tolerancing_linearized`
 
 ```python

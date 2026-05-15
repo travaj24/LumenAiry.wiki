@@ -162,6 +162,15 @@ backends.
 Use this in Monte-Carlo code (e.g. HFPI path init, tolerancing
 sweeps) to keep results reproducible regardless of backend.
 
+> **Cross-backend reproducibility has a cost.**  The JAX key-split
+> chain that makes JAX agree bit-for-bit with NumPy under the
+> *same* seed adds ~10-30% overhead vs `jax.random` used natively
+> with explicit PRNG keys.  For Monte-Carlo runs where you don't
+> need NumPy-comparable streams (only intra-backend
+> reproducibility), construct `jax.random.PRNGKey(seed)` and pass
+> it explicitly.  RandomState's value-add is the cross-backend
+> agreement, not raw JAX-native performance.
+
 ---
 
 ## `scipy` shim

@@ -272,7 +272,26 @@ decompose_hg(field, x, y, wx, wy, m_max, n_max, cx=0.0, cy=0.0) -> dict
 
 Project a complex 2-D field onto the LG / HG basis by trapezoidal
 overlap integrals.  Returns `{(p, ell): complex}` /
-`{(m, n): complex}`.  Verified to round-trip a known mode to 5e-2.
+`{(m, n): complex}`.
+
+**Accuracy.**  Verified to round-trip a known mode to **5 × 10⁻²
+(5%) relative error** at the default grid (256 × 256, `w` matched
+to the mode's natural waist).  This is the trapezoidal-integration
+floor on a finite grid with finite tail truncation — *not*
+machine precision.  For tighter accuracy:
+
+- Increase `N` (per-axis grid points); the residual scales as
+  $1/N^2$ for smooth modes.
+- Increase the grid extent to capture more of the mode's
+  exponential tail.
+- Switch to Gauss-Hermite / Gauss-Laguerre quadrature (not yet
+  shipped in the library; manual implementation possible by
+  sampling at the quadrature nodes).
+
+For tolerance budgets at the 1% Strehl level, the 5% decomposition
+noise floor may dominate; in those cases reach for
+`aberration_tensor` (which uses analytic Wick contractions and
+returns machine-precision answers) instead of `decompose_lg`.
 
 ### `lg_seidel_label`
 

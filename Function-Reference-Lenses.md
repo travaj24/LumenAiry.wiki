@@ -129,9 +129,16 @@ sag(h) = h² / (R * (1 + sqrt(1 - (1+k)*h²/R²)))
   keyed by power.  `{4: 1.2e-7, 6: -3.4e-12}` adds `1.2e-7*h⁴ -
   3.4e-12*h⁶` to that surface's sag.
 
-**Tip:** a plano-convex lens with `k1 = -n_lens²` on the curved
-surface has zero third-order spherical aberration for collimated
-input.
+**Tip:** a plano-convex lens with the **curved side facing the
+collimated input** and `k1 = -n_lens²` on the curved surface
+satisfies the Cartesian-oval condition (air-to-glass refraction
+with conic $K = -(n_2/n_1)^2$ is stigmatic for an object at
+infinity).  This makes the *front surface* stigmatic; a small
+residual third-order spherical from the flat back surface
+remains but is much smaller than for a spherical-only lens.  For
+the flat-side-first orientation the equivalent condition is
+`k_back = -1/n_lens²` on the curved back surface.  At
+$n_\mathrm{lens} = 1.5$, $K = -2.25$ for the front-curved layout.
 
 With `k1=k2=0` and `A1=A2=None` this reduces to
 `apply_spherical_lens`.
@@ -178,8 +185,8 @@ prescription = {
             'glass_after':  'N-BK7',
             'clear_aperture': 0.025,       # optional, per-surface
             'decenter': (0.0, 0.0),        # optional, (dx, dy) [m]
-            'tilt':     (0.0, 0.0),        # optional, (tx, ty) [rad]
-            'form_error': None,            # optional, ndarray of sag [m]
+            'tilt':     (0.0, 0.0),        # optional, (tx, ty) [rad]; tx adds linear sag +tx*x (equivalent to small-angle rotation about the +y axis)
+            'form_error': None,            # optional, ndarray of sag [m]; injects a measured or synthetic per-surface form error (e.g. interferometric data, Zernike-fit residual) added to the analytic surface sag
         },
         # ... more surfaces ...
     ],
@@ -218,6 +225,19 @@ all return dicts in this format.
   in the radial fit.  4 = classical Seidel; 6/8 add 6th and 8th
   order spherical; higher rarely helps (1-D sampling is the
   limit, not the basis).
+- **`wave_propagator`** *(str, default `'asm'`)* — selects the
+  propagator used between successive surfaces.  Valid values:
+  - `'asm'` — exact angular-spectrum (default, the right choice
+    for almost everything).
+  - `'rs'` / `'rayleigh_sommerfeld'` — Rayleigh-Sommerfeld
+    Green's-function convolution (largest-angle / very-near-field
+    cases).  Compatible with `slant_correction=True`.
+  - `'fresnel'` — paraxial Fresnel ASM.  Faster than full ASM but
+    drops the $\theta^4$ correction; incompatible with
+    `slant_correction=True`.
+  - `'sas'` — scalable angular spectrum (Heintzmann-Loetgering-
+    Wechsler 2023).  Use for very large grid-output spacings or
+    grossly-tilted geometries; incompatible with `slant_correction=True`.
 
 ### Per-surface realism
 
@@ -438,9 +458,16 @@ straight ray-OPD gives a multivalued or singular phase.
   integral on every Nth pixel; bilinearly interpolate.  Use `4` or
   `8` for production at large N.
 - **`extract_linear_phase`** *(bool, default True)* — pre-fit and
-  drop the linear OPD component before the Chebyshev fit.  Repairs
-  the missing grating kick for diffractive surfaces at non-zero
-  orders; no-op for refractive-only systems.
+  drop the linear OPD component before the Chebyshev fit.  For
+  refractive-only systems with strong off-axis tilt (off-axis field
+  angles, decentered elements) this prevents the linear-ramp
+  component from dominating the polynomial fit and improves
+  residual accuracy.  For diffractive systems: the silent-drop
+  caveat above means the *grating-order* phase is dropped entirely
+  by this function; `extract_linear_phase` does *not* recover it.
+  If you've manually labelled a single diffraction order and want
+  its linear kick included in the post-Maslov fit, set this False
+  and apply the order-specific linear phase outside the function.
 - **`integration_method`** — `'quadrature'` (default) or
   `'stationary_phase'` (faster, less accurate near caustics).
 - **`collimated_input`** *(bool, default False)* — assume zero

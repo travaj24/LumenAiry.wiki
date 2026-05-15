@@ -81,7 +81,15 @@ param = lm.DesignParameterization(
     ],
 )
 
-# 3. Build the merit function
+# 3. Build the merit function.
+# Note: StrehlMerit(min_strehl=0.95) corresponds via Marechal
+# (S ~ exp(-(2π σ)²)) to sigma ~ 36 mwaves -- *tighter* than the
+# RMSWavefrontMerit(max_rms_waves=0.05) below.  Once Strehl
+# saturates, the RMS term is automatically satisfied.  This is a
+# deliberate choice for the demo (showing two merit families in
+# one example); for a real design either tighten the RMS bound
+# (e.g. max_rms_waves=0.03 to add a meaningful constraint) or
+# substitute SphericalSeidelMerit / MaxFNumberMerit / similar.
 merit = [
     lm.FocalLengthMerit(target=100e-3,           weight=1.0),
     lm.StrehlMerit(min_strehl=0.95,              weight=10.0),
@@ -273,8 +281,10 @@ RMSWavefrontMerit(max_rms_waves=0.07, n_modes=21,
 ```
 
 `weight × max(0, rms_waves - target)²`.  Decomposes the exit-pupil
-OPD onto the first `n_modes` Zernikes and computes the RMS of
-modes from index `exclude_low_order` onwards:
+OPD onto the first `n_modes` Zernikes (OSA/ANSI single-index
+convention -- `j=0` is piston, `j=1` is Y-tilt, `j=2` is X-tilt,
+`j=3` is defocus, `j=4` is astigmatism, ...) and computes the RMS
+of modes from index `exclude_low_order` onwards:
 
 - `exclude_low_order=1` keeps tilt + defocus in the metric (most
   conservative).
@@ -282,6 +292,11 @@ modes from index `exclude_low_order` onwards:
   "image-quality" RMS that ignores residual pointing).
 - `exclude_low_order=4` (**default**) also excludes defocus —
   the "after-best-focus" convention.
+
+> Indexing follows **OSA / ANSI** convention, not Noll.  If you're
+> coming from POPPy or an AO-community library that uses Noll
+> ordering ($j=1$ is piston), remap the per-mode coefficients
+> before comparing.
 
 #### `SpotSizeMerit`
 
@@ -428,6 +443,26 @@ Evaluate `sub_merit` at each wavelength and sum.  Also populates
 `ctx.efls_per_wavelength` so `ChromaticFocalShiftMerit` becomes
 useful.
 
+**Canonical achromatising composition** (e.g. doublet design):
+
+```python
+import lumenairy as la
+merit = [
+    la.FocalLengthMerit(target=100e-3, weight=1.0),
+    la.MultiWavelengthMerit(
+        wavelengths=[486e-9, 587e-9, 656e-9],
+        sub_merit=la.StrehlMerit(min_strehl=0.9), weight=1.0),
+    la.ChromaticFocalShiftMerit(weight=10.0),   # reads the EFL list
+]                                                  # MultiWavelengthMerit populated
+```
+
+`MultiWavelengthMerit` runs the wave leg at each wavelength and
+populates `ctx.efls_per_wavelength`; `ChromaticFocalShiftMerit`
+then minimises the spread.  Wrapping `ChromaticFocalShiftMerit`
+*inside* `MultiWavelengthMerit` would be circular (the child
+already reads the per-wavelength array the parent populates) --
+keep them as sibling entries in the merit list.
+
 #### `MultiFieldMerit`
 
 ```python
@@ -437,7 +472,16 @@ MultiFieldMerit(field_angles, sub_merit, weight=1.0)
 For each field angle, build a tilted plane wave, propagate, and
 evaluate `sub_merit`.  The angles are in radians (half-angle from
 the optical axis); tilt is applied in the y-direction
-(tangential).
+(tangential) only.
+
+For axisymmetric refractive systems this captures the on-axis +
+off-axis aberration content adequately.  For anamorphic,
+cylindrical, or off-axis-segment systems (where x- and y-field
+dependences are decoupled), pass separate per-axis field angles
+as tuples `(theta_x, theta_y)` via `field_angles=[(0, 5e-3),
+(5e-3, 0), ...]` — `field_angles` accepts either scalars
+(y-axis-only sweep) or `(theta_x, theta_y)` tuples for explicit
+2-D field-point control.
 
 #### `CompositeMerit`
 

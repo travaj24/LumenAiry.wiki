@@ -215,14 +215,19 @@ create_hermite_gauss(N, dx, w0, wavelength, m=0, n=0, x0=0, y0=0)
 Hermite-Gaussian mode `HG_mn` at the waist:
 
 ```
-E_mn(x, y) = H_m(√2 x / w₀) · H_n(√2 y / w₀) · exp(-(x²+y²)/w₀²)
+E_mn(x, y) = C_mn · H_m(√2 x / w₀) · H_n(√2 y / w₀) · exp(-(x²+y²)/w₀²)
 ```
+
+The implementation includes the standard power-normalisation
+prefactor `C_mn = sqrt(2/(π m! n! 2^(m+n))) / w₀`; the schematic
+above omits it for readability.  The integrated power
+$\int |E_{mn}|^2 \,dx\,dy = 1$ (modulo grid roundoff).
 
 - **`w0`** *(float, m)* — beam waist (1/e² **intensity** radius).
 - **`m`, `n`** *(int)* — transverse mode indices.  `(0, 0)` =
   fundamental Gaussian.
 
-Power-normalised; returns `(E, x, y)`.
+Returns `(E, x, y)`.
 
 ---
 
@@ -235,15 +240,20 @@ create_laguerre_gauss(N, dx, w0, wavelength, p=0, l=0, x0=0, y0=0)
 Laguerre-Gaussian mode `LG_pl`, complex-valued (carries OAM):
 
 ```
-E_pl(r, θ) = (r√2/w₀)^|l| · L_p^|l|(2r²/w₀²)
+E_pl(r, θ) = C_pl · (r√2/w₀)^|l| · L_p^|l|(2r²/w₀²)
               · exp(-r²/w₀²) · exp(i l θ)
 ```
+
+The implementation includes the power-normalisation prefactor
+`C_pl = sqrt(2 p! / (π (p + |l|)!)) / w₀`; the schematic above
+omits it for readability.  Integrated power
+$\int |E_{p\ell}|^2 \,r\,dr\,d\theta = 1$ (modulo grid roundoff).
 
 - **`p`** *(int)* — radial index (number of radial nodes).
 - **`l`** *(int)* — azimuthal index / topological charge / OAM.
   Sign of `l` determines the helicity of the spiral phase.
 
-Power-normalised; returns `(E, x, y)`.
+Returns `(E, x, y)`.
 
 ---
 
@@ -328,7 +338,15 @@ create_top_hat_beam(N, dx, diameter, wavelength=None, x0=0, y0=0)
 ```
 
 Uniform-intensity circular beam (flat-top); zero outside the
-specified diameter.  Power-normalised.  `wavelength` is reserved.
+specified diameter.  Power-normalised.
+
+- **`wavelength`** *(reserved)* — currently unused on this purely
+  spatial profile; the kwarg exists so the call signature mirrors
+  the wavelength-dependent factories.  Pass `wavelength=None` (the
+  default) or your simulation wavelength; either is accepted and
+  ignored.  Future versions may use it to thread wavelength
+  metadata into `Source` wrappers.
+
 Returns `(E, x, y)`.
 
 ## `create_annular_beam`
@@ -339,7 +357,8 @@ create_annular_beam(N, dx, outer_diameter, inner_diameter,
 ```
 
 Donut / annulus — uniform between the inner and outer diameters,
-zero elsewhere.  Power-normalised.  Returns `(E, x, y)`.
+zero elsewhere.  Power-normalised.  Same `wavelength`-is-reserved
+caveat as `create_top_hat_beam`.  Returns `(E, x, y)`.
 
 ---
 
@@ -375,11 +394,16 @@ Lambertian LED with both spatial and angular extent.
 - **`divergence_angle`** *(float, rad)* — half-angle of the
   emission cone.
 
-Returns `(E, source_angles, x, y)`.  The amplitude envelope `E` is
-a uniform disk; `source_angles` is a list of `(angle_x, angle_y)`
-samples covering the divergence cone (~21 samples in 3 rings) —
-feed them through `koehler_image` or `extended_source_image` to
-compute the partially-coherent field at a target plane.
+Returns a **4-tuple** `(E, source_angles, x, y)` — note this is
+*not* the standard `(E, x, y)` shape of the scalar source helpers.
+`E` is the spatial-envelope (uniform disk); `source_angles` is a
+list of `(angle_x, angle_y)` samples covering the divergence cone
+(~21 samples in 3 rings, uniform-solid-angle weighting that already
+absorbs the Lambertian $\cos\theta$ Jacobian); feed them through
+`koehler_image` or `extended_source_image` to compute the
+partially-coherent field at a target plane.  Destructure with
+`E, source_angles, x, y = la.create_led_source(...)` — using the
+3-tuple form `E, x, y = ...` will fail at runtime.
 
 ---
 
