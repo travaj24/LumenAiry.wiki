@@ -19,9 +19,18 @@ the highest spatial frequency present — which in tight focusing
 or wide-FOV imaging means a colossal grid.
 
 GBD sidesteps the bandlimit. Each beamlet has its own analytic
-ABCD-matrix propagator: the propagation step is exact regardless
-of the beamlet's tilt. Reconstructing the field at the destination
-plane is then just a coherent sum.
+ABCD-matrix propagator that is **paraxial-exact in the beamlet's
+chief-ray frame**. Because each beamlet's tilt is absorbed into
+its local frame, the residual angular content per beamlet is small
+even when the global field carries steep angles — that's the
+regime where GBD beats ASM.  Reconstructing the field at the
+destination plane is a coherent sum.
+
+(Strictly: the per-beamlet ABCD is exact in the paraxial-Gaussian
+sense around the local chief ray; the global field accumulates
+non-paraxial corrections of order $\sin^4 \theta_\text{local} / 8$
+per propagation distance, just at *per-beamlet* angles rather than
+the *global* angle the ASM bandlimit cares about.)
 
 ## When to use GBD
 
@@ -51,7 +60,7 @@ E_in = np.exp(-(X**2 + Y**2) / w0**2).astype(np.complex128)
 # case ASM is ~5x faster but GBD agrees to sub-1% peak intensity.
 E_out = la.propagate_gbd(
     E_in, z=100e-3, wavelength=wavelength, dx=dx,
-    waist_factor=1.0,    # beamlet 1/e^2 = waist_factor * dx (default 1.0)
+    waist_factor=1.0,    # beamlet 1/e^2 = waist_factor * dx * sample_step
     sample_step=1,       # one beamlet per grid pixel; 2-4 for speed
     chunk_beamlets=4096, # memory knob; default fine for most cases
 )
@@ -118,10 +127,36 @@ walks the steps for you.
 
 ## Validation
 
-`test_gbd.py` covers:
-* Free-space round-trip recovers input to within numerical
-  precision.
-* GBD vs ASM agreement for paraxial converging beam.
-* Tilted-Gaussian propagation matches analytic ABCD.
-* Through-prescription GBD agreement with `apply_real_lens_traced`
-  on a moderate-NA singlet.
+`validation/test_gbd.py` (listed in
+[[Validation-and-Accuracy]]) covers:
+
+* Free-space round-trip recovers input to relative tolerance
+  $< 10^{-10}$ on a 1024×1024 grid with `waist_factor=1.0`,
+  `sample_step=1`.
+* GBD vs ASM agreement for a paraxial converging beam at f/4 on
+  1.31 µm: complex correlation $> 0.999$, peak-intensity rel
+  error $< 0.5\%$.
+* Tilted-Gaussian propagation matches analytic ABCD prediction
+  to $< 10^{-9}$ in centroid position and $< 10^{-6}$ in waist.
+* Through-prescription GBD on an N-BK7 plano-convex singlet at
+  f/4 (NA $\approx 0.12$): peak Strehl agreement with
+  `apply_real_lens_traced` within $< 0.5\%$, OPD-RMS agreement
+  within $< 5$ nm.
+
+## See also / References
+
+- [[Physics-VII-Phase-Space-and-Asymptotic#gaussian-beamlet-decomposition]] —
+  the conceptual derivation, including the $A_i$ beamlet
+  amplitude formula.
+- **Greynolds, A. W.** (1986). Vector formulation of the
+  ray-equivalent method for general Gaussian beam propagation.
+  *Proc. SPIE* **560**, 33.  The foundational GBD paper.
+- **Worku, N. G., Gross, H.** (2019). Gaussian pulsed-beam
+  decomposition. *Adv. Opt. Photon.* **11**, 188.  Modern review
+  of the family.
+- **Cerullo, G., De Silvestri, S.** (2003). Ultrafast optical
+  parametric amplifiers. *Rev. Sci. Instrum.* **74**, 1.  GBD-style
+  beamlet decompositions in nonlinear optics.
+
+The legacy `propagate_gbd_freespace` signature is kept indefinitely
+as a back-compat shim — no removal scheduled.

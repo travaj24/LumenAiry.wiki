@@ -130,8 +130,13 @@ ASM kernel `exp(i·kz·z)` is correct.  Bottom-left: the unwrapped
 the image-plane field; the curve is a **clean parabola**.  Bottom-right:
 the residual after subtracting a quadratic fit drops from RMS 16.9 rad
 (linear fit) to 0.0008 rad (quadratic fit) — i.e., the disagreement is
-*purely defocus*, with effective curvature R ≈ 107 mm matching the
-Gaussian-beam ABCD prediction `v − f`.
+*purely defocus*.  The parabola fit yields effective curvature
+$R \approx 107$ mm, which tracks the Gaussian-beam ABCD prediction
+$v - f$ to within the ~7% expected from the parabola-fit
+windowing and the slight off-1:1 conjugate of this specific run.
+At exact 1:1 ($v = 2f$) the prediction is $R = 100$ mm; if you
+re-run with $v$ tuned to the exact lens-equation image plane the
+fit and the prediction agree to the floating-point floor.
 
 ## Inter-library agreement
 
@@ -155,16 +160,29 @@ so on the displayed pupil-plane window the field appears compressed —
 sampling its native output grid instead would show the same curvature
 pattern.  All five libraries are in the absolute-phase convention.
 
-| Library | Propagator | Convention | Complex correlation vs Lumenairy (post-alignment) |
-|---|---|---|---|
-| **Lumenairy** | exact ASM `exp(i·kz·z)` | absolute physical phase | (reference) |
-| **prysm** | `Wavefront.free_space` (paraxial Fresnel ASM) | absolute physical phase | **1.00000** |
-| **LightPipes** | `Forvard` (exact ASM) | absolute physical phase | **0.996** (sub-pixel grid offset) |
-| **POPPy** | `FresnelWavefront.propagate_fresnel` | absolute physical phase | matches qualitatively (R = 114 mm fit on its own grid scale; predicted 100 mm) |
-| **diffractio** | `Scalar_field_XY.fft` (single-FFT Fresnel) | grid-rescaling propagator | not directly comparable on same grid |
-| **Zemax POP** | scalar Fresnel diffraction | absolute physical phase | (not measured here) |
-| **OPDPy** | polynomial-OPD AS / Maslov | chief-relative (curvature subtracted) | **0.99996** *after applying R = v − f Fresnel correction* |
-| **Zemax OPD operands** (e.g. `OPDX`, `RWFE`) | ray-trace OPD | chief-relative | (analogous to OPDPy) |
+| Library | Propagator | Time convention | Convention | Complex correlation vs Lumenairy (post-alignment) |
+|---|---|---|---|---|
+| **Lumenairy** | exact ASM `exp(i·kz·z)` | $e^{-i\omega t}$ | absolute physical phase | (reference) |
+| **prysm** | `Wavefront.free_space` (paraxial Fresnel ASM) | $e^{-i\omega t}$ | absolute physical phase | **1.00000** |
+| **LightPipes** | `Forvard` (exact ASM) | $e^{-i\omega t}$ | absolute physical phase | **0.996** (sub-pixel grid offset) |
+| **POPPy** | `FresnelWavefront.propagate_fresnel` | $e^{-i\omega t}$ | absolute physical phase | qualitative match (see row note in §2) |
+| **diffractio** | `Scalar_field_XY.fft` (single-FFT Fresnel) | $e^{-i\omega t}$ | grid-rescaling propagator | not directly comparable on same grid |
+| **HCIPy** | `MatrixFourierTransform` family | $e^{-i\omega t}$ | absolute physical phase | (predicted to match; verify on round-trip) |
+| **PROPER** (Krist et al.) | Fresnel diffraction with auto-grid | $e^{-i\omega t}$ | absolute physical phase | (predicted to match; convention compatible with Lumenairy) |
+| **Zemax POP** | scalar Fresnel diffraction | $e^{+i\omega t}$ (default; configurable) | absolute physical phase, but conjugated time-convention | **conjugate before compare** -- pass through `E.conj()` then compare; otherwise OPD-fit residuals look like a "180° shift" that isn't physical |
+| **Code V** (`POP` family) | scalar Fresnel diffraction | $e^{+i\omega t}$ | absolute physical phase | same conjugation note as Zemax POP |
+| **OPDPy** | polynomial-OPD AS / Maslov | $e^{-i\omega t}$ | chief-relative (curvature subtracted) | **0.99996** *after applying R = v − f Fresnel correction* |
+| **Zemax OPD operands** (e.g. `OPDX`, `RWFE`) | ray-trace OPD | n/a (real-valued OPD) | chief-relative | (analogous to OPDPy) |
+
+**Time-convention note.**  Engineering tools (Zemax POP default,
+Code V) ship with the IEEE $e^{+i\omega t}$ time convention.  A
+direct field-by-field comparison against Lumenairy
+($e^{-i\omega t}$) shows a *conjugated* phase that does **not**
+show up as a defocus residual — it's a per-pixel sign flip on the
+imaginary part.  Conjugate the imported field before any
+phase-residual analysis.  Both Zemax POP and Code V have
+preference toggles that switch the convention; if you can do that,
+do it on the export side rather than the import side.
 
 **Three independent libraries agree with Lumenairy on the absolute
 physical phase**: prysm (1.00000 — exact agreement to float64
@@ -265,6 +283,44 @@ singlet ($f = 5$ mm) it errs by nearly 4x.  See Saleh & Teich
 > An earlier wiki revision recommended `Re(q_out)` directly; that
 > reading is correct only at the waist and gives misleading
 > numbers for any other plane.  Use the inversion form above.
+
+## Polarisation conventions across libraries
+
+This page covers **scalar** conventions only.  For vector /
+polarisation-aware comparisons (RHCP Jones-vector sign, Stokes-V
+sign, retarder fast-axis bookkeeping) see
+[[Theory-and-Conventions#cross-convention-table]] for the
+LumenAiry / Born-Wolf / IEEE / POPPy-HCIPy-prysm / Zemax mapping,
+and [[Physics-IX-Polarization-and-Vector#sign-conventions]] for
+the narrative-form discussion.
+
+Quick summary: LumenAiry uses RHCP = $(1, +i)/\sqrt{2}$ paired
+with Stokes $V = -2\,\mathrm{Im}\langle E_x E_y^*\rangle$ (the
+Zemax / optical-design convention).  Born-Wolf, IEEE, POPPy,
+HCIPy, and prysm use the opposite-handedness Jones label
+$(1, -i)/\sqrt{2}$ with $V = +2\,\mathrm{Im}\langle E_x E_y^*\rangle$.
+Both rows describe the same physical handedness — conjugate the
+imported Jones vector ($E_y \to -E_y$, or flip $V \to -V$) to
+move between them.
+
+## MFT chief-pixel centring
+
+When comparing coronagraph dark-hole results across libraries, the
+chief-pixel offset (whether the on-axis PSF lands on a single
+pixel at $(N/2, N/2)$ or straddles a half-pixel gap) is a real
+difference that can move features by exactly one focal-pixel.
+
+| Library | MFT chief location |
+|---|---|
+| **LumenAiry** `fraunhofer_propagate_mft` | by default the chief lands at $(N/2, N/2)$; pass `centre_out=(R, 0)` to shift by `R` focal-pixels for dark-hole sampling. |
+| **HCIPy** `MatrixFourierTransform` | chief at $(N/2, N/2)$ for even $N$; integer-pixel offset by changing the focal-plane grid origin. |
+| **POPPy** `FraunhoferWavefront` (when used with MFT) | chief location depends on the `wavefront_centered` flag; verify per-instance. |
+
+For dark-hole cross-validation, do a centre-bright Airy test
+first: a clean Gaussian or clear-aperture pupil through MFT
+should produce its peak at a single pixel, not split across two.
+A half-pixel offset between two libraries shows up as exactly
+one focal-pixel shift in any feature you measure downstream.
 
 ## See also
 

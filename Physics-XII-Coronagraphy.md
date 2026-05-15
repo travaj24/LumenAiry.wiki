@@ -69,12 +69,12 @@ contrast you get with no coronagraph at all.
 
 Direct imaging of unresolved exoplanets requires:
 
-| Target type | Required contrast | Required IWA |
-|---|---|---|
-| Hot Jupiter (self-luminous), late-thermal IR | $10^{-5}$ - $10^{-6}$ | 0.1 arcsec ~ 10 $\lambda/D$ |
-| Young giant planet (reflected light), near-IR | $10^{-7}$ - $10^{-8}$ | 0.05 arcsec ~ 3 $\lambda/D$ |
-| Mature Jupiter analog (reflected light), visible | $10^{-9}$ | 0.1 arcsec ~ 3 $\lambda/D$ |
-| **Earth-Sun analog** (reflected light), visible | $10^{-10}$ | 0.05 arcsec ~ 3 $\lambda/D$ |
+| Target type | Wavelength | Required contrast | Required IWA |
+|---|---|---|---|
+| Hot Jupiter (self-luminous), thermal IR | $\sim 5$ µm | $10^{-5}$ - $10^{-6}$ | 0.1 arcsec ($\sim 10\,\lambda/D$ on a ~10 m telescope) |
+| Young giant planet (reflected light), near-IR | $\sim 1.6$ µm | $10^{-7}$ - $10^{-8}$ | 0.05 arcsec ($\sim 3\,\lambda/D$ on a ~25 m telescope) |
+| Mature Jupiter analog (reflected light), visible | $\sim 0.55$ µm | $10^{-9}$ | 0.1 arcsec ($\sim 3\,\lambda/D$ on a ~3 m telescope) |
+| **Earth-Sun analog** (reflected light), visible | $\sim 0.55$ µm | $10^{-10}$ | 0.05 arcsec ($\sim 3\,\lambda/D$ on a ~7 m telescope) |
 
 The inner working angle (IWA) is the smallest angular separation at
 which a planet is detectable.  Closer separations require lower
@@ -83,9 +83,10 @@ finite in extent.  Most coronagraph architectures advertise IWAs
 around $1-3   \lambda/D$, with the smallest values restricted to
 charge-2 vortex masks under perfect wavefront control.
 
-For comparison, the diffraction floor at $r = 3   \lambda f / D$
-is approximately $5 \times 10^{-3}$ — eight orders of magnitude
-above the Earth-Sun bar.  The coronagraph has to bridge that gap.
+For comparison, the Airy-envelope intensity at $r = 3 \lambda f/D$
+is approximately $8/(\pi (3\pi)^3) \approx 3 \times 10^{-3}$ —
+seven to eight orders of magnitude above the Earth-Sun bar.  The
+coronagraph has to bridge that gap.
 
 ### The two failure modes
 
@@ -454,12 +455,20 @@ smooth-edged PSF with vastly reduced sidelobe levels — the PSF of
 $\cos^2$-apodised pupil has first sidelobes ~30 dB below peak
 (versus ~18 dB for the unapodised Airy).
 
-Apodised-pupil systems eliminate the focal-plane mask entirely
-(shaped-pupil coronagraph) or combine apodisation with a
-downstream Lyot architecture (apodised-pupil Lyot coronagraph,
-APLC).  The trade is reduced effective pupil area (and hence
-reduced angular resolution and throughput) for a clean PSF with no
-hard-edge ringing.
+Two related but distinct architectures use pupil-plane apodisation:
+
+- **Shaped pupil** (Kasdin / Vanderbei family): binary
+  transmission only, no focal-plane mask.  The pupil shape itself
+  creates a dark region in the science image.
+- **Apodised-pupil Lyot coronagraph (APLC)** (Soummer / Aime
+  family): graded transmission *plus* a focal-plane occulter
+  *plus* a Lyot stop.  The apodiser softens the pre-occulter PSF
+  so the post-Lyot dark hole is achievable with a much smaller
+  occulter than a bare Lyot.
+
+Both reduce effective pupil area (and hence angular resolution
+and throughput) in exchange for clean PSFs with no hard-edge
+ringing.
 
 ### Mathematical model
 
@@ -660,13 +669,16 @@ to subtract the speckle pattern.
 psf_coro, _ = la.compute_psf(E_after_coro, wl, f, dx, normalize='none')
 psf_ref, _ = la.compute_psf(E_pupil_clean, wl, f, dx, normalize='none')
 
-# Reduce to a radial contrast curve:
+# Reduce to a radial contrast curve.  Default azimuthal='mean'
+# gives the smooth-line summary that matches the visual eye; for
+# publication-grade reporting use 'rms', which is the 1-sigma noise
+# floor used in high-contrast papers (Mawet et al. 2014).
 curve = la.coronagraph_contrast_curve(
     psf_coro, psf_ref, dx_focal=dx,
     wavelength=wl, f_eff=f,
     n_radii=64,
     max_lam_over_D=20.0,
-    azimuthal='mean')      # or 'median' / 'rms'
+    azimuthal='rms')       # 'mean' (default), 'median', or 'rms'
 
 import matplotlib.pyplot as plt
 plt.loglog(curve['r_lam_over_D'], curve['contrast'])
@@ -784,8 +796,9 @@ fall off rapidly above that.
 The connection to coronagraphy: the function maximally concentrated
 inside a target region (the "dark hole") subject to a fixed pupil
 support is $\Psi_0^c$, the eigenfunction with the largest
-eigenvalue.  For a 1-D problem this is the Slepian function; the
-2-D circular case generalises to the **circular prolate
+eigenvalue.  For a 1-D problem this is the Slepian function
+(Slepian & Pollak 1961, the first of the five-paper BSTJ series);
+the 2-D circular case generalises to the **circular prolate
 spheroidals** of Slepian (1964) and the **generalised prolate
 spheroidals** of Frieden (1971).
 
@@ -805,11 +818,16 @@ profiles ($\cos^2$, Hanning, Sonine) of Section 4 are quick
 approximations that capture the qualitative behaviour but miss the
 optimal sidelobe suppression by 5-10 dB.
 
-The full theory is developed in Slepian (1964) and Frieden (1971);
+The full theory is developed in Slepian & Pollak (1961, 1-D),
+Slepian (1964, 2-D circular), and Frieden (1971, generalised);
 the coronagraph-specific construction is detailed in Soummer (2005)
 and Soummer et al. (2003).  For implementation, the scipy
 `special.pro_ang1` and `pro_rad1` routines give 1-D Slepian
-functions; 2-D circular prolate construction is most easily done
+functions but are real-valued only and accept only a narrow range
+of bandwidth parameter $c$; for modern high-contrast work prefer
+`scipy.signal.windows.dpss` (discrete prolate spheroidal sequences)
+in 1-D and the Soummer/Pueyo eigen-construction in 2-D circular.
+2-D circular prolate construction is most easily done
 by numerical eigendecomposition of the discrete circular-PSF
 operator.
 
@@ -937,10 +955,16 @@ zero to $10^{-6} - 10^{-9}$ depending on these three factors.
    Confidence Level and Sensitivity Limits in High-Contrast
    Imaging. *ApJ* **673**, 647.
 
-[9] **Slepian, D.** (1964). Prolate spheroidal wave functions,
+[9] **Slepian, D., Pollak, H. O.** (1961). Prolate spheroidal
+   wave functions, Fourier analysis and uncertainty - I.  *Bell
+   System Technical Journal* **40**, 43.  (The 1-D Slepian /
+   prolate-spheroidal foundation, first of a five-paper series.)
+
+[9b] **Slepian, D.** (1964). Prolate spheroidal wave functions,
    Fourier analysis and uncertainty - IV: Extensions to many
    dimensions; generalized prolate spheroidal functions.  *Bell
-   System Technical Journal* **43**, 3009.
+   System Technical Journal* **43**, 3009.  (The 2-D circular
+   generalisation used in this chapter.)
 
 [10] **Soummer, R., Pueyo, L., Sivaramakrishnan, A., Vanderbei, R.J.**
     (2007). Fast computation of Lyot-style coronagraph propagation.

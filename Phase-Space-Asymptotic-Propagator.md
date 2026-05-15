@@ -78,7 +78,12 @@ where
   `b = 2 pi i g - (2 / w_s^2) J*^T r* - (2 / w_p^2) (v_2* - v_2c)`,
 - `G_0 = exp(-|r*|^2/w_s^2 - |v_2* - v_2c|^2/w_p^2)`,
 - `Phi*, g, H*` are the OPD value, gradient, and Hessian at `v_2*`,
-- `w_s, w_p` are the source-plane and pupil-plane Gaussian waists,
+- `w_s, w_p` are the source-plane and pupil-plane Gaussian waist
+  parameters.  `w_s` has units of length (metres in the LumenAiry
+  convention) and is the source-plane 1/e amplitude width; `w_p` is
+  *dimensionless*, in the normalised pupil coordinate $v_2 \in [-1, 1]$
+  that the Chebyshev fit is built over -- so `w_p = 0.05` means
+  "5 % of the fit's normalised half-aperture".
 - `r* = s_1* - s_src`, `delta v* = v_2* - v_2c` are the source and
   pupil offsets at the stationary point.
 
@@ -95,7 +100,19 @@ correspond to the classical aberrations listed below.
 The table is from paper 2 §7.5; for code use see
 [`lg_seidel_label`](Function-Reference-Asymptotic#lg_seidel_label).
 
-| Output LG index `(p, ell)` | Angular behaviour | Classical name | Seidel coefficient |
+The decomposition lives in the **image plane**.  Each LG $(p, \ell)$
+indexes a Laguerre-Gauss eigenmode of the image-plane field; the
+final column gives the **pupil-plane** Hopkins-Welford WFE
+coefficient whose presence makes that image-plane LG amplitude
+non-zero.  In the geometric / asymptotic limit the two are dual:
+a pupil-plane $\rho^4$ phase (primary spherical, $W_{040}$)
+produces an image-plane PSF dominated by LG $(2, 0)$ (axisymmetric
+with two radial nodes); a pupil-plane $\rho^2 \cos\phi$ phase
+(coma, $W_{131}$) produces LG $(1, \pm 1)$; and so on.  The mapping
+is exact in the leading-order asymptotic; higher-order corrections
+mix neighbouring LG modes.
+
+| Image-plane LG index `(p, ell)` | Angular behaviour | Classical name | Pupil-plane Seidel/Hopkins coefficient |
 |---|---|---|---|
 | (0, 0) | axisymmetric, peaked | piston / Strehl | W_000 |
 | (1, 0) | axisymmetric, one node | defocus | W_020 |
@@ -107,6 +124,13 @@ The table is from paper 2 §7.5; for code use see
 | (0, ±2) | cos 2φ / sin 2φ | astigmatism | W_222 |
 | (1, ±2) | same, one radial node | secondary astigmatism | W_242 |
 | (0, ±3) | cos 3φ / sin 3φ | trefoil | W_333 |
+
+The pupil-plane Hopkins-Welford WFE form uses the *unnormalised*
+$W_{abc}$ convention (no σ-explicit factor on the field-height
+exponents).  This is the third convention in the wiki for the same
+quantity — see [[Function-Reference-Raytrace#seidel_wfe]] for the
+canonical mapping between Hopkins-Welford, σ-explicit Welford,
+and σ-absorbed forms.
 
 Driving `|L_{(2, 0), 0}|^2` to zero suppresses primary on-axis
 spherical aberration.  Driving `|L_{(1, 1), 0}|^2 + |L_{(1, -1), 0}|^2`
@@ -172,6 +196,48 @@ end-to-end paths:
 - **LGAberrationMerit**: evaluates without error, responds to a
   curvature change, returns a finite penalty when the prescription
   is degenerate (no exceptions propagated to the optimiser).
+
+## "Caustic-safe" — what that means
+
+The LG aberration-tensor path is called *caustic-safe* in the use
+table.  The full stationary-phase Maslov integral breaks down at
+caustics where the Hessian $H^*$ becomes singular and
+$\det M \to 0$.  LumenAiry's `LGAberrationMerit` handles this in
+two ways: (a) the chief-ray solve is constrained to pre-caustic
+regimes by the parameterisation that the optimiser walks, so the
+merit doesn't even try to evaluate past a caustic; (b) when the
+Hessian still ill-conditions on the way to a caustic, the
+numerical Wick-moment evaluation falls back to a regularised
+ridge on $M$ and returns a finite (large) penalty instead of
+NaN-poisoning the optimiser's gradient.  The net effect is that
+`LGAberrationMerit` does not silently produce bogus numbers near
+a caustic — it produces high merit values that push the optimiser
+away from the boundary.
+
+By contrast, `apply_real_lens_maslov` (the direct-quadrature
+counterpart) *is* caustic-safe in the textbook Maslov sense (the
+Chebyshev-fit canonical-map path handles a caustic crossing by
+construction).  Use the direct-quadrature path if you actually
+need to compute the field *through* a caustic; use the
+aberration-tensor path for diffraction-limited *design*
+optimisation that should stay well away from caustics.
+
+## References
+
+- **Paper 1** (Andrew Traverso, in preparation): "Phase-space
+  asymptotic propagators for sequential optics."  Treatment of
+  the LG modal basis, source/pupil canonical pairs, and the
+  Gaussian-integrand reduction used in §5 of this page.
+- **Paper 2** (Andrew Traverso, in preparation): "An LG
+  aberration tensor for diffraction-limited lens design."  The
+  leading-order propagator §4, higher-order corrections §6 and
+  §9, and the image-plane-to-Seidel mapping §7 referenced in this
+  page's mathematical foundation.
+
+Both papers are unpublished in-house treatments; the formulae in
+this page are reproduced from the working manuscripts.  Cite this
+wiki page directly for now; the papers will be linked here when
+arXived.
 
 ## See also
 
