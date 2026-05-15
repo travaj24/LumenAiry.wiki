@@ -2,6 +2,11 @@
 
 LumenAiry handles diffractive elements (DOEs, phase gratings, metasurfaces) through **wave-domain multiplication by a complex transmission function** — never through the ray tracer.  This page documents the model, the workflow pattern your simulation should follow, and a silent-drop pitfall to avoid.
 
+> **This page is the API and workflow reference for diffractive
+> elements.  For the textbook treatment — theory, derivations,
+> scalar-vs-vector boundary, sampling-Nyquist rationale — see
+> [[Physics-VIII-Diffractive-Optical-Elements]].**
+
 ## TL;DR
 
 A thin DOE is modelled by:
@@ -32,7 +37,12 @@ For the common case of a diffractive **lens** (focusing element), LumenAiry ship
 | `create_kinoform(..., n_levels=8)` | Multi-level quantized phase profile (etched DOE / SLM). | `sinc²(1/n_levels)` — ~95 % at 8 levels, ~99 % at 16. |
 | `create_fresnel_zone_plate(..., binary=True, n_zones=None)` | Classical amplitude FZP (`binary=True`, default; ~10 % efficiency) or Rayleigh-Wood phase FZP (`binary=False`; ~40 %). | ~10 % amplitude / ~40 % phase. |
 
-All three return the same shape as `create_microlens_array`: an `(N, N)` complex transmission ready to multiply onto a field at the DOE plane.
+All three return an `(N, N)` complex transmission ready to
+multiply onto a field at the DOE plane.  (`create_microlens_array`
+is a related factory in the same module that builds an
+array-of-thin-lenslets transmission with the same shape; see
+[[Function-Reference#doe--io-lumenairydoe]] for the full doe
+factory list.)
 
 ```python
 import numpy as np
@@ -51,7 +61,14 @@ pupil = la.apply_aperture(np.ones((256, 256), dtype=np.complex128),
 E_focus = la.angular_spectrum_propagate(pupil * T, 50e-3, 1.31e-6, 10e-6)
 ```
 
-Comparing the trio on identical 4 mm-aperture inputs (peak-to-edge intensity at the focal plane):
+Comparing the trio on identical 4 mm-aperture inputs at the
+50 mm focal plane.  "Peak-to-edge" here is the ratio of focal-
+plane peak intensity to the median intensity in an annulus at
+$r = 5\lambda f/D \approx 80$ µm from the geometric image of the
+chief ray.  The "edge" annulus is chosen to sit well outside the
+diffraction core (a few times the Airy radius) but well inside
+the simulation grid, so it captures stray-light leakage from
+higher-order kinoform contributions and FZP harmonic leakage:
 
 | Element | Peak-to-edge ratio |
 |---|---|
@@ -63,7 +80,22 @@ Comparing the trio on identical 4 mm-aperture inputs (peak-to-edge intensity at 
 | `create_fresnel_zone_plate(binary=False)` | ~7×10³ |
 | `create_fresnel_zone_plate(binary=True)` | ~3×10³ |
 
-The kinoform-`n_levels=2` and the phase FZP are mathematically equivalent (binary-phase zone plates) and match to numerical precision; the continuous-phase lens is the `n_levels → ∞` limit.
+Peak-to-edge is a *focal-plane PSF* metric, distinct from the
+first-order efficiency column in the factory table above.
+Efficiency is the fraction of power in the m=1 order (a property
+of the DOE alone, valued for power-budget calculations); peak-to-
+edge is the focal-plane stray-light contrast (a property of the
+PSF, valued for ghost / leakage analyses).  They are roughly
+related by $(\eta_1)^2 \cdot D_\mathrm{Airy}$ where
+$D_\mathrm{Airy}$ is the Airy-pattern dynamic range at the edge
+annulus, but the extra factor of $\sim$ 100 between $n = 8$ and
+$n = 2$ kinoforms comes from higher-order leakage onto the edge
+annulus, which isn't captured by $\eta_1$ alone.
+
+The kinoform-`n_levels=2` and the phase FZP are mathematically
+equivalent (binary-phase zone plates) and match to numerical
+precision; the continuous-phase lens is the `n_levels → ∞`
+limit.
 
 ---
 
@@ -166,7 +198,15 @@ The split-and-inject pattern above is the only correct workflow.
 
 ## Sign and centering conventions
 
-- **Sign convention.**  LumenAiry uses `exp(−i ω t)` time dependence (see [[Theory and Conventions]]).  Multiplying by `exp(+i · φ)` adds positive phase, the standard convention for a transmissive phase mask.  A converging wavefront acquires `exp(−i k r² / 2f)` — its negative quadratic phase combines correctly with a positive phase mask.
+- **Sign convention.**  LumenAiry uses `exp(−iωt)` time dependence
+  (see [[Theory and Conventions]]).  Transmissive masks apply
+  `t(x, y) = exp(+i · φ(x, y))`, where `φ` carries whatever sign
+  the design specifies — no implicit sign flip.  A converging-
+  lens DOE has `φ_lens(r) = −kr²/(2f)` (negative quadratic for
+  `f > 0`); multiplied as `exp(+i · φ_lens) = exp(−ikr²/(2f))`,
+  this gives the standard converging-wavefront transmittance.
+  Bake the sign into `φ` at construction time; the per-pixel
+  multiply does no sign manipulation of its own.
 - **Centering.**  `create_periodic_phase_mask` centres the unit cell at the simulation grid origin `(x=0, y=0)`.  If your design intent is for the DOE to be laterally offset (e.g., aligned to a specific emitter or to a Zemax aperture center), pre-shift the input field with a linear-phase ramp or roll the unit cell before calling.
 - **Absolute phase.**  Shifting the DOE by `Δx` multiplies the m-th order's coefficient by `exp(2πi · m · Δx / Λ)`.  For multi-emitter coherent systems, keep the centering consistent — every emitter must see the same DOE position.
 
@@ -187,9 +227,26 @@ If the simulation grid pitch is comparable to or larger than the DOE unit-cell p
 
 ## Phase quantization (Dammann)
 
-`makedammann2d` produces a discrete phase mask with a fixed number of levels (default 8: `0, π/4, π/2, …, 7π/4`).  This is a *design* constraint — IFTA at 8 levels gives ~few-percent amplitude ripple across the target orders.  The **simulation** faithfully renders whatever pattern the design produced; the orders come out as the Fourier coefficients of that quantized phase.  Increasing the level count tightens the design's amplitude uniformity; it doesn't affect simulation correctness.
+> **Coherent-uniformity caveat.**  `makedammann2d`'s IFTA
+> optimiser targets *amplitude* uniformity ($|c_{mn}|$ constant
+> across the target orders) and lets *phase* float
+> ($\arg c_{mn}$ converges to whatever the algorithm finds).
+> Pure beam-splitter use cases are unaffected (you only need
+> equal-power orders).  For coherent combining, multi-emitter
+> interferometry, or schemes that depend on specific inter-order
+> phase relationships you need an optimiser that targets phase
+> too — that's outside `makedammann2d`'s current scope.  This
+> is the most common surprise for users coming from the
+> coherent-VCSEL / phased-array side.
 
-The IFTA optimizer targets only **amplitude** uniformity across the orders, not specific order phases.  So `|c_{mn}|` is by-design uniform across the 12×12 target orders, but `arg(c_{mn})` is whatever the algorithm converges to.  For pure beam-splitter use cases this is fine.  For interferometric or coherent-combining schemes that depend on specific inter-order phase relationships, you'd need an optimizer that targets phase too — that's outside `makedammann2d`'s current scope.
+`makedammann2d` produces a discrete phase mask with a fixed
+number of levels (default 8: `0, π/4, π/2, …, 7π/4`).  This is a
+*design* constraint — IFTA at 8 levels gives ~few-percent
+amplitude ripple across the target orders.  The **simulation**
+faithfully renders whatever pattern the design produced; the
+orders come out as the Fourier coefficients of that quantised
+phase.  Increasing the level count tightens the design's
+amplitude uniformity; it doesn't affect simulation correctness.
 
 ---
 

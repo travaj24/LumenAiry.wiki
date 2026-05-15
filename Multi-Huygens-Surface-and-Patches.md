@@ -96,10 +96,27 @@ for a single patch:
 ## Reconstruction blending
 
 Output patches overlap; the reconstructor blends them with a
-raised-cosine window so the seams are continuous.
-`PatchGrid.blend_window` exposes the per-patch window if you
-need to weight an external metric (e.g. local Strehl) by the
-same support.
+raised-cosine ($\cos^2(\pi x / W)$) window so the seams are
+continuous.  `PatchGrid.blend_window` exposes the per-patch
+window if you need to weight an external metric (e.g. local
+Strehl) by the same support.
+
+The raised-cosine window is a strict partition of unity *only*
+at 50% overlap.  At lower overlaps the windows leave dips between
+patches; at higher overlaps they over-count the field.  The
+implementation renormalises so $\sum_i W_i(x) = 1$ globally
+(Voronoi-style partition of unity), so the only residual error
+is a higher-derivative discontinuity at patch edges.  Recommended
+overlap fraction: 30–50%; the Quickstart's 28.6% (140 µm patches
+on 100 µm pitch) is at the low end of "safe", with the seam
+discontinuity below the noise floor for typical aberration work.
+
+> **Caveat:** the Quickstart geometry uses 12×12 patches on a
+> 100 µm pitch with 140 µm halfwidth (so 40 µm overlap = 28.6%
+> of patch width).  A reader extracting these numbers and
+> applying them to a different geometry should re-check the
+> overlap fraction; a 25% configuration starts to show seam
+> ripple on aberration-limited spots.
 
 ## What MHS is NOT good at
 
@@ -122,9 +139,10 @@ same support.
 `design_optimize` accepts patch-aware merits via
 `LGAberrationMerit(field_points=..., image_points=..., ...)`
 where each `field_point` becomes the centre of a per-patch
-asymptotic fit. This is how the lumenairy multi-emitter
-optimization workflow (e.g. Design-71-style 12×12 fan-outs)
-gets per-frame aberration control without rebuilding fields.
+asymptotic fit.  This is how the LumenAiry multi-emitter
+optimisation workflow (one example: a 12×12 fan-out grid with
+per-emitter aberration control on each spot) keeps per-emitter
+aberration control without rebuilding fields per evaluation.
 
 ## API summary
 
@@ -145,11 +163,45 @@ deterministically.
 
 ## Validation
 
-`test_mhs.py` covers:
+`validation/test_mhs.py` (in the
+[[Validation-and-Accuracy]] inventory) covers:
+
 * Single-patch MHS reproduces a single canonical-fit
-  `propagate_modal_asymptotic` result.
-* 4-patch coverage of a 2x2 TX array reconstructs the same
-  total intensity (within blend window roundoff) as a single
-  big-grid run.
+  `propagate_modal_asymptotic` result to relative tolerance
+  $< 10^{-12}$ (round-trip identity within float64).
+* 4-patch coverage of a 2×2 TX array reconstructs the same total
+  intensity as a single big-grid run within $< 0.1\%$ over the
+  patch support (blend-window roundoff floor, with the
+  Voronoi-style partition-of-unity renormalisation).
 * Patch density agreement with the underlying field intensity
-  for `patches_from_field`.
+  for `patches_from_field`: within 5% per-patch.
+
+## Per-subdomain trade-offs
+
+The four `build_subdomain_*` variants form a fidelity hierarchy.
+Approximate per-patch cost + per-patch accuracy on a 6 mm box
+through an f/2 doublet:
+
+| Builder | Per-patch cost | Per-patch accuracy vs traced reference |
+|---|---|---|
+| `build_subdomain_asymptotic` | ~10 ms | $< 1\%$ on Strehl, $< 10$ nm RMS OPD for aberration-limited spots |
+| `build_subdomain_modal` | ~25 ms | $< 0.5\%$ on Strehl; the LG pre-decomposition reduces canonical-fit residual at the cost of a per-patch eigendecomp |
+| `build_subdomain_quadrature` | ~150 ms | $< 0.1\%$ on Strehl; direct asymptotic-integral quadrature, no Chebyshev fit |
+| `build_subdomain_traced` | ~1 s | gold standard; treat as the per-patch reference |
+
+For most production design work `build_subdomain_asymptotic` is
+the right choice; reach for `build_subdomain_traced` when
+validating a new patch grid or when the field crosses a caustic.
+
+## See also
+
+- [[Phase-Space-Asymptotic-Propagator]] — the per-patch
+  canonical-fit math (the `Phi(s2, v2)` and back-map `s1(s2, v2)`
+  polynomials that each subdomain builder produces).
+- [[Physics-VII-Phase-Space-and-Asymptotic#patches]] — the
+  textbook treatment of patch-grid arithmetic.  The 4.8 wiki
+  pass updated Physics VII §7's worked example so the
+  `patches_for_box` math matches a 5×5 grid for a 2 mm box at
+  25% overlap; the formula
+  $\mathrm{box}/(n - 2 \cdot \mathrm{overlap}) = \mathrm{halfwidth}$
+  gives the right halfwidth for any grid.

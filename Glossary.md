@@ -50,10 +50,12 @@ finer output sampling but `k²×` memory cost.
 The **MFT family** (`fresnel_propagate_mft` etc.) sidesteps this by
 using a Bluestein chirp-Z transform instead of an FFT for the forward
 step.  This lets you specify the output grid (`dx_out`, `N_out`,
-`centre_out`) independently of the input grid.  Cost: `O((N + M)
-log(N + M))` per axis vs `O(N² log N)` for the FFT — about the same
-for `N ≈ M`, dramatically cheaper than the zero-padding approach
-for `M << N` or `M >> N`.
+`centre_out`) independently of the input grid.  Cost (per axis):
+`O((N + M) log(N + M))` for MFT vs `O(N log N)` for the FFT — for
+2D outputs, square both numbers.  Roughly comparable when `N ≈ M`,
+dramatically cheaper than the zero-padded FFT equivalent
+(`O((N·k)² log(N·k))` for `k×`-finer sampling) for `M << N` or
+`M >> N`.
 
 When to use MFT: **whenever your output plane needs sampling that
 isn't the natural FFT pitch.**  In practice that's: PSF inspection
@@ -79,12 +81,23 @@ pitch differs).
   Represents fully-polarised light.
 - **Jones matrix** — 2×2 complex matrix that mixes Ex / Ey.  Applied
   via `apply_jones_matrix`.
-- **Mueller matrix** — 4×4 real matrix on Stokes vectors; LumenAiry
-  doesn't ship a dedicated Mueller path but you can build it via
-  `stokes_parameters(apply_jones_matrix(jf, J))` for any Jones J.
+- **Mueller matrix** — 4×4 real matrix on Stokes vectors.  For
+  **non-depolarising** elements LumenAiry builds a Mueller via
+  `stokes_parameters(apply_jones_matrix(jf, J))` for any Jones
+  $J$.  General depolarising optics (partial polarisers,
+  scattering surfaces) cannot be reduced to a single Jones
+  matrix; they need a weighted ensemble of Jones or a direct
+  Mueller / coherency-matrix representation — currently outside
+  LumenAiry's scope.
 - **Stokes parameters** — `(S0, S1, S2, S3)` = `(I, Q, U, V)`
   representing intensity and three polarisation differences.
-  Right-circular = `+V`.
+  Right-circular = `+V` under LumenAiry's physics/optics
+  convention with Jones vector $(1, +i)/\sqrt{2}$.  The IEEE /
+  antenna-engineering convention assigns the opposite handedness
+  to RHCP; see
+  [[Theory-and-Conventions#cross-convention-table]] for the
+  full mapping between LumenAiry, Born-Wolf, IEEE, and other
+  optical libraries.
 - **DOP** — degree of polarisation, `√(S1² + S2² + S3²) / S0`.
 
 ## Field-aberration vocabulary
@@ -106,16 +119,20 @@ pitch differs).
 ## Coronagraph vocabulary
 
 - **Lyot coronagraph** — the classical architecture: pupil → focal-
-  plane occulter (Lyot mask) → pupil → Lyot stop (annular pupil
+  plane occulter (focal-plane mask, FPM) → pupil → Lyot stop (annular pupil
   filter) → image.
 - **Vortex coronagraph** — replaces the occulter with a vortex
   phase mask `exp(i·l·θ)`; charge `l = 2, 4, 6, 8` are the standard
   values.  Better inner working angle than Lyot.
 - **Lyot stop** — annular pupil filter downstream of the focal-plane
-  mask.  Outer = 0.85–0.95 × entrance-pupil diameter.
+  mask.  Outer diameter = 0.85–0.95 × entrance-pupil diameter
+  (rejects the FPM's diffraction wings).  Inner diameter
+  (central obscuration) is typically 0.05–0.20 × entrance-pupil
+  diameter on VLT-style setups and is the parameter that primarily
+  sets the inner working angle vs throughput trade-off.
 - **APLC (Apodised-Pupil Lyot Coronagraph)** — adds an entrance-
   pupil apodiser that smooths the pupil edge, suppressing the PSF
-  diffraction wings before the Lyot mask sees them.
+  diffraction wings before the FPM sees them.
 
 ## Adaptive optics vocabulary
 
@@ -124,13 +141,64 @@ pitch differs).
   visible-light values are typically 5-20 cm.
 - **L₀** (outer scale) — largest turbulence eddy size.  `np.inf` for
   pure Kolmogorov, finite for von Kármán.
-- **WFS** (wavefront sensor) — typically Shack-Hartmann; outputs
+- **WFS** (wavefront sensor) — typically Shack-Hartmann (most
+  ground-based night-time AO).  Other architectures: **pyramid
+  sensors** (extreme AO + coronagraph-paired systems), **curvature
+  sensors** (legacy), **Zernike phase-contrast / Roddier sensors**
+  (low-order sensing).  Outputs
   slopes that get reconstructed into modal coefficients.
 - **DM** (deformable mirror) — actuator-grid mirror that applies a
   correcting phase.  LumenAiry's `DeformableMirror` is
   Gaussian-influence-function on a Cartesian grid.
 - **Closed loop** — sensor → reconstructor → integrator → DM.
   Repeats every WFS frame.
+
+## Acronyms used across the wiki
+
+A non-exhaustive index of acronyms used in the physics chapters,
+guides, and function reference.  Click the per-page link to find
+the term in context.
+
+| Acronym | Expansion | Where defined |
+|---|---|---|
+| ASM | Angular Spectrum Method | [[Physics-III-Free-Space-Propagation]] |
+| BFL / EFL / FFL | Back / Effective / Front Focal Length | [[Physics-V-Ray-Optics-and-Paraxial]] |
+| CGH | Computer-Generated Hologram | [[Physics-VIII-Diffractive-Optical-Elements]] |
+| Dammann | Dammann grating (binary-phase beam splitter) | [[Physics-VIII-Diffractive-Optical-Elements#dammann]] |
+| DM | Deformable Mirror | [[Physics-XI-Adaptive-Optics]] |
+| DOE | Diffractive Optical Element | [[Physics-VIII-Diffractive-Optical-Elements]] |
+| DOP | Degree Of Polarisation | this page |
+| FDE / FDTD | Finite-Difference Eigenmode / Time-Domain | (external) |
+| FOV | Field Of View | [[Physics-V-Ray-Optics-and-Paraxial]] |
+| FPM | Focal-Plane Mask (coronagraph occulter) | this page |
+| FZP | Fresnel Zone Plate | [[Physics-VIII-Diffractive-Optical-Elements]] |
+| GBD | Gaussian Beamlet Decomposition | [[Gaussian-Beamlet-Decomposition]] |
+| HFPI | Huygens-Fresnel Path Integration | [[Huygens-Fresnel-Path-Integration]] |
+| IFTA | Iterative Fourier-Transform Algorithm | [[Physics-VIII-Diffractive-Optical-Elements#dammann]] |
+| IWA / OWA | Inner / Outer Working Angle | [[Physics-XII-Coronagraphy]] |
+| KL | Karhunen-Loeve modes | [[Physics-XI-Adaptive-Optics]] |
+| LG / HG | Laguerre-Gauss / Hermite-Gauss | [[Physics-II-Sources]] |
+| MFT | Matrix Fourier Transform (Bluestein chirp-Z) | [[Physics-III-Free-Space-Propagation#mft-family]] |
+| MHS | Multi-Huygens Surface | [[Multi-Huygens-Surface-and-Patches]] |
+| MTF / OTF / PSF | Modulation Transfer Function / Optical Transfer Function / Point Spread Function | [[Physics-X-Coherence-and-Polychromatic]] |
+| NA | Numerical Aperture | [[Theory-and-Conventions]] |
+| OPD / OPL | Optical Path Difference / Optical Path Length | [[Physics-VI-Aberrations-and-WFE]] |
+| PIAA | Phase-Induced Amplitude Apodisation | [[Physics-XII-Coronagraphy]] |
+| PSF | Point Spread Function | [[Physics-X-Coherence-and-Polychromatic]] |
+| PV / RMS | Peak-to-Valley / Root-Mean-Square | [[Physics-VI-Aberrations-and-WFE]] |
+| RCWA | Rigorous Coupled-Wave Analysis | [[Physics-VIII-Diffractive-Optical-Elements#rcwa]] |
+| RS | Rayleigh-Sommerfeld | [[Physics-III-Free-Space-Propagation]] |
+| RW | Richards-Wolf integral | [[Physics-IX-Polarization-and-Vector#richards-wolf]] |
+| SAS | Scalable Angular Spectrum (Heintzmann-Loetgering-Wechsler 2023) | [[Physics-III-Free-Space-Propagation]] |
+| VCC | Vector Vortex Coronagraph | [[Physics-XII-Coronagraphy]] |
+
+Sub-field specialty terms (Seidel coefficients, Strehl /
+Maréchal, Airy disc, pincushion / barrel distortion, Petzval
+radius, sagittal vs tangential focus, étendue, principal planes,
+Greenwood frequency, isoplanatic angle, fitting / servo error,
+modal vs zonal AO control, beamlet bundle, complex source point,
+asymptotic limit) are defined inline in their primary chapters.
+Search the wiki for the term to find the canonical definition.
 
 ## See also
 
