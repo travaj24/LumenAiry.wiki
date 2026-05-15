@@ -51,11 +51,19 @@ end-to-end workflow:
 - **[[Function Reference Analysis]]** — beam metrics, Strehl,
   PSF/MTF, OPD extraction, Zernike decomposition, image-plane
   reference-sphere WFE, best-fit low-order aberration removal.
-- **[[Function Reference Raytrace]]** — sequential ray tracer,
-  Seidel coefficients, ABCD, spot diagrams, ray fans, paraxial
-  first-order data, grating diffraction-order shift
+- **[[Function Reference Raytrace]]** — sequential ray tracer
+  (`trace`, `trace_prescription`, `raytrace_system`), Seidel
+  coefficients (`seidel_wfe`, `seidel_field_sweep`,
+  `seidel_coefficients`), ABCD (`system_abcd`, `lens_abcd`),
+  paraxial first-order data (`first_order_data`,
+  `find_paraxial_focus`, `find_stop`, `compute_pupils`,
+  `refocus`), spot diagrams and ray fans, prescription helpers
+  (`find_lenses`, `surfaces_from_elements`,
+  `surfaces_from_prescription`), world-frame tracing for folded
+  designs (`world_surfaces_from_prescription`, `trace_world`,
+  `paraxial_focus_world`), grating diffraction-order shift
   (`apply_doe_phase_traced`), JAX-traceable trace (`trace_jax`,
-  `JaxRayState`).
+  `JaxRayState`, conversion utilities).
 - **[[Function Reference Optimization]]** — `design_optimize` plus
   the merit-term zoo (focal length, Strehl, RMS wavefront,
   match-ideal-system, Zernike-coefficient, **`LGAberrationMerit`**,

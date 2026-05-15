@@ -170,9 +170,22 @@ are flagged `alive=False` with `error_code = RAY_EVANESCENT`.
 
 Ray positions `(x, y, z)` and the OPL accumulator are *not*
 modified — the grating is treated as a thin diffractive surface
-that only redirects each ray.  The constant grating-order phase
-shift is *not* added to `opd`; if you need it, accumulate it
-manually after the call.
+that only redirects each ray.
+
+> **Foot-gun for hybrid ray + wave DOE workflows.**  The constant
+> per-order phase shift $\Delta \phi_m = m \cdot \phi_\mathrm{cell}$
+> (the diffraction-order's piston) is **not** added to the
+> `opd` accumulator.  If you then sum the per-order ray-traced
+> OPL with a wave-domain DOE multiplication (the `apply_real_lens`
+> + `* T_doe` workflow in [[Guide-DOE-Workflows]]), the constant
+> piston is missing from the ray leg and the two paths will
+> disagree on inter-order phase by an order-dependent constant.
+> For interference calculations between diffracted orders,
+> accumulate the constant manually after this call:
+> `result.opd += order_x * cell_phase_x + order_y * cell_phase_y`.
+> For a single-order trace (the common case) this is a global
+> piston and can be ignored; for multi-order coherent
+> interference it matters.
 
 **Two calling conventions:**
 
@@ -257,8 +270,21 @@ expressed as `L_new = L_in + m * lambda / Lambda`.  This is the
 standard 1st-order DOE / Dammann ray-tracing convention; it
 neglects the cosine factor that distinguishes `sin` from the
 direction cosine for very large grating angles.  For modest
-deflections (sub-100 mrad) the two are interchangeable to <1% even
-at the pupil edge.
+deflections (sub-100 mrad ~ 5.7°) the two are interchangeable
+to <1% even at the pupil edge.
+
+> **High-NA / wide-angle / metasurface caveat.**  For gratings
+> deflecting past ~5° (sin θ vs L diverge ~0.5%) or
+> metasurfaces with effective period $\Lambda \sim \lambda$
+> (where the propagating-order set itself is angle-dependent),
+> the paraxial form gives the wrong order direction at the
+> percent level.  Switch to the exact form `sin(theta_diff) =
+> sin(theta_in) + m * lambda / Lambda` and compute
+> `(L, M, N)_diff` directly from `theta_diff` and the azimuth.
+> For full metasurface analysis at the per-order level (including
+> non-trivial reflected orders and polarisation), use RCWA — see
+> [[Diffractive-Optical-Elements]] for the external-solver
+> escalation path.
 
 See also: [`trace`](#trace),
 [Diffractive Optical Elements](Diffractive-Optical-Elements).

@@ -181,13 +181,17 @@ Expected ballpark for this prescription:
   of $\sim 4$ mm and a D4σ of $\sim 8$ mm.
 - Strehl: > 0.99.  This is a stock BK7 singlet at f/8 — comfortably
   diffraction-limited at 1550 nm.
-- OPD RMS: a few nm — well below λ/14 (Maréchal's criterion,
-  $\sigma_\varphi \lesssim 0.45$ rad, i.e. OPD RMS $\lesssim
-  \lambda/14$).  Note: with `set_default_complex_dtype(np.complex64)`
-  the OPD floor sits at ~$\lambda \cdot 10^{-7} \approx 0.16$ pm
-  on float32 — well below "a few nm", but at higher Strehl
-  comparisons you may want to switch back to complex128 to keep
-  rounding noise out of the residual.
+- OPD RMS: a few nm — well below λ/14 (Maréchal-Strehl
+  diffraction-limited bound: Strehl ≥ 0.8 ⟺ RMS WFE ≤ λ/14,
+  equivalently $\sigma_\varphi \lesssim 0.45$ rad).  Note: with
+  `complex64` and a 200 mm carrier ($\sim 8 \times 10^8$ rad of
+  total phase), $10^{-7}$ relative carrier-phase precision puts
+  the OPD recovery floor at ~20 nm — close to the intrinsic
+  few-nm SA.  In practice the chief-phase subtraction in
+  `wave_opd_2d` removes the carrier first, so the residual stays
+  well below "a few nm", but at higher Strehl comparisons switch
+  back to `complex128` to keep rounding noise out of the
+  residual.
 
 If your numbers are wildly different, the most common causes are:
 
@@ -203,16 +207,28 @@ If your numbers are wildly different, the most common causes are:
 ## 7. Where to go from here
 
 - **Add aberrations:** swap `apply_real_lens` for
-  `apply_real_lens_traced` and crank `ray_subsample` up; you'll
-  start to see spherical aberration accumulate at f/2 and below.
+  `apply_real_lens_traced` and decrease `ray_subsample` (default
+  8; lower = denser ray launch, finer per-pixel OPD detail).  At
+  `ray_subsample=2-4` you'll start to see spherical aberration
+  accumulate at f/2 and below.
 - **Check sensitivity:** wrap the whole simulation in a
   `tolerancing_sweep` over decenters and tilts to see how much
-  Strehl you lose to a 50 µm decenter.
+  Strehl you lose to a 50 µm decenter.  Default `n_trials=11`
+  for `monte_carlo_tolerancing`; bump to 50-100 for production
+  Strehl-yield curves.
 - **Optimize:** define a `StrehlMerit + RMSWavefrontMerit` and
   let `design_optimize` find better surface curvatures.
 - **Move to GPU:** add `use_gpu=True` to every propagation /
-  lens call and re-run.  At `N=2048` the speedup is ~5x on a
-  consumer card.
+  lens call and re-run.  Realistic speedups vs multi-threaded
+  pyFFTW depend on the GPU and the workload: 5-30× at `N=2048`
+  on a consumer Ampere / Ada card (the lower end for FFT-heavy
+  ASM, the higher end for ray-trace-dominated traced paths).
+  Benchmark on your own hardware before relying on a specific
+  number.
+- **Reset the global dtype** if you set `complex64` at the start
+  and want to run other LumenAiry code in the same kernel:
+  `lm.set_default_complex_dtype(np.complex128)`.  A
+  `complex_dtype_context` manager is on the roadmap.
 
 The full validation suite under `validation/test_lenses.py`,
 `validation/test_propagation.py`, etc. has dozens more worked

@@ -319,8 +319,16 @@ ASM would exceed memory.
 class PatchGrid:
     centers: ndarray (Npatches, 2)   # (x, y) of each patch centre
     half_widths: ndarray (Npatches, 2)
-    apodisation: callable            # tapered window for blending
+    apodisation: callable            # see below
 ```
+
+`apodisation` is a callable with signature
+`apodisation(x_grid, y_grid) -> ndarray` (same shape as the
+broadcast meshgrid).  It returns the per-pixel window value
+(typically in `[0, 1]`) that smoothly tapers from 1 at the
+patch centre to 0 at the patch edge.  Use `patch_window(...)` to
+build a standard window function, or supply your own callable
+for non-standard tapers.
 
 ### `patches_for_box` / `patch_window`
 
@@ -330,7 +338,12 @@ patch_window(patch_size, kind='hann') -> ndarray
 ```
 
 Build a tiling of the input plane.  Patches overlap by `overlap`
-fraction; the window function smooths the join.
+fraction; the window function smooths the join.  Valid `kind`
+values: `'hann'` (default, $\cos^2$, the partition-of-unity
+window at 50% overlap), `'hamming'` (similar but with a small DC
+floor for less ringing), `'blackman'` (steeper roll-off, wider
+overlap recommended), `'tukey'` (flat-top with cosine edges; pass
+`alpha=` for the edge fraction).
 
 ### `combine_patch_fields`
 
@@ -392,13 +405,22 @@ class MhsPipeline:
 ### Subdomain factories
 
 ```python
-asm_subdomain(in_surface, z_target, **kwargs) -> MhsSubdomain
-aperture_subdomain(in_surface, aperture_mask, **kwargs) -> MhsSubdomain
-gbd_freespace_subdomain(in_surface, z_target, n_beamlets=21,
-                          **kwargs) -> MhsSubdomain
-prescription_subdomain(in_surface, prescription, **kwargs)
+asm_subdomain(in_surface, z_target, *, name='', **kwargs)
     -> MhsSubdomain
+aperture_subdomain(in_surface, aperture_mask, *, name='',
+                    **kwargs) -> MhsSubdomain
+gbd_freespace_subdomain(in_surface, z_target,
+                          n_beamlets=21, *, name='',
+                          **kwargs) -> MhsSubdomain
+prescription_subdomain(in_surface, prescription,
+                        *, name='', **kwargs) -> MhsSubdomain
 ```
+
+The `name` kwarg labels the subdomain's output surface for
+later retrieval with `MhsPipeline.get(name)` (used in the
+named-subdomain chaining pattern below).  Pass `name='stop'` to
+look the subdomain's output back up as `pipeline.get('stop')`;
+leave empty `name=''` for ad-hoc one-shot pipelines.
 
 Each factory wraps the corresponding low-level propagator into an
 `MhsSubdomain` so it can be added to a pipeline:
@@ -436,20 +458,56 @@ This is the entry point the GUI's "Custom MHS chain" dock drives.
 
 ```python
 propagate_huygens_fresnel_freespace(
-    E_in, z, wavelength, dx, **kwargs) -> ndarray
+    E_in, z, wavelength, dx, *, output_dx=None) -> ndarray
 propagate_huygens_fresnel_with_opl_callable(
-    E_in, opl_callable, z, wavelength, dx, **kwargs) -> ndarray
+    E_in, opl_callable, z, wavelength, dx,
+    *, output_dx=None) -> ndarray
 propagate_huygens_fresnel_through_prescription(
-    E_in, prescription, wavelength, dx, **kwargs) -> ndarray
+    E_in, prescription, wavelength, dx,
+    *, output_dx=None, **propagator_kwargs) -> ndarray
 ```
 
-Direct evaluation of the Huygens-Fresnel integral with a
-Van-Vleck stationary-phase correction.  Slower than ASM but
-handles arbitrarily curved wavefronts and lens-element OPL
-distributions (via the `opl_callable` form) without aliasing.
-Used internally by the asymptotic propagator family.
+Direct evaluation of the Huygens-Fresnel integral with the
+Van-Vleck-Pauli-Morette stationary-phase correction:
 
-See [[Huygens Fresnel Path Integration]] for the theory.
+$$
+E(\mathbf{r}_2) = \int K(\mathbf{r}_2, \mathbf{r}_1)\,E(\mathbf{r}_1)\,d^2\mathbf{r}_1,
+\quad
+K = \sqrt{\bigl|\det(-\partial^2 S/\partial \mathbf{r}_2 \partial \mathbf{r}_1)\bigr|}\,
+    e^{i S/\hbar - i\pi\nu/2}
+$$
+
+where $S = k \cdot \mathrm{OPL}$ is the optical-path action along
+the chief / stationary ray between $\mathbf{r}_1$ and
+$\mathbf{r}_2$, and $\nu$ is the Maslov index (number of caustic
+crossings).  The free-space variant evaluates $S$ as
+$k\sqrt{|\mathbf{r}_2 - \mathbf{r}_1|^2 + z^2}$; the
+`opl_callable` variant accepts a user-supplied
+`opl(r1_xy, r2_xy) -> opl_array` callable for the OPL between two
+ray-endpoints (used internally by the through-prescription
+variant, which integrates `opl_callable` via the per-pixel ray
+trace from `apply_real_lens_traced`).  Slower than ASM but
+handles arbitrarily curved wavefronts and lens-element OPL
+distributions without aliasing.
+
+**Validity envelope.**  VVPM is exact in the stationary-phase
+limit (one stationary point per source-receiver pair, well away
+from caustics).  At a caustic crossing the prefactor's $\det$
+goes to zero and the kernel diverges; the integral still
+converges because the contribution from the singular point is
+sub-leading, but the per-pixel accuracy degrades to
+$O(\epsilon^{1/2})$ rather than $O(\epsilon)$ in the asymptotic
+parameter $\epsilon = \lambda / L_\mathrm{system}$.  Past two or
+more caustic crossings the $\nu$ tracking is needed; the
+current implementation handles up to one caustic per leg.
+Validated against the LG aberration tensor's
+`propagate_modal_asymptotic` for a moderate aspheric singlet to
+relative error < 1e-4 in non-caustic regions.
+
+See [[Huygens-Fresnel-Path-Integration]] for the conceptual
+treatment + the Monte-Carlo-sampling variant (`HFPI` proper) and
+[[Phase-Space-Asymptotic-Propagator]] for the deeper VVPM
+derivation.
 
 ---
 
