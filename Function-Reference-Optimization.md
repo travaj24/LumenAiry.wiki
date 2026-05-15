@@ -606,19 +606,36 @@ artefact you carry forward into `apply_real_lens`,
 The merit-term zoo described above is NumPy-based: each
 `MeritTerm` subclass implements `evaluate(self, ctx)`.  For
 autodiff-driven optimisation, Lumenairy also ships JAX-native
-variants whose `evaluate_jax(ctx)` returns a `jax.Array`
-suitable for `jax.grad` / `jax.jit`.
+variants that carry a `build_args(x)` callable so `design_optimize`
+can pull an analytic Jacobian out via `jax.grad`.
 
 ### `JaxMeritTerm`
 
 ```python
 class JaxMeritTerm(MeritTerm):
-    def evaluate_jax(self, ctx: EvaluationContext) -> jax.Array: ...
+    def __init__(self, fn, weight=1.0, name='JaxMerit',
+                 *, build_args=None, real_part=True): ...
+    def evaluate(self, ctx) -> float: ...
+    def gradient_at_x(self, x: np.ndarray) -> np.ndarray: ...
 ```
 
-Base class for pure-JAX merit terms.  `design_optimize` with
-`backend='jax'` detects these and routes evaluation through the
-JAX path so the entire optimisation loop is differentiable.
+Differentiable merit term backed by a JAX-traceable callable
+`fn(*args) -> jax.Array`.  Two construction patterns:
+
+- **With `build_args(x)`** (preferred for autodiff): the optimiser
+  walks the parameter vector `x` directly into `fn`, and analytic
+  gradients fall out via `jax.grad`.  Set this for any term where
+  the dependence on `x` can be expressed in pure JAX.
+- **Without `build_args`** (fallback): `evaluate(ctx)` calls
+  `fn(ctx)` like a regular `MeritTerm`; finite-difference Jacobian
+  is used for that term.
+
+`design_optimize(..., jac='auto')` (the default) detects every
+`JaxMeritTerm` with `build_args` set, assembles their analytic
+Jacobian via `jax.grad`, and combines with finite differences for
+any non-JAX terms in the same composite merit.  There is no
+`backend=` keyword — JAX routing is fully controlled by the
+merit-term class and the `jac=` argument.
 
 ### `make_lg_aberration_merit_jax`
 

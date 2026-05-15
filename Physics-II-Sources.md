@@ -63,37 +63,52 @@ high angles.
 
 ### Spherical wave (point source)
 
-A spherical wave from a point source at $(x_0, y_0, z_0)$, sampled
-on the plane $z = 0$:
+A spherical wave from a point at $(x_0, y_0, z_0)$, sampled on the
+plane $z = 0$.  The sign of $z_0$ selects diverging vs converging
+under LumenAiry's $e^{-i\omega t}$ time convention:
 
 $$
-E(x, y) = A \frac{e^{i k r}}{r},
-\qquad r = \sqrt{(x - x_0)^2 + (y - y_0)^2 + z_0^2}.
+r = \sqrt{(x - x_0)^2 + (y - y_0)^2 + z_0^2}
+$$
+
+$$
+E(x, y) = \begin{cases}
+A\,e^{+i k r}/r, & z_0 \le 0 \;\text{(diverging — source before grid)} \\[2pt]
+A\,e^{-i k r}/r, & z_0 > 0   \;\text{(converging — focus after grid)}
+\end{cases}
 $$
 
 ```python
+# Diverging wave: source 250 mm before the grid
 E, x, y = la.create_point_source(
     N=1024, dx=5e-6, wavelength=1.55e-6,
-    x0=0.0, y0=0.0, z0=-0.250,        # source 250 mm before the grid
+    x0=0.0, y0=0.0, z0=-0.250,
+)
+
+# Converging wave: focus 100 mm past the grid
+E_c, _, _ = la.create_point_source(
+    N=1024, dx=5e-6, wavelength=1.55e-6,
+    x0=0.0, y0=0.0, z0=+0.100,
 )
 ```
 
-Sign convention: under the library's $e^{-i\omega t}$ time
-factor, $E = A\,e^{+ikr}/r$ is an **outgoing** spherical wave
-from $(x_0, y_0, z_0)$ for any sign of $z_0$.  Setting $z_0 < 0$
-places the virtual source behind the grid plane so the sampled
-wavefront diverges outward as you propagate forward in $+z$ —
-the standard use case.  Setting $z_0 > 0$ places the virtual
-source *ahead* of the grid plane, which still produces an
-outgoing wave from that point, **not** a converging wave; if
-you propagate forward, the field continues to spread, it does
-not focus.  To synthesise a converging beam, use
-`apply_thin_lens` (or any `apply_*_lens`) on a plane wave with
-a focal length of your choice, or set $z_0 < 0$ and propagate
-backward (`z` negative in subsequent propagator calls).
-$z_0 = 0$ degenerates to a delta-function spike at $(x_0, y_0)$
-— useful as an impulse for finding system PSFs (though
-`propagate_through_system` provides a cleaner API for that).
+Under $e^{-i\omega t}$, $e^{+ikr}/r$ is an outgoing (diverging)
+spherical wave and $e^{-ikr}/r$ is an incoming (converging) one,
+so the sign-flip in the formula is what makes
+`create_point_source(z0=+f)` produce a field that actually focuses
+at $z = +f$ after free-space ASM propagation.  Setting $z_0 = 0$
+gives a $1/r$ in-plane singularity (central pixel clamped to a
+finite floor) — rarely the right tool; for an impulse, set a
+single grid pixel to unit amplitude directly, or use a non-zero
+$z_0$ for a well-defined spherical wavefront.
+
+> **Behaviour change.**  Before 4.8 (this fix) the formula was
+> $E = A\,e^{+ikr}/r$ for *both* signs of $z_0$, which always
+> produced a diverging wave even when the caller wanted converging.
+> Code that relied on `z0 > 0` to model an incoming wave needs no
+> change — it now does what the docs always promised.  Code that
+> intentionally used `z0 > 0` to model a diverging source ahead of
+> the grid needs to flip to `z0 < 0`.
 
 The Nyquist constraint near the source axis is more severe than
 for a plane wave because the local tilt

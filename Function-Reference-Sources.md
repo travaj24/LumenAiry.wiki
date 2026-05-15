@@ -250,16 +250,30 @@ create_point_source(N, dx, wavelength, x0=0.0, y0=0.0, z0=0.0,
                     amplitude=1.0, dy=None)
 ```
 
+
+
 Spherical wave evaluated on the grid plane at `z = 0` from a point
-source at `(x0, y0, z0)`:
+at `(x0, y0, z0)`.  The sign of `z0` selects diverging vs converging:
 
 ```
-E(x, y) = A · exp(i k₀ r) / r,   r = √((x-x0)² + (y-y0)² + z0²)
+r = √((x-x0)² + (y-y0)² + z0²)
+E(x, y) = A · exp(+i k₀ r) / r       if z0 ≤ 0   (diverging)
+E(x, y) = A · exp(-i k₀ r) / r       if z0 >  0  (converging)
 ```
 
-- `z0 < 0` — source **before** the grid (diverging wave).
-- `z0 > 0` — source **after** the grid (converging wave).
-- `z0 = 0` — delta-like spike at `(x0, y0)`.
+- `z0 < 0` — source **before** the grid; wavefront at `z = 0` is
+  *diverging* (positive curvature), the classical outgoing spherical
+  wave under LumenAiry's `exp(-iωt)` time convention.
+- `z0 > 0` — focus **after** the grid; wavefront at `z = 0` is
+  *converging* (negative curvature), with sign flip to give an
+  incoming wave that focuses at `z = z0` after free-space propagation.
+- `z0 = 0` — `1/r` in-plane profile (the central pixel is clamped to
+  a finite floor); rarely the right tool — prefer a non-zero `z0`.
+
+> Before 4.8 (this fix) the formula used `exp(+i k₀ r)` for both
+> signs of `z0` and produced a diverging wave even when the caller
+> requested converging.  Code that relied on the broken `z0 > 0`
+> branch will now actually converge — review downstream tests.
 
 Returns `(E, x, y)`.
 
