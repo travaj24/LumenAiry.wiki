@@ -23,7 +23,7 @@ the conventions-only comparison.
 | **HCIPy** | Full HCI suite (coronagraphs, AO, atmospheric simulation, control loops) | [coronagraph templates](Function-Reference-Coronagraphs) + [AO primitives](Function-Reference-Adaptive-Optics) + `generate_turbulence_screen` |
 | **prysm** | PSF/MTF quality, matrix-DFT focus zoom, OPD-from-Zernike workflows | [`compute_psf`/`compute_mtf`](Function-Reference-Analysis) + [`fraunhofer_propagate_mft`](Function-Reference-Propagation#fraunhofer_propagate_mft) + Zernike helpers |
 | **Optiland** | Open-source sequential ray-tracing, lens design, optimisation | [Sequential ray trace](Function-Reference-Raytrace) + [`design_optimize`](Function-Reference-Optimization) |
-| **rayoptics** | Paraxial-first sequential ray-trace, image-plane diagnostics | [`first_order_data`](Function-Reference-Raytrace) + `seidel_coefficients` + [`eval_image_plane_wfe`](Function-Reference-Analysis) |
+| **rayoptics** | Paraxial-first sequential ray-trace, image-plane diagnostics | [`first_order_data`](Function-Reference-Raytrace#first_order_data) + [`seidel_coefficients`](Function-Reference-Raytrace#seidel_coefficients) + [`eval_image_plane_wfe`](Function-Reference-Analysis#eval_image_plane_wfe) |
 
 ## POPPy → LumenAiry
 
@@ -142,7 +142,7 @@ optical communication and for stellar amplitude scintillation
 | `prysm.focus_fixed_sampling` (matrix DFT focal zoom) | [`fraunhofer_propagate_mft`](Function-Reference-Propagation#fraunhofer_propagate_mft) | LumenAiry's MFT is Bluestein chirp-Z ($O(N^2 \log N)$ vs direct MDFT's $O(N^2 K^2)$).  Crossover where Bluestein wins is $N \approx 16$ in practice; by $N = 256$ Bluestein is faster by 4+ orders of magnitude.  Use direct MDFT only if you need to inspect the matrix explicitly. |
 | `prysm.Wavefront.free_space` (paraxial Fresnel ASM) | [`angular_spectrum_propagate`](Function-Reference-Propagation#angular_spectrum_propagate) (exact ASM) or [`fresnel_propagate`](Function-Reference-Propagation#fresnel_propagate) (paraxial Fresnel) | prysm's `free_space` is the paraxial-Fresnel form; LumenAiry's default ASM is the exact form (no paraxial approximation).  For fast f/# systems the two differ; see [[Phase-Conventions-and-Inter-Library-Comparison]] for a quantitative bound. |
 | `prysm.geometry.circle` | [`apply_aperture(..., 'circular')`](Function-Reference#optical-elements-lumenairy-elements) | |
-| `prysm.fringezernike.FringeZernike` | [`zernike_polynomial`](Function-Reference-Analysis) (OSA-indexed) -- convert via `zernike_index_to_nm` | LumenAiry uses OSA / ANSI ordering; prysm's Fringe ordering differs. |
+| `prysm.fringezernike.FringeZernike` | [`zernike_polynomial`](Function-Reference-Analysis) (OSA-indexed) -- use `zernike_index_to_nm(j_osa) -> (n, m)` to get the radial / azimuthal indices from an OSA single-index `j`.  prysm's Fringe ordering differs from OSA; build a permutation table by hand (Fringe→OSA) before remapping coefficients. |
 | Strehl ratio from peak PSF | [`strehl_ratio`](Function-Reference-Analysis#strehl_ratio) or `ImagePlaneWFE.strehl` | |
 | Polychromatic MTF | [`polychromatic_psf`](Function-Reference-Analysis#polychromatic_psf) -> `compute_mtf` | The polychromatic OTF is just `compute_otf(polychromatic_psf)`. |
 

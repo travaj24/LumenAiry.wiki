@@ -69,12 +69,20 @@ re-running `pip install`.
 | `[zarr]` | zarr | Same, in chunked Zarr format |
 | `[fits]` | astropy | `load_fits_field`, `save_fits_field` |
 | `[gui]` | PySide6, pyvista, pyvistaqt, h5py | Optical Designer GUI |
-| `[all]` | everything except `[gui]` and `[gpu]` | One-shot install for non-GPU users |
-| `[dev]` | pytest, pytest-cov | Running the validation suite |
+| `[all]` | everything except `[gui]` and `[gpu]` | One-shot install for non-GPU CPU-only users.  The exclusion of `[gpu]` is deliberate (CuPy is a multi-hundred-MB download and ROCm/CUDA-version-specific); a user calling `use_gpu=True` after `[all]`-only install will hit `ImportError: cupy not found`.  Add `[gpu]` explicitly. |
+| `[dev]` | pytest, pytest-cov | Running the `pytest`-based unit suite in `tests/unit/`.  The `validation/` suite uses its own minimal harness in `validation/_harness.py` and does **not** require pytest. |
 
 For most workflows: `pip install -e ".[all,dev]"` is the right
 default.  Add `[gpu]` if you have a CUDA GPU and want to flip
 `use_gpu=True`.  Add `[gui]` if you want the Optical Designer.
+
+**Conda / mamba.**  Users on conda-managed environments can
+install CuPy together with the CUDA toolkit via
+`conda install -c conda-forge cupy` (often easier than the pip
+path on shared HPC machines), then `pip install -e .` in the
+LumenAiry source tree for the package itself.  No `environment.yml`
+is shipped with the repo today — file an issue if you'd find one
+useful.
 
 ## GPU setup
 
@@ -99,10 +107,14 @@ pip install cupy-cuda11x       # CUDA 11.x
 **AMD (ROCm).**  Install the ROCm-flavored CuPy wheel that
 matches your installed ROCm version; everything else is identical
 to the CUDA path because both wheels expose the same `cupy`
-namespace:
+namespace.  Wheel names track the ROCm minor-version line and
+the published wheels lag the ROCm release line; **check
+[PyPI](https://pypi.org/) for the highest-numbered
+`cupy-rocm-X-Y` package that matches your ROCm install** rather
+than relying on the version pin below:
 
 ```bash
-pip install cupy-rocm-6-1      # ROCm 6.x (current supported line)
+pip install cupy-rocm-6-1      # ROCm 6.1.x (verify on PyPI first; -6-0 also published)
 pip install cupy-rocm-5-0      # ROCm 5.x
 ```
 
@@ -153,7 +165,9 @@ python validation/run_all.py test_lenses test_propagation
 
 - **`pyfftw` build fails on Windows** — the wheel sometimes lags
   the latest Python.  Either install a slightly older Python (3.12)
-  or skip the `[fft]` extra; the library falls back to NumPy FFTs.
+  or skip the `[fft]` extra; the library falls back through
+  `scipy.fft` (often 2-3× faster than `numpy.fft` for non-power-
+  of-2 sizes, same API, no compilation needed) to `numpy.fft`.
 - **`refractiveindex` not found** — it's listed as a hard
   dependency; double-check `pip install -e .` actually completed
   (re-run with `-v` if you're not sure).
