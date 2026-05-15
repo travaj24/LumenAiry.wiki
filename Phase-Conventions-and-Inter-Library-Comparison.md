@@ -59,9 +59,13 @@ Lumenairy's `angular_spectrum_propagate` uses the **exact ASM kernel**
 H(kx, ky) = exp( i · kz · z ),   kz = sqrt(k² − kx² − ky²)
 ```
 
-This is the textbook free-space Green's function for the Helmholtz
-equation; it accumulates the full physical phase `k · OPL` along
-every plane-wave component of the angular spectrum.  When you compose
+This is the textbook angular-spectrum transfer function for the
+Helmholtz equation; it accumulates the full physical phase
+`k · OPL` along every plane-wave component of the angular
+spectrum.  (Strictly, the *real-space* Helmholtz Green's function
+is $G(R) = e^{ikR}/(4\pi R)$ — the diverging spherical wave;
+$H(k_x, k_y) = e^{i k_z z}$ is its transverse Fourier transform
+applied as a per-plane-wave multiplier.)  When you compose
 the ASM legs of a system (object → lens → image), the on-axis chief
 phase comes out to `k · (u + n·t + v) ≈ k · OPL_chief` — a large
 constant that wraps modulo 2π.
@@ -98,6 +102,20 @@ Fresnel-diffraction phase that is not in the geometric OPL.  At the
 conjugate image plane, a Gaussian beam still has finite waist and its
 wavefront has curvature `R = v − f` (from Gaussian-beam ABCD
 propagation past the focal point).
+
+> **One-line derivation.**  The imaging-system ABCD matrix at
+> the geometric image plane satisfies $B = 0$ (the lens
+> equation).  For a Gaussian beam with input parameter
+> $q_\mathrm{in} = i z_R$ (waist at the front focal plane),
+> ABCD propagation gives
+> $1/q_3 = (C + D/q_\mathrm{in}) / (A + B/q_\mathrm{in}) = C/A + D/(A\,q_\mathrm{in})$
+> at $B = 0$.  For the standard imaging matrix
+> $M = T(v) \cdot L(f) \cdot T(u)$ with the lens equation
+> $B = u + v - uv/f = 0$, the ratio $C/A = 1/(v - f)$, so
+> $\mathrm{Re}(1/q_3) = 1/(v - f)$, i.e. $R = v - f$ exactly,
+> *regardless of the input beam's Rayleigh range*.  This is why
+> the residual is geometry-only and independent of input waist —
+> the input-beam terms collapse at $B = 0$.
 
 Lumenairy's ASM and the broader Fresnel/ASM family carry this
 curvature in `arg(E)` because they're optimised for downstream
@@ -163,7 +181,7 @@ pattern.  All five libraries are in the absolute-phase convention.
 | Library | Propagator | Time convention | Convention | Complex correlation vs Lumenairy (post-alignment) |
 |---|---|---|---|---|
 | **Lumenairy** | exact ASM `exp(i·kz·z)` | $e^{-i\omega t}$ | absolute physical phase | (reference) |
-| **prysm** | `Wavefront.free_space` (paraxial Fresnel ASM) | $e^{-i\omega t}$ | absolute physical phase | **1.00000** |
+| **prysm** | `Wavefront.free_space` (paraxial Fresnel ASM) | $e^{-i\omega t}$ | absolute physical phase | **1.00000** for this paraxial test (1 mm Gaussian, 100 mm propagation, NA ≲ 0.05).  prysm's paraxial Fresnel kernel $\exp(-i\pi\lambda z (f_x^2 + f_y^2))$ differs from LumenAiry's exact $\exp(ik_z z)$ by $\exp(iz(k_z - k + (k_x^2+k_y^2)/(2k)))$ per spatial-frequency component — relative error $\sim \lambda z \sin^4\theta / 8$.  At NA = 0.1 that's ~3 nrad (negligible); at NA = 0.5 that's ~2 rad (very significant).  Use prysm's form only in the paraxial regime where it is intended. |
 | **LightPipes** | `Forvard` (exact ASM) | $e^{-i\omega t}$ | absolute physical phase | **0.996** (sub-pixel grid offset) |
 | **POPPy** | `FresnelWavefront.propagate_fresnel` | $e^{-i\omega t}$ | absolute physical phase | qualitative match (see row note in §2) |
 | **diffractio** | `Scalar_field_XY.fft` (single-FFT Fresnel) | $e^{-i\omega t}$ | grid-rescaling propagator | not directly comparable on same grid |

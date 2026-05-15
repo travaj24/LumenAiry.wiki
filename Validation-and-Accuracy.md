@@ -36,6 +36,14 @@ on Python 3.11/3.12/3.13 across Ubuntu and Windows on every push.
 
 ## Headline accuracy claims
 
+This table mixes two distinct test families: **physics-accuracy**
+rows (does the math agree with the analytic / cross-engine
+reference to within tolerance?) and **infrastructure-correctness**
+rows for the 3.5.8 caching rewrite (does the cached path return
+bytewise-identical results to the un-cached path?).  Cache rows
+have "idempotent" or "cache" in the component name; everything
+else is physics-accuracy.
+
 | Component | Reference | Tolerance | Test file |
 |---|---|---|---|
 | ASM forward propagation | analytic plane-wave phase ramp | < 0.01 rad / 0.001 µm OPD | `test_propagation.py` |
@@ -48,7 +56,7 @@ on Python 3.11/3.12/3.13 across Ubuntu and Windows on every push.
 | RS `bandlimit=True` agreement at well-sampled z (3.5.8) | RS `bandlimit=False` | rel < 1e-6 | `test_propagation.py` |
 | Tilted-ASM H-cache idempotent (3.5.8) | bytewise repeat call | max diff = 0 | `test_propagation.py` |
 | SAS kernel-bundle cache idempotent (3.5.8) | bytewise repeat call | max diff = 0 (both branches) | `test_propagation.py` |
-| ASM-MFT input-H cache idempotent + reuse (3.5.8) | reference ASM | rel ~1.5e-14 | `test_propagation.py` |
+| ASM-MFT input-H cache idempotent + reuse (3.5.8) | reference ASM | rel < 2e-14 (typical 1.5e-14) | `test_propagation.py` |
 | `apply_real_lens_traced` low-NA | `apply_real_lens` (analytic) | rel peak diff < 2 % | `test_lenses.py` |
 | `apply_real_lens_traced_jax` (3.5.2) | NumPy `apply_real_lens_traced` | OPD diff < 10 nm RMS on a moderate singlet (target: < 6 nm typical) | `test_lenses.py` |
 | `jax.grad` through `apply_real_lens_traced_jax` (3.5.2) | finite differences | rel < 1e-3 | `test_lenses.py` |
@@ -269,6 +277,17 @@ magnitude below the OPD RMS depending on the lens — smaller-WFE
 lenses (L3, L11) give ~9 orders, larger-WFE lenses (L9 fast f/2)
 give ~12 orders) -- two independent implementations
 of the same trace algorithm producing bit-comparable output.
+
+> **The two tables compare at different planes.**
+> **Lum ↔ OPDPy** is compared at the **lens-exit plane** (chief-
+> relative OPL — both libraries' natural output).
+> **Lum ↔ rayoptics / Optiland / Zemax** is compared at the
+> **image plane** (Rayleigh-Sommerfeld OPD against a reference
+> sphere).  Both are physics-meaningful, but they are not the
+> same measurement, so the per-lens diff magnitudes are not
+> directly comparable across the two tables.  L11 thin happens
+> to give similar numbers at both planes; this is geometry
+> coincidence, not implicit agreement.
 
 #### Per-lens figures
 

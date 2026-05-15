@@ -387,6 +387,26 @@ call to verify.  If you cannot afford the grid, fall back to
 - **`parallel_amp_min_free_gb`** *(float, default 48.0)* — only
   spawn the parallel amplitude path if at least this much RAM is
   free.  Keeps the function from OOMing on memory-tight machines.
+- **`newton_amp_mask_rel`** *(float, default 1e-4)* — relative
+  intensity threshold for the Newton-inversion mask.  Pixels with
+  `|E|² < newton_amp_mask_rel × max(|E|²)` are excluded from the
+  ray-traced phase update; they keep the analytic baseline phase.
+  Default 1e-4 (-40 dB) discards near-zero pixels where Newton
+  would over-fit noise.  Lower for sharper aperture-edge OPDs;
+  higher to be more conservative.
+- **`newton_mask_dilate_coarse_px`** *(int, default 2)* — pixels
+  to dilate the Newton mask by on the coarse grid before
+  upsampling to the simulation grid.  Prevents the mask edge
+  from clipping the Newton-fit polynomial inside the
+  aperture-edge transition region.  Increase to 3-4 for very
+  steep aperture rolls; leave at 2 for typical lenses.
+- **`newton_max_iters`** *(int, optional)* — explicit cap on
+  Newton iterations per pixel.  Default `None` uses the internal
+  cap of 12 (matching `apply_real_lens_traced`'s OPD-extraction
+  Newton; cf. Physics V §2 quotes 10 for the surface-intersect
+  Newton, which is a different inner loop).  Lower to 6-8 for
+  speed on well-converged systems; raise to 20-30 for severely
+  aberrated geometries that need extra inner-loop steps.
 
 ### Limitations
 

@@ -104,13 +104,13 @@ The remaining modules are summarised below.
 
 | Function | What it does |
 |---|---|
-| `apply_mirror(E_in, R, wavelength, dx, ...)` | Curved-mirror phase (radius `R`); positive `R` = concave / converging. |
-| `apply_aperture(E_in, dx, shape, size, ...)` | Hard aperture stop.  `shape` is `'circular'`, `'square'`, `'annular'`, or `'custom'`. |
+| `apply_mirror(E_in, R, wavelength, dx, ...)` | Curved-mirror phase (radius `R`); positive `R` = concave / converging.  For mirrors, "positive R" means centre-of-curvature on the **reflection side** — equivalent to the source side for forward-propagating light, the Zemax mirror convention.  This is a different rule from the refractive-surface "transmission side" rule in [[Glossary]] §"Sign and unit conventions". |
+| `apply_aperture(E_in, dx, shape, params={...}, ...)` | Hard aperture stop.  `shape` is `'circular'`, `'square'`, `'annular'`, or `'custom'`; `params` is a dict with shape-specific keys (e.g. `{'diameter': D}` for circular, `{'inner': r1, 'outer': r2}` for annular, `{'width_x': L, 'width_y': L}` for rectangular).  An older positional `size=` form is accepted as an alias for the diameter; new code should use the explicit `params={}` dict to make the shape-key relationship clear. |
 | `apply_gaussian_aperture(E_in, dx, w, ...)` | Soft Gaussian apodisation of width `w`. |
 | `apply_mask(E_in, mask)` | Multiply by an arbitrary complex mask (DOE, attenuator, polarizer pattern). |
 | `zernike(n, m, rho, theta)` | Single Zernike `Z_n^m` evaluated on polar coords (alias of `analysis.zernike_polynomial` for ergonomics). |
 | `apply_zernike_aberration(E_in, dx, aperture, coeffs)` | Apply a Zernike-coefficient aberration map as a phase screen. |
-| `generate_turbulence_screen(N, dx, r0, L0, ...)` | Synthetic atmospheric phase screen via Kolmogorov / von Kármán PSD.  Returned as a real radian array — apply as `E_out = E_in * np.exp(1j * screen)`. |
+| `generate_turbulence_screen(N, dx, r0, L0, ...)` | Synthetic atmospheric phase screen via Kolmogorov / von Kármán PSD.  Returned as a real radian array — apply as `E_out = E_in * np.exp(1j * screen)`.  For polychromatic sims, regenerate the screen scaled by `λ_ref / λ` for each wavelength rather than reusing a single wrapped screen — the mod-$2\pi$ wrapping at one wavelength is not the mod-$2\pi$ wrapping at another, so naive reuse aliases. |
 | `apply_lyot_focal_plane_mask(E_in, dx, mask_diameter, profile='hard'/'gaussian'/'sin2')` | Focal-plane occulter (classical Lyot mask). |
 | `apply_vortex_phase_mask(E_in, dx, charge=2)` | Scalar vortex phase mask. |
 | `apply_lyot_stop(E_in, dx, outer_diameter, inner_diameter=0)` | Downstream pupil annulus. |
@@ -136,7 +136,7 @@ analysis.
 |---|---|
 | `koehler_image(object_field, illumination_NA, ...)` | Köhler-illumination imaging through a system; integrates over an angular spectrum of source angles. |
 | `extended_source_image(source_field, source_angles, ...)` | General partial-coherence imaging from a sampled extended source. |
-| `mutual_coherence(E_list, weights)` | Mutual coherence function from a list of field samples. |
+| `mutual_coherence(fields, dx)` | Mutual coherence matrix $\Gamma(\mathbf{r}_1, \mathbf{r}_2) = \langle E(\mathbf{r}_1) E^*(\mathbf{r}_2)\rangle$ along the central row $y = 0$.  Returns `(Γ, x)` with `Γ.shape = (N_x, N_x)`.  Restricted to the central row for memory (full 2-D Γ would be `N_y · N_x · N_y · N_x`); see [[Physics-X-Coherence-and-Polychromatic#mutual_coherence]] for the rationale. |
 
 ## Detector / wavefront sensing (`lumenairy.detector`)
 
@@ -151,7 +151,7 @@ analysis.
 |---|---|
 | `coating_reflectance(stack, wavelength, angle, polarization)` | Multilayer transfer-matrix reflectance / transmittance. |
 | `quarter_wave_ar(n_substrate, wavelength)` | Single-layer quarter-wave AR film (designed by index). |
-| `broadband_ar_v_coat(n_substrate, wavelength_range)` | V-coat broadband AR design. |
+| `broadband_ar_v_coat(n_substrate, wavelength_range)` | The legacy name confusingly combines two coating types: a true **V-coat** is a narrow-band 2-3-layer AR with a V-shaped reflectance notch at a design wavelength, while a **broadband AR (BBAR)** uses 4+ layers for ~3% reflectance across hundreds of nm.  The current function implements the BBAR variant — the "v_coat" suffix is a misnomer kept for back-compat.  Use `bbar_coating()` (4.7+ alias) in new code; `broadband_ar_v_coat` will be deprecated in 5.0. |
 
 ## Interferometry (`lumenairy.interferometry`)
 
@@ -319,7 +319,7 @@ Top-level constants and helpers for runtime backend selection:
 | `PYFFTW_AVAILABLE`, `CUPY_AVAILABLE`, `NUMEXPR_AVAILABLE` | True iff the optional package is importable. |
 | `available_cpus()` | Affinity-aware CPU count (respects cgroup, taskset, Windows mask). |
 | `set_fft_threads(N)`, `set_fft_fallback(bool)`, `reset_fft_backend()` | FFT thread / fallback control. |
-| `DEFAULT_COMPLEX_DTYPE`, `set_default_complex_dtype(dtype)`, `get_default_complex_dtype()` | Complex64 / complex128 switch. |
+| `DEFAULT_COMPLEX_DTYPE`, `set_default_complex_dtype(dtype)`, `get_default_complex_dtype()` | Complex64 / complex128 switch.  **Global process state** — every subsequent call inherits the value.  No `with`-context-manager variant yet (planned); reset explicitly with `set_default_complex_dtype(np.complex128)` after a single-precision block. |
 
 ## Progress reporting (`lumenairy.progress`)
 
@@ -336,5 +336,12 @@ Top-level constants and helpers for runtime backend selection:
 - [[Home]]
 - [[Installation]]
 - [[Quickstart]]
+- [[Glossary]] — definitions for the acronyms and specialist
+  terms used throughout the API surface (DOE, FZP, MFT, SAS,
+  Maslov, Petzval, Lyot, étendue, …).
 - [[Theory and Conventions]]
 - [[Tutorial-First-Propagation]]
+- [[Phase-Conventions-and-Inter-Library-Comparison]] — when
+  comparing against Zemax / POPPy / prysm / HCIPy outputs.
+- [[Validation-and-Accuracy]] — per-function tolerance numbers
+  with the corresponding `test_*.py` file.
