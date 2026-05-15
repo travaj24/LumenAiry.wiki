@@ -444,7 +444,13 @@ boundary, which keeps a single code path for all backends.  See
 
 ## 6. Data contracts: Field and Result
 
-LumenAiry has two pieces of light-weight, opt-in state.
+LumenAiry has two pieces of light-weight, opt-in state.  The
+narrative below explains *why* they exist and how they fit into the
+larger flow.  The **canonical API tables** for both dataclasses
+live in [Function-Reference-Sources](Function-Reference-Sources#source);
+treat that page as the single source of truth and report any drift
+between this section and that page as a bug against the foundations
+chapter (this page summarises; the reference defines).
 
 ### The `Source` (bundled field + metadata)
 

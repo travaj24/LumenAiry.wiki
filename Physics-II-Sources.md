@@ -692,9 +692,11 @@ modes.
 ## Appendix A. The Source dataclass
 
 The `lumenairy.Source` dataclass wraps a field + metadata for
-chainable propagation.  See
-[[Function-Reference-Sources#source]] for the API; here is the
-ergonomic version of the worked example above:
+chainable propagation.  The **canonical API tables** for `Source`
+and the related `PropagationResult` live in
+[Function-Reference-Sources](Function-Reference-Sources#source);
+this appendix only shows the ergonomic version of the worked
+example above:
 
 ```python
 import lumenairy as la

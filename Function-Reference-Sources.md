@@ -89,6 +89,73 @@ who want to chain.
 
 ---
 
+## `PropagationResult`
+
+```python
+PropagationResult(field, dx, wavelength, z=None, method=None,
+                  history=None, metadata=None)
+```
+
+Dataclass returned by `propagate(..., return_result=True)` and by
+`Source.propagate()` (the bare `propagate(...)` and legacy
+`angular_spectrum_propagate(...)` default to a raw ndarray for
+backward compatibility — pass `return_result=True` to get this
+container instead).
+
+**Attributes**
+
+| Attribute | Description |
+|---|---|
+| `field` | Exit-plane complex field on the *output* grid. |
+| `dx` | Sample spacing on the **output** grid (= input `dx` for grid-preserving propagators; = `output_dx` for Fresnel-MFT, Fraunhofer-MFT, and other grid-changing modes). |
+| `wavelength` | Vacuum wavelength threaded through. |
+| `z` | Exit-plane `z` coordinate (when meaningful — `None` for grid-only operations). |
+| `method` | Method label: `'asm'`, `'gbd'`, `'mhs:gbd'`, … |
+| `history` | List of `(label, field, dx)` tuples for multi-stage propagators (MHS, multi-Z chains). |
+| `metadata` | Free-form dict for propagator-specific extras (e.g. patch grid for MHS, beamlet count for GBD, RNG seed for HFPI). |
+
+**Properties / methods**
+
+- `result.shape` — `(Ny, Nx)`.
+- `iter(result)` returns `(field, intermediates)` for the legacy
+  `E, intermediates = propagate_through_system(...)` unpack.
+- `intermediates` — shorthand for `[h[1] for h in history]`.
+- `np.asarray(result)` returns `field` (via `__array__`).
+- `result.to_source()` — drop back into a fresh `Source` for
+  another `.propagate()` call.  Wavelength, output `dx`, and
+  `name` (with method trace) carry over.
+
+**Grid-preserving vs grid-changing propagators**
+
+`PropagationResult.dx` always reflects the *output* sample
+spacing.  Grid-preserving (`asm`, `gbd`, `mhs`, near-field
+Huygens-Fresnel): equals input `dx`.  Grid-changing (`fresnel`,
+`fresnel_mft`, `fraunhofer`, `fraunhofer_mft`): equals the
+computed or requested output `dx`.  When chaining via
+`Source.propagate(method='fresnel_mft', z=z, output_dx=new_dx)`
+the returned `Source` carries `new_dx` so the next call sees the
+correct pitch.
+
+```python
+import lumenairy as la
+src = la.Source.gaussian(w0=1e-3, N=512, dx=5e-6, wavelength=1.31e-6)
+res = la.propagate(src.E, method='fresnel_mft', z=0.1,
+                   wavelength=1.31e-6, dx=5e-6, output_dx=1e-6,
+                   return_result=True)
+print(res.method, res.dx, res.shape)   # 'fresnel_mft' 1e-06 (512, 512)
+src2 = res.to_source()                  # ready for next propagate
+```
+
+**Note on this page as the consolidated home.**  Earlier wiki
+revisions described `Source` and `PropagationResult` separately in
+[Physics I §6](Physics-I-Foundations#6-data-contracts-field-and-result)
+and [Physics II Appendix A](Physics-II-Sources#appendix-a-the-source-dataclass),
+sometimes with subtly different field tables.  This page is the
+single source of truth — the physics chapters now cross-link here
+rather than re-declaring the schema.
+
+---
+
 ## `create_gaussian_beam`
 
 ```python

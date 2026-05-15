@@ -297,6 +297,17 @@ ASM-style two-FFT propagation, but the algebraic simplification lets
 us collapse the whole pipeline to a *single* FFT - at the price of
 producing the field on a different output grid.
 
+This three-line sketch loses the Green's-function step; **the
+full derivation lives in [Appendix A](#appendix-a-deriving-fresnel-from-asm)**
+of this chapter, which expands the square root to the next order
+and traces through to the spatial-domain $h_{\text{Fresnel}}(x, y;
+z) = e^{i k z}/(i \lambda z) \cdot e^{i k(x^2+y^2)/(2z)}$ form
+used throughout.  Other chapters that need the Fresnel kernel
+([Physics IV](Physics-IV-Lenses-and-Refraction) §1 for thin-lens
+contrast, [Theory-and-Conventions](Theory-and-Conventions) §5 for
+propagator-vs-real-lens distinctions) cite that appendix rather
+than re-deriving.
+
 ### Mathematical model
 
 Combining the two transforms with the quadratic chirp,

@@ -143,6 +143,21 @@ that integrates the OPD through the actual glass thickness.
 > field; [[Physics-VI-Aberrations-and-WFE]] for how departures
 > from the ideal $T(r)$ above generate Seidel and Zernike content.
 
+> **Lens chirp vs Fresnel chirp — easy to conflate.**  The
+> thin-lens transmission $T = \exp(-ikr^2/(2f))$ derived in this
+> section, and the Fresnel propagator's free-space chirp
+> $\exp(+ikr^2/(2z))$ in
+> [Physics-III-Free-Space-Propagation Appendix A](Physics-III-Free-Space-Propagation#appendix-a-deriving-fresnel-from-asm),
+> look identical except for the sign and the meaning of the
+> denominator.  They are different physics: the lens phase is a
+> *transmission* (an instantaneous wavefront curvature added at
+> $z=0$), while the propagator chirp is the *Green's function for
+> free-space propagation* over distance $z$.  Imaging at $z = f$
+> with a lens-of-focal-$f$ at the aperture works because the two
+> chirps cancel in the paraxial Fourier-transform sense.  Do not
+> apply both with the same sign or you will accidentally model a
+> double-curvature element.
+
 ---
 
 ## 2. Spherical, aspheric, conic surfaces: sag formulas

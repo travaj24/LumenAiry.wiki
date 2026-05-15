@@ -175,14 +175,42 @@ $(1, +i)/\sqrt{2}$, the consistent Stokes-V definition is
 
 $$S_3 = V = -2 \, \mathrm{Im}\langle E_x E_y^* \rangle,$$
 
-which gives $V > 0$ for RHC.  Some references (Born & Wolf,
-Hecht, RF/antenna IEEE) use the opposite-sign definition
-$V = +2 \, \mathrm{Im}\langle E_x E_y^* \rangle$ combined with
-RHC = $(1, -i)/\sqrt{2}$ — both conventions agree on the
-physical handedness, but the Jones-vector and $V$-sign labels
-flip together.  If you import IEEE-convention Jones / Stokes
-data, flip $E_y \to -E_y$ (or equivalently $V \to -V$) before
-feeding it to LumenAiry's polarization routines.
+which gives $V > 0$ for RHC.
+
+### Cross-convention table
+
+Different communities pair the time-harmonic, RHCP Jones vector,
+and Stokes-V definitions differently.  All three rows below
+describe the *same* physical handedness — they just label the
+basis vectors and the Stokes coefficient with opposite signs.
+Pick a row, stay on it, and use this table when interoperating
+with data from another tool.
+
+| | Time convention | RHCP Jones | Stokes $V$ | $V > 0$ means |
+|---|---|---|---|---|
+| **LumenAiry** | $e^{-i\omega t}$ | $(1, +i)/\sqrt{2}$ | $-2\,\mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
+| **Born & Wolf, Hecht** (physics optics) | $e^{-i\omega t}$ | $(1, -i)/\sqrt{2}$ | $+2\,\mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
+| **IEEE / antennas / RF** | $e^{+j\omega t}$ | $(1, -j)/\sqrt{2}$ | $+2\,\mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
+| **POPPy, HCIPy, prysm** | $e^{-i\omega t}$ | $(1, -i)/\sqrt{2}$ | $+2\,\mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
+| **Zemax** | $e^{-i\omega t}$ | $(1, +i)/\sqrt{2}$ | $-2\,\mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
+
+LumenAiry's row matches Zemax (the "source-frame" optical-design
+convention); the other three optical libraries plus IEEE use the
+"opposite-handedness Jones label" convention.  This is a labelling
+choice, not a physics disagreement — but the labels propagate
+into every downstream Stokes plot.
+
+**Translation rule.**  To import data following any of the
+non-LumenAiry rows above, conjugate the Jones vector
+($E_y \to -E_y$), or equivalently flip Stokes $V \to -V$.  After
+the flip the field is in LumenAiry's row and feeds into the
+library's polarization routines correctly.  Re-flip on export if
+the downstream tool expects its own convention back.
+
+Also note: Sections [1 Sign Conventions](#1-sign-and-time-harmonic-convention)
+and [Physics-IX §1](Physics-IX-Polarization-and-Vector#sign-conventions)
+repeat this point in narrative form — this table is the canonical
+reference; downstream chapters link here.
 
 ## 8. What is *not* assumed
 
