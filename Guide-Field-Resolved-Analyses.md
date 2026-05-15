@@ -26,7 +26,16 @@ These are the bread-and-butter of lens design.  4.4 made them all available from
 
 ## 2. `distortion_vs_field` and `distortion_grid`
 
-Geometric distortion is the deviation of the actual chief-ray image height from the paraxial `f*tan(theta)` reference.  Positive distortion = pincushion (image stretched outward), negative = barrel (image compressed inward), mixed = both signs across the sweep (typical of well-corrected wide-field lenses).
+Geometric distortion is the deviation of the actual chief-ray image height from the **rectilinear** reference $h_{\text{paraxial}} = f \tan\theta$.  Positive distortion = pincushion (image stretched outward), negative = barrel (image compressed inward), mixed = both signs across the sweep (typical of well-corrected wide-field lenses).
+
+> **Wide-field / fisheye note.**  `distortion_vs_field` uses the
+> rectilinear projection only.  Fisheye lenses are designed
+> against a *different* reference (equidistant $h = f\theta$,
+> equisolid $h = 2f \sin(\theta/2)$, stereographic $h = 2f \tan(\theta/2)$,
+> orthographic $h = f \sin\theta$); their distortion against
+> $f \tan\theta$ is dominated by the projection choice and isn't
+> meaningful in isolation.  For fisheye work, compute the chief-ray
+> heights directly and compare to the appropriate target projection.
 
 ```python
 import numpy as np
@@ -52,8 +61,8 @@ The returned `DistortionVsField` dataclass carries `theta_deg`, `h_chief` (actua
 
 **Interpretation:**
 
-* **Pincushion** (positive distortion) -- image stretched radially outward.  Common for objectives with the stop behind the lens.
-* **Barrel** (negative distortion) -- image compressed radially inward.  Common for objectives with the stop in front of the lens.
+* **Pincushion** (positive distortion) -- image stretched radially outward.  *Heuristic:* common for objectives with the stop behind the lens; for symmetric / compound systems both signs can arise from element-by-element contributions, so use the heuristic for sanity-checking only.
+* **Barrel** (negative distortion) -- image compressed radially inward.  *Heuristic:* common for objectives with the stop in front of the lens.
 * **Mixed** -- the sign of the distortion curve changes across the field.  Well-corrected zoom lenses and photographic objectives are often designed this way to bring `max(|distortion|)` to a minimum.
 
 For a 2-D distortion map (chief rays on an `n_grid x n_grid` mesh of field angles), use `la.distortion_grid`:
@@ -204,7 +213,7 @@ for theta, frac in zip(ri.fields_deg, ri.relative_illumination):
 
 The returned `RelativeIllumination` dataclass also carries `n_launched`, `n_transmitted`, and `transmission` (raw survival fraction, not yet normalised).
 
-**Pure-geometric.**  This analysis does **not** include the cos^4(theta) radiometric falloff that you'd expect from a Lambertian source filling the entrance pupil.  Apply that separately if you need the full radiometric illumination, typically as a post-multiplication:
+**Pure-geometric.**  This analysis does **not** include the cos⁴(θ) radiometric falloff.  The cos⁴ law derives from a *distant extended Lambertian source* (uniform sky, distant illuminator) imaged onto a flat focal plane — the four cosine factors come from aperture foreshortening, image foreshortening, inverse-distance-squared, and Lambertian emission.  For a finite-distance Lambertian source close to the lens, the falloff is more complicated than cos⁴; for a point source there is no Lambertian falloff at all (only geometric vignetting).  Apply the radiometric weighting separately, post-multiplication, when the assumption applies:
 
 ```python
 total_illumination = ri.relative_illumination * np.cos(np.radians(ri.fields_deg)) ** 4
@@ -216,7 +225,7 @@ A wave-optics or vignetting-aware radiometry pipeline would compose these two.  
 
 ## 7. `field_aberration_sweep` and `petzval_radius`
 
-The real-ray companion to the paraxial `seidel_field_sweep`.  For each field angle, traces a tangential (y-axis) fan and a sagittal (x-axis) fan, sweeps the image plane axially around the paraxial BFL, and finds the z that minimises the RMS spread of each fan separately.  The difference between sagittal and tangential focus shifts is the **astigmatism**.
+The real-ray companion to the paraxial `seidel_field_sweep`.  For each field angle, traces a **tangential** (meridional, contains the chief ray and the optical axis — y-axis here) fan and a **sagittal** (perpendicular to tangential, contains the chief ray — x-axis here) fan, sweeps the image plane axially around the paraxial BFL, and finds the z that minimises the RMS spread of each fan separately.  The difference between sagittal and tangential focus shifts is the **astigmatism**.
 
 ```python
 fa = la.field_aberration_sweep(presc, wavelength=1.31e-6,

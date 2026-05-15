@@ -22,7 +22,9 @@ import lumenairy as lm
 
 # Use single precision throughout: ~2x faster, half the memory,
 # and round-off is well below the level we care about for this
-# kind of geometry.
+# kind of geometry.  set_default_complex_dtype is global process
+# state, so reset it back at the end of the tutorial body (see
+# step 8) if you'll run other LumenAiry code in the same kernel.
 lm.set_default_complex_dtype(np.complex64)
 ```
 
@@ -179,7 +181,13 @@ Expected ballpark for this prescription:
   of $\sim 4$ mm and a D4σ of $\sim 8$ mm.
 - Strehl: > 0.99.  This is a stock BK7 singlet at f/8 — comfortably
   diffraction-limited at 1550 nm.
-- OPD RMS: a few nm — well below λ/14 (Maréchal's criterion).
+- OPD RMS: a few nm — well below λ/14 (Maréchal's criterion,
+  $\sigma_\varphi \lesssim 0.45$ rad, i.e. OPD RMS $\lesssim
+  \lambda/14$).  Note: with `set_default_complex_dtype(np.complex64)`
+  the OPD floor sits at ~$\lambda \cdot 10^{-7} \approx 0.16$ pm
+  on float32 — well below "a few nm", but at higher Strehl
+  comparisons you may want to switch back to complex128 to keep
+  rounding noise out of the residual.
 
 If your numbers are wildly different, the most common causes are:
 

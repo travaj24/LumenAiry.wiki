@@ -158,7 +158,10 @@ T_continuous = la.create_diffractive_lens(N=256, dx_m=10e-6,
 # Equivalent to the limit n_levels -> inf
 ```
 
-Empirical peak-to-edge ratios at the focal plane on a 4 mm aperture:
+Empirical peak-to-edge ratios at the focal plane on a 4 mm aperture
+(ratio of focal-plane peak intensity to median intensity in an
+annulus at $r = 5\lambda f/D$ from the chief image — the same metric
+table in [[Diffractive-Optical-Elements#peak-to-edge]]):
 
 | Element | Peak-to-edge |
 |---|---|
@@ -169,7 +172,19 @@ Empirical peak-to-edge ratios at the focal plane on a 4 mm aperture:
 | `create_kinoform(n_levels=2)` = phase FZP | ~7e3 |
 | `create_fresnel_zone_plate(binary=True)` | ~3e3 |
 
-At 8 levels and up you're effectively at the continuous limit for most applications.  Below 4 levels the loss to higher orders is noticeable in coherent simulations.  An off-axis (`center=(xc, yc)` kwarg) variant lets you displace the focal peak laterally.
+At 8 levels and up you're effectively at the continuous limit for
+most applications.  Below 4 levels the loss to higher orders is
+noticeable in coherent simulations.  An off-axis (`center=(xc, yc)`
+kwarg) variant lets you displace the focal peak laterally.
+
+> The "First-order efficiency" column in [[Diffractive-Optical-Elements]]
+> reports a *different* quantity: fraction of power in the m=1
+> order, a property of the DOE alone, useful for power-budget
+> calculations.  Peak-to-edge (here) is the focal-plane stray-light
+> contrast, a property of the propagated PSF.  Roughly
+> $\text{peak-to-edge} \sim \eta_1^2 \cdot D_\mathrm{Airy}$ but the
+> two are *not* directly interchangeable — pick the right one for
+> the question you're asking.
 
 ---
 
@@ -194,7 +209,8 @@ rx = la.load_zemax_zmx('my_system.zmx')
 
 # Find the index of the Diffractive element in the full element list.
 doe_idx = next(i for i, e in enumerate(rx['elements'])
-               if 'Diffractive' in (e.get('comment') or ''))
+               if 'Diffractive' in (e.get('comment') or '')
+               or e.get('element_type') == 'diffractive')
 # `all_thicknesses` has len = len(elements) - 1; thickness[i] is the
 # gap *after* element i.  We want every gap that doesn't touch the DOE.
 all_th = rx.get('all_thicknesses') or rx.get('thicknesses')

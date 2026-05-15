@@ -10,7 +10,8 @@ This guide walks you through the full workflow: load (or build) a folded prescri
 
 A **folded design** is any sequential optical system where the optical axis is not a single straight line.  Typical examples:
 
-* **Periscopes / Risley prisms** -- a flat fold mirror redirects the chief ray by 90 degrees or some other tilt.
+* **Periscopes** -- a flat fold mirror redirects the chief ray by 90 degrees or some other tilt.
+* **Risley prisms** -- a pair of rotating refractive wedges that steer the chief ray.  Different physics (refraction, not reflection) but the same world-frame bookkeeping (decentered/tilted elements).
 * **Off-axis parabolas** -- the parent paraboloid is decentered relative to the chief ray, so the chief ray hits the mirror off-axis and reflects at a non-trivial angle.
 * **Schiefspiegler / unobscured telescopes** -- multiple mirrors at small tilts to keep the obscuration out of the beam path.
 * **Beam-conditioning chains** -- a series of relay lenses with mirrors and decenters between them.

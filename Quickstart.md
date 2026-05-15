@@ -73,8 +73,27 @@ E_focus = lm.angular_spectrum_propagate(E_after, z=f,
 ```
 
 For high-NA or strongly aberrated lenses, swap to
-`apply_real_lens_traced` (per-pixel ray launch) — same call signature
-plus a `ray_subsample` parameter.
+`apply_real_lens_traced` (per-pixel ray launch).  The signature is
+the same as `apply_real_lens` plus a `ray_subsample` parameter that
+trades trace speed against ray-density (default 8 — coarser grids
+trace faster; reduce to 2-4 for sub-nm OPD on a faster lens):
+
+```python
+E_after = lm.apply_real_lens_traced(
+    E0, prescription=prescription, wavelength=wl, dx=dx,
+    ray_subsample=4,
+)
+```
+
+Power normalisation: `create_gaussian_beam` returns the analytic
+Gaussian without an explicit power-rescaling step; the integrated
+intensity ($\int |E|^2 \, dA$) is then $\pi w_0^2 / 2$ in
+amplitude-units squared (so non-unity).  For cross-comparisons that
+need unit total power, normalise explicitly:
+
+```python
+E0 = E0 / np.sqrt(lm.beam_power(E0, dx))   # unit-power input
+```
 
 ## Where the speed comes from
 
@@ -100,6 +119,13 @@ hardware, fine for most propagation tasks):
 ```python
 lm.set_default_complex_dtype(np.complex64)
 ```
+
+`set_default_complex_dtype` is **global process state** — every
+subsequent call in the same Python process inherits it.  If you
+run multiple tutorials or simulations in one notebook / REPL,
+either explicitly reset (`lm.set_default_complex_dtype(np.complex128)`)
+between them or wrap the single-precision block in a context
+manager.
 
 ## What to read next
 
