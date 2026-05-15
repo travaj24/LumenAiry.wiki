@@ -102,6 +102,33 @@ diffraction-limited result at the same plane).  Computed as the
 ratio of peak intensities at the centroid of `E_ref`, after
 power-normalising both fields.
 
+### `strehl_marechal`
+
+```python
+strehl_marechal(rms_waves) -> float
+```
+
+Closed-form Mahajan / extended-Maréchal Strehl
+`S = exp(−(2π · σ)²)` from a single OPD-RMS-in-waves number.
+Cheap quick-look; degrades past the Maréchal regime (`σ ≳ 0.2`
+waves) where the true Strehl plateaus near the speckle floor
+while this formula keeps dropping toward zero — see Physics VI
+§4 for the bracket-of-validity table.
+
+### `strehl_phase_integral`
+
+```python
+strehl_phase_integral(pupil_complex) -> float
+```
+
+Born & Wolf 9.1.10 phase-integral Strehl
+`S = |⟨A·exp(iφ)⟩ / ⟨A⟩|²` evaluated directly on the complex
+pupil (`A = |pupil|`, `φ = arg(pupil)`).  Exact for the on-axis
+peak in the small-aberration / unstructured-amplitude regime, and
+the recommended bias-free Strehl whenever you already have the
+pupil-plane complex field in hand.  Use over `strehl_ratio` when
+peak-finding bias matters (strong coma, off-axis fields).
+
 ### `polychromatic_strehl`
 
 ```python

@@ -88,6 +88,14 @@ Bring an array back to host memory as a NumPy array.  Idempotent
 on NumPy arrays.  For CuPy: triggers a device→host transfer.
 For JAX: calls `np.asarray(jax.device_get(x))`.
 
+> **Blocking.**  `to_numpy` synchronises the device queue before
+> returning — equivalent to `cp.cuda.Stream.null.synchronize()` on
+> CuPy and `jax.block_until_ready` on JAX.  Calling it inside a
+> tight loop turns asynchronous GPU work into a serial
+> host-controlled pipeline; keep arrays on-device until you
+> actually need a value on the host (e.g. for `print`, for a
+> matplotlib plot, or to save to disk).
+
 ### `to_backend`
 
 ```python
@@ -98,6 +106,18 @@ Move an array TO a specific backend.  `backend` is one of
 `'numpy'`, `'cupy'`, `'jax'`.  Useful at function entry points
 to coerce user input to the backend you're set up for.
 
+> **Device placement.**  For `'cupy'` the array lands on the
+> currently-active CUDA device (controlled by
+> `cp.cuda.Device(i)` context or `CUDA_VISIBLE_DEVICES`).  For
+> `'jax'` the array lands on the default device — usually
+> `jax.devices()[0]` — and inherits the platform JAX was
+> configured for (`JAX_PLATFORM_NAME=cuda` / `cpu` / `tpu`).
+> `to_backend` does not currently expose a `device=` argument;
+> if you need explicit device control, call
+> `cupy.asarray(x, device=cp.cuda.Device(i))` or
+> `jax.device_put(x, device=jax.devices('gpu')[i])` directly and
+> let `array_namespace` pick up the result.
+
 ### Availability flags
 
 ```python
@@ -107,6 +127,14 @@ JAX_AVAILABLE:  bool   # True if `import jax` succeeded
 
 Module-level constants set once at import time.  Use these
 to short-circuit code paths instead of try/except per call.
+
+> **`CUPY_AVAILABLE = True` only means `import cupy` worked, not
+> that a usable GPU is reachable.**  CuPy on a node with no CUDA
+> runtime, or a driver/toolkit mismatch, can still import yet
+> raise `CUDARuntimeError` on the first kernel launch.  Confirm
+> with `cupy.show_config()` and a one-shot
+> `cupy.zeros(1).sum()` smoke test at app startup if your code
+> path is mission-critical.
 
 ---
 
@@ -134,6 +162,22 @@ backend:
 `fft_backend_for(x)` returns the string that *would* be used
 without actually performing the FFT — useful for diagnostic
 logging.
+
+> **`**kwargs` semantics.**  The keyword arguments are forwarded
+> verbatim to the backend's own FFT call.  In practice the only
+> portable kwarg is `norm` (`'backward'` / `'ortho'` / `'forward'`,
+> default `'backward'` matches NumPy/SciPy convention).  Backend-
+> specific options leak through but are not portable: `pyfftw`
+> accepts `threads`, `planner_effort`, `overwrite_input`;
+> `scipy.fft` accepts `workers`; CuPy accepts `plan`; JAX ignores
+> unknown kwargs.  If you care about portability, restrict
+> yourself to `norm` and configure the rest globally via
+> `set_pyfftw_planner` / `set_fft_threads` in
+> [[Function-Reference-Memory]].  `fft`/`ifft` (1-D variants) take
+> an explicit `axis=-1` to match `numpy.fft.fft`; `fft2`/`ifft2`
+> always transform the last two axes (no `axes=` kwarg in the
+> shim) — call the underlying `xp.fft.fftn` directly if you need
+> to transform a non-trailing axis pair.
 
 For controlling the pyFFTW planner (`FFTW_ESTIMATE` /
 `FFTW_MEASURE` / etc.), pre-warming FFT plans for known shapes,

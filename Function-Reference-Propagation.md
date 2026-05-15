@@ -482,6 +482,14 @@ for via summed array `nbytes`.
 `DEFAULT_COMPLEX_DTYPE` are all importable from the top-level
 package for runtime backend introspection.
 
+> **FFT-planner controls live in [[Function-Reference-Memory]].**
+> `set_pyfftw_planner('FFTW_MEASURE')`, `warmup_fft_plans(shape)`,
+> and `set_fft_threads(n)` configure the FFT backend used by the
+> propagators on this page; see the dedicated FR sub-page for the
+> tuning ladder (`FFTW_ESTIMATE` → `FFTW_MEASURE` → `FFTW_PATIENT`)
+> and the RAM-budget helpers (`set_max_ram`, `pick_batch_size`)
+> that interact with the FFT cache.
+
 ---
 
 ## Input validation

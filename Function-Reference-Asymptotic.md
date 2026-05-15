@@ -220,8 +220,26 @@ LGAberrationMerit(
 `MeritTerm` subclass that drops into `design_optimize`.  Each entry
 of `targets` is `{(p, ell): weight}`, where `(p, ell)` is the LG
 output-mode index naming a classical aberration channel and
-`weight` is the per-channel multiplier.  The merit summed over
-`field_points` is
+`weight` is the per-channel multiplier.
+
+- **`image_points`** *(list of `(x, y)` tuples, optional)* — when
+  set, evaluate the LG decomposition at each listed image-plane
+  point and *additionally* sum the per-target merit over that
+  list.  Use this when the merit should track aberrations at
+  specific named image points (e.g. fixed sensor pixels) rather
+  than at the field-angle samples in `field_points`.  Default
+  `None` reuses `field_points` as image points via the prescription's
+  paraxial image-plane mapping.
+- **`w_s` / `w_p`** — Chebyshev source / pupil canonical-fit half-
+  widths (metres / dimensionless respectively), passed through to
+  the underlying `fit_canonical_polynomials` call.  See
+  [[Phase-Space-Asymptotic-Propagator]] for the geometric meaning.
+- **`w_o`** *(optional)* — overrides the output-plane reference
+  waist used to express the LG decomposition; when left `None`
+  the merit uses the propagated waist returned by the canonical
+  fit.
+
+The merit summed over `field_points` is
 
 ```
 sum_field sum_targets   target_weight * |L_{(p, ell), 0}|^2
@@ -234,12 +252,20 @@ and both astigmatism orientations, summed over three field points:
 merit = op.LGAberrationMerit(
     targets={
         (2, 0): 1.0,        # primary spherical
-        (1, 1): 1.0, (1, -1): 1.0,   # coma (sin / cos)
-        (0, 2): 1.0, (0, -2): 1.0,   # astigmatism (sin / cos)
+        (1, 1): 1.0, (1, -1): 1.0,   # coma   (±ell vortex orientations)
+        (0, 2): 1.0, (0, -2): 1.0,   # astigmatism (±ell vortex orientations)
     },
     field_points=[(0.0, 0.0), (5e-3, 0.0), (0.0, 5e-3)],
     fit_kwargs=dict(poly_order=6, n_field=8, n_pupil=8),
 )
+# Note: the ±ell LG modes are circular (OAM eigenstates), not the
+# real-Zernike sin / cos basis.  For a merit that sums |L|² the
+# distinction is immaterial (|L_{+ell}|² + |L_{-ell}|² is invariant
+# under the ± ↔ sin/cos change of basis).  If you instead care about
+# the real-Zernike orientation explicitly (e.g. breaking symmetry in
+# a metasurface design where coma direction matters), build the
+# real-basis combination L_cos = (L_{+ell} + L_{-ell})/√2,
+# L_sin = (L_{+ell} − L_{-ell})/(i√2) downstream.
 ```
 
 **Cost** is dominated by one Chebyshev fit per merit evaluation

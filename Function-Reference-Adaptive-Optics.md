@@ -93,6 +93,11 @@ for t in range(50):
     # Convert modal coefficients to DM actuator commands.
     # (For this minimum-viable example we project modal-Zernike phase
     # back onto the DM IF basis via least-squares.)
+    # apply_zernike_aberration imprints e^{i·phi} onto an input field;
+    # passing a flat unit-amplitude input and recovering np.angle()
+    # is a convenient way to materialise just phi on the pupil grid.
+    # A direct zernike_phase_from_coefficients(coefficients, ...) helper
+    # is on the roadmap; for now the round-trip is the canonical pattern.
     target_phase = la.apply_zernike_aberration(
         np.ones((N, N), dtype=complex), dx,
         coefficients={la.zernike_index_to_nm(k + 1): float(cmd_modes[k])

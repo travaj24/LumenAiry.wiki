@@ -329,6 +329,19 @@ Returns aggregate statistics:
 For tolerance budgeting use the **p05** as the "yield-cutoff"
 Strehl: only the worst 5% of manufactured systems fall below it.
 
+> **Per-surface draws are independent.**  Each surface's
+> `decenter_std`, `tilt_std`, and `form_error_rms` are sampled
+> **independently** of every other surface — no cross-surface
+> coupling matrix is supported in 4.8.  Real manufacturing
+> tolerances often correlate (a tilted mount tilts both barrel
+> surfaces together; a thermal soak shifts every air gap in the
+> same sign).  If you need correlated draws today, build the
+> coupled perturbation set externally (sample once from a
+> multivariate normal, materialise N per-surface dicts) and feed
+> them in via the deterministic `tolerancing_sweep` API.  A
+> covariance-aware `monte_carlo_tolerancing(perturbation_cov=...)`
+> argument is on the roadmap.
+
 ---
 
 ## Tolerance-aware optimisation
@@ -408,6 +421,18 @@ early-stage design tolerancing where the perturbations are
 small and the linearisation is accurate; switch back to the
 full MC for the final budget.
 
+> **What counts as "small"?**  Linearisation error scales as the
+> *square* of each perturbation in units of the local sensitivity
+> bandwidth.  Practical thresholds for the linearised approximation
+> to stay within ~5% of the full MC: decenters ≤ 50 µm (≈ λ·f/D
+> for an f/4 lens), tilts ≤ 1 mrad, form-error RMS ≤ λ/10.  Past
+> roughly twice these limits the residual is dominated by the
+> truncated second-order term and the brute-force MC is the only
+> faithful answer.  Quick check: rerun a handful of trials with
+> both methods at the perturbation magnitudes you care about, and
+> trust the linearised path only if the per-trial Strehl values
+> agree to ~0.01.
+
 ### `tolerancing_report`
 
 ```python
@@ -418,7 +443,12 @@ Pretty-print a `monte_carlo_tolerancing*` result dict as a
 human-readable yield budget (mean / std / 5th-95th-percentile
 Strehl, per-perturbation sensitivity ranking, suggested
 loosen / tighten actions).  `format='markdown'` for embedding
-in design notes.
+in design notes; `format='text'` is plain ASCII.  A `'json'`
+output format is on the roadmap — for now, the result dict is
+already JSON-serialisable (modulo `'strehl_array'` and
+`'trial_results'`, which need `tolist()` first), so
+`json.dumps({k: v.tolist() if hasattr(v, 'tolist') else v for k, v
+in result_dict.items()})` is the canonical interim route.
 
 ---
 

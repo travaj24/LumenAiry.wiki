@@ -412,6 +412,18 @@ result object ready for re-analysis.
   missing or you want to re-interpret the planes under a
   different convention.
 
+> **Interaction between `label_prefix` and `wavelength` /
+> `method`.**  The filtering and the override are independent:
+> the prefix selects which planes get loaded; the
+> `wavelength` / `method` overrides apply to *every* loaded plane
+> after selection.  In particular, an override is unconditional —
+> if the saved metadata disagreed plane-to-plane (which can
+> happen on a multi-wavelength archive saved with different
+> per-plane attrs) the override silently flattens the variation.
+> If you need plane-specific overrides, load planes individually
+> via `load_plane_by_label` (which preserves per-plane metadata)
+> and rebuild the `PropagationResult` by hand.
+
 Used in the GUI's "Load saved run" flow (Wave Optics dock) and
 in the validation suite as the read-side counterpart to
 `append_plane`.

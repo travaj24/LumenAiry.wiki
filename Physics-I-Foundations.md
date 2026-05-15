@@ -509,9 +509,11 @@ call from inside `Source.propagate`) and you get a
 | `intermediates` | Legacy shorthand: `[h[1] for h in history]`. |
 | `metadata` | Free-form dict for propagator-specific outputs. |
 
-`PropagationResult` has the property `shape`, iterates as
-`(field, intermediates)` for backward compatibility with the
-old `E, intermediates = propagate_through_system(...)` unpack, and
+`PropagationResult` has the property `shape`, defines `__iter__`
+so that the two-tuple unpack `E, intermediates = result` works
+(this is the backward-compatibility hook for the old
+`propagate_through_system(...)` signature — "iterates" here is
+strictly a 2-element tuple unpack, not a yielded sequence), and
 has `__array__` so `np.asarray(result)` returns the field.  You
 can also call `result.to_source()` to drop it back into a fresh
 `Source` for chaining.
