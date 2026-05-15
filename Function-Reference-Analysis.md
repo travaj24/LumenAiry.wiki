@@ -5,6 +5,14 @@ beam-quality metrics, PSF/MTF, OPD extraction, and Zernike
 decomposition.  Almost everything takes a complex field (or a
 real intensity map) and returns scalars or 1-D / 2-D summaries.
 
+> **Module-path note.**  Through 4.6 the functions lived under
+> `lumenairy.analysis.analysis` (a historical doubled-name).
+> 4.7.0 renamed the module to `lumenairy.analysis.core` and kept
+> a back-compat shim, so both `from lumenairy.analysis import *`
+> and `from lumenairy.analysis.core import *` work.  Top-level
+> `import lumenairy as la; la.compute_psf(...)` (the recommended
+> form) is unaffected.
+
 ## Quick chooser
 
 | You want… | Use |
@@ -400,6 +408,18 @@ eval_image_plane_wfe(
     sphere_tangent: str = 'vertex',
 ) -> ImagePlaneWFE
 ```
+
+> **Cross-library default-difference foot-gun.**  The default
+> `sphere_tangent='vertex'` (radius = `img_d_m`, tangent at the
+> last-surface vertex) is **not** the convention Zemax,
+> rayoptics, or Optiland use — those default to exit-pupil
+> tangency (radius = `img_d_m - xp_z`).  The per-ray OPD is
+> mathematically the same (the chief sits on every concentric
+> sphere with zero OPD), but the *reported* numbers — and any
+> diagnostic plot of the reference-sphere position — differ.
+> For raw cross-library OPD agreement, pass
+> `sphere_tangent='exit_pupil'`.  See the 3.8.2 release notes
+> for the per-singlet residual budget caused by this default.
 
 Per-ray image-plane reference-sphere wavefront error.  Traces a
 square `n_pupil × n_pupil` pupil grid clipped to the unit disk
@@ -912,6 +932,58 @@ grating_efficiency_vs_wavelength(phase_levels, *,
 Sweep `thin_grating_efficiency_1d` across a wavelength array
 and return the per-order, per-wavelength efficiency matrix
 ready for plotting.
+
+---
+
+## Plotting helpers
+
+`lumenairy.analysis.plotting`.  Added in 4.7 — GUI-equivalent
+matplotlib helpers for script / notebook use.  All require
+`matplotlib`; no other extras.
+
+### `plot_lens_layout`
+
+```python
+plot_lens_layout(prescription, *, ax=None,
+                  draw_axis=True, draw_image_plane=True,
+                  ray_fan=None, wavelength=None,
+                  glass_shading=True) -> matplotlib.axes.Axes
+```
+
+Draw a 2-D cross-section of a lens prescription: surfaces with
+glass shading, the optical axis, the image plane, and optionally
+a tangential ray fan from a specified field angle.  Script /
+notebook equivalent of the GUI's `Layout2DView`.  Pass an
+existing `ax` to compose with other plots; defaults to a new
+figure.  Returns the axes for further customisation.
+
+### `abbe_diagram`
+
+```python
+abbe_diagram(glasses=None, *, ax=None,
+              annotate=True, color_by='manufacturer') -> matplotlib.axes.Axes
+```
+
+Draw the classic $n_d$-vs-$V_d$ Abbe diagram for a set of
+glasses.  Default `glasses=None` plots the full registered glass
+catalogue (Schott + Ohara + Hoya + CDGM).  Pass an explicit list
+to highlight a design's actual glasses.  `color_by` picks the
+colour-coding scheme (`'manufacturer'`, `'family'`, or `'none'`).
+
+### `plot_glass_map`
+
+```python
+plot_glass_map(glasses=None, *, ax=None,
+                wavelength_range=(0.4e-6, 1.7e-6),
+                manufacturers=None) -> matplotlib.axes.Axes
+```
+
+Draw the refractive-index curves $n(\lambda)$ for a set of
+glasses across a wavelength range.  Useful for picking an
+achromat-pair partner glass or for seeing which glasses transmit
+the band you care about.  Default plots the full catalogue;
+restrict via `glasses=...` or `manufacturers=['SCHOTT']` for
+subset views.
 
 ---
 

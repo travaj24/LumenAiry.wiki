@@ -4,6 +4,14 @@ Historical release notes for LumenAiry 3.5.0 through 3.9.0.  Kept
 here for users tracking the pre-4.0 history.  For the current
 release notes (4.0.0 onward) see [[Release Notes]].
 
+> **Pre-3.5 history.**  LumenAiry's 1.x and 2.x series and the
+> early 3.x patches (3.0 - 3.4) are not in the wiki archive; the
+> per-commit detail lives in
+> [`CHANGELOG.md`](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
+> in the repository root.  This archive starts at 3.5.0 because
+> that is the point at which user-visible API contracts became
+> stable enough to be worth a dedicated release page.
+
 ## Quick index
 
 - [3.9.0](#whats-new-in-3-9-0)

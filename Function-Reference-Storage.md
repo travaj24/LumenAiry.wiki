@@ -167,6 +167,19 @@ Look up the **first** plane whose `label` attribute contains the
 substring.  Returns the same dict shape as one element of
 `load_planes`.  Raises `KeyError` if no match.
 
+> **Two semantics combined; watch for false-positive matches.**
+> The match is `label.contains(substring)` (substring, *not*
+> exact match) and `case_sensitive=False` by default.  For
+> machine-generated labels (`f'plane_{i:02d}'`,
+> `f'wavelength_{wl_nm}_nm'`), this can produce false-positive
+> matches: searching `'focus'` matches both `'best_focus'` and
+> `'focus_blur_residual'`; only the first by insertion order
+> is returned.  Similarly `'tx_lens_1'` matches both `'tx_lens_1'`
+> and `'tx_lens_10'`.  For exact-match lookups pass
+> `f'^{label}$'` and use a deterministic naming scheme, or
+> retrieve the full plane list via `load_planes(filepath)` and
+> filter in Python.
+
 ### `load_plane_slice`
 
 ```python
@@ -225,8 +238,9 @@ under `/field`.
 load_field_h5(filepath) -> (E, metadata)
 ```
 
-Inverse of `save_field_h5`.  Raises `KeyError` if the file is a
-multi-plane container — use `load_planes` for those.
+Inverse of `save_field_h5`.  Raises `KeyError` with the message
+`'file is a multi-plane container; use load_planes()'` if the
+file is a multi-plane container — the redirect is self-documenting.
 
 ### `save_planes_h5`
 
@@ -258,6 +272,20 @@ load_jones_field_h5(filepath) -> (JonesField, metadata)
 
 Persist a polarized field.  Stored as `/jones/Ex` + `/jones/Ey`
 with shared grid attributes on the parent group.
+
+```python
+import lumenairy as lm
+# Save a JonesField after applying a quarter-wave plate.
+jf = lm.JonesField(Ex=E_x, Ey=E_y, dx=5e-6, wavelength=1.31e-6)
+jf_qwp = lm.apply_quarter_wave_plate(jf, angle=np.pi / 4)
+lm.save_jones_field_h5('qwp_out.h5', jf_qwp,
+                        label='post_qwp',
+                        metadata={'source': 'linear_x'})
+
+# Reload later.
+jf_loaded, meta = lm.load_jones_field_h5('qwp_out.h5')
+assert jf_loaded.Ex.shape == jf.Ex.shape
+```
 
 ### `append_plane_h5`
 

@@ -122,8 +122,11 @@ fraunhofer_propagate(E_in, z, wavelength, dx, dy=None)
 ```
 
 Single-FFT far-field diffraction.  Output is the (scaled) Fourier
-transform of the input — drops the quadratic Fresnel phase that
-`fresnel_propagate` retains.  Returns `(E_out, dx_out)` with the
+transform of the input — drops the **input-plane** quadratic
+Fresnel phase $\exp(ik(\xi^2+\eta^2)/2z)$ that `fresnel_propagate`
+applies inside the integral.  The **output-plane** quadratic
+$\exp(ik(x^2+y^2)/2z)$ is still applied, just like in
+`fresnel_propagate`.  Returns `(E_out, dx_out)` with the
 same `dx_out = λ z / (N · dx)` scaling.  Use only when `z` is
 truly in the far field (`z >> N²·dx² / λ`, the Fraunhofer
 condition).
@@ -388,6 +391,22 @@ Use when you need to register a propagated field onto a coarser
 sensor grid, or feed a fixed-grid downstream stage from a
 Fresnel-scaled output.
 
+> **Phase-ramp interpolation foot-gun.**  Separately interpolating
+> Re and Im is correct only when both are *slowly varying* on the
+> grid.  For fields with strong phase ramps (tilted plane waves,
+> converging beams, fields near a focus) Re and Im are rapidly
+> oscillating high-frequency signals; cubic-spline interpolation
+> of each separately introduces phase-error artefacts that can
+> corrupt the field.  The safe pattern for phase-ramped fields:
+>
+> 1. Subtract a reference phase (tilt / converging-sphere /
+>    chief-ray) from `E_in`.
+> 2. Resample the now slowly-varying residual.
+> 3. Re-apply the reference phase on the new grid.
+>
+> For fields that are already nearly real-valued or near the
+> waist, the direct call is fine.
+
 ---
 
 ## `angular_spectrum_propagate_batch`
@@ -462,6 +481,33 @@ for via summed array `nbytes`.
 `PYFFTW_AVAILABLE`, `CUPY_AVAILABLE`, `NUMEXPR_AVAILABLE`, and
 `DEFAULT_COMPLEX_DTYPE` are all importable from the top-level
 package for runtime backend introspection.
+
+---
+
+## Input validation
+
+Every public propagator entry routes through an internal
+`_validate_propagator_inputs` helper (4.7+) that surfaces
+silent-garbage configurations as descriptive errors before the
+FFT runs:
+
+| Garbage | What happens |
+|---|---|
+| `wavelength = 0` or negative | `ValueError("wavelength must be positive metres")` |
+| `wavelength = 1.31` (forgot to convert to metres) | `ValueError` with the suggestion to multiply by `1e-6` |
+| `dx = 0` or negative | `ValueError("dx must be positive metres")` |
+| `dx = 2.0` (probably mm) | `ValueError` flagging the > 1 m pitch as almost certainly a unit error |
+| 1-D or 3-D `E_in` | `ValueError("expected 2-D complex array, got shape (...)")` |
+| Empty array | `ValueError("E_in is empty")` |
+| Non-finite `z` | `ValueError("z must be finite")` |
+
+The helper is prefixed with `_` because it's not intended to be
+called directly; consume the descriptive errors via the public
+propagators.  If you want to validate a prescription against the
+same rules ahead of time, use
+[`validate_prescription`](Function-Reference-Prescriptions#validate_prescription)
+from `lumenairy.io` (a separate public helper for prescription
+dicts).
 
 ---
 

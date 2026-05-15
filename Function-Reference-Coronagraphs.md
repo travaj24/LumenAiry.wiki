@@ -86,11 +86,19 @@ print(f'on-axis intensity ratio: '
       f'{psf.max() / ref_psf.max():.3e}')
 ```
 
-For a charge-2 vortex + 0.85 D Lyot stop, the on-axis intensity
-ratio is suppressed by 2-3 orders of magnitude relative to the
-un-coronagraphed pupil; raising the Lyot stop to 0.95 D and the
-vortex to charge 4 yields ~5-6 orders of contrast at small inner
-working angles.  See
+For a charge-2 vortex + 0.85 D Lyot stop **on a 256×256 grid via
+`fraunhofer_propagate_mft`**, the on-axis intensity ratio is
+suppressed by 2-3 orders of magnitude relative to the
+un-coronagraphed pupil.  This is sampling-limited, not
+architecture-limited: the theoretical contrast of an ideal
+charge-2 vortex on a clean circular pupil approaches the float64
+floor (~10⁻¹²) when the focal plane is oversampled by 4-8×;
+realistic hardware floors (chromatic vortex retardance,
+fabrication errors) put real-world space-coronagraph designs in
+the 10⁻⁸ to 10⁻¹⁰ band (see Mawet et al. 2010 for charge-2
+chromatic limits).  Raising the Lyot stop to 0.95 D and the
+vortex to charge 4 yields ~5-6 orders of contrast in this same
+demo at small inner working angles.  See
 [`validation/elements/test_elements.py`](https://github.com/travaj24/LumenAiry/blob/main/validation/elements/test_elements.py)
 for the test-harness version of the above.
 
@@ -159,12 +167,29 @@ for high-contrast imaging at small inner working angles.
   redistribution happens at the downstream Lyot stop.
 - The phase at the exact centre (`r = 0`) is mathematically
   undefined; this routine sets it to zero.  The simulated mask
-  still aliases slightly even at very fine grids — use an
-  oversampled focal-plane sampling
+  still aliases slightly even at very fine grids — the
+  central-pixel ambiguity is $\ell$-fold for charge $\ell$ (a
+  charge-2 vortex has 2-fold ambiguity at $r = 0$; charge-4
+  has 4-fold), so higher charges benefit more from oversampling.
+  Use an oversampled focal-plane sampling
   ([`fraunhofer_propagate_mft`](Function-Reference-Propagation#fraunhofer_propagate_mft)
   with a small `dx_out`) to minimise the alias.
 - Sign convention follows the rest of the library:
   ``exp(-i ω t)`` time dependence, ``θ = atan2(y - yc, x - xc)``.
+- **Charge vs throughput.**  Higher even charges deepen the
+  on-axis null (cleaner contrast at small angular separations)
+  at the cost of a larger inner working angle (IWA) and lower
+  off-axis throughput.  Rough scaling on a clear circular pupil:
+  IWA scales roughly linearly in $\ell/2$; the off-axis PSF-peak
+  intensity throughput at separation $\alpha < \alpha_\mathrm{IWA}$
+  scales as $(\alpha/\alpha_\mathrm{IWA})^{2(\ell-1)}$ for $\ell \ge 2$
+  even — so a charge-4 vortex has $\alpha^6$ off-axis suppression
+  rather than $\alpha^2$.  For ground-based AO-corrected
+  observation choose charge 2 for maximum off-axis throughput;
+  for space-based deeper-contrast targets choose charge 4 or 6
+  and accept the IWA penalty.  See [[Physics-XII-Coronagraphy]]
+  for the convention disambiguation (three different "throughput"
+  scalings appear in the literature).
 
 ---
 

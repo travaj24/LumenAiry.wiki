@@ -260,7 +260,9 @@ Returns `(E, x, y)`.
 ## `create_tilted_plane_wave`
 
 ```python
-create_tilted_plane_wave(N, dx, wavelength, angle_x=0.0, angle_y=0.0,
+create_tilted_plane_wave(N, dx, wavelength,
+                         angle_x=0.0, angle_y=0.0,
+                         *, angle_x_deg=None, angle_y_deg=None,
                          amplitude=1.0, dy=None)
 ```
 
@@ -271,9 +273,11 @@ the optical axis.  Linear phase ramp across the pupil:
 E(x, y) = A · exp(i k₀ (sin(angle_x)·x + sin(angle_y)·y))
 ```
 
-The standard input for off-axis imaging studies — feed it through
-`apply_real_lens` and compare exit-pupil OPD or PSF to the on-axis
-case.  Returns `(E, x, y)`.
+`angle_x` / `angle_y` are radians; pass `angle_x_deg` /
+`angle_y_deg` (4.7+) for degree input (mutually exclusive with
+the radian forms).  The standard input for off-axis imaging
+studies — feed it through `apply_real_lens` and compare
+exit-pupil OPD or PSF to the on-axis case.  Returns `(E, x, y)`.
 
 ---
 

@@ -157,36 +157,46 @@ Apply an arbitrary 2×2 Jones matrix:
 ### `apply_polarizer`
 
 ```python
-apply_polarizer(field, angle=0.0) -> JonesField
+apply_polarizer(field, angle=0.0, *, angle_deg=None) -> JonesField
 ```
 
 Ideal linear polarizer with transmission axis at `angle` (rad,
 from `+x`).  Implements the projection matrix
-`[[c², cs], [cs, s²]]`.
+`[[c², cs], [cs, s²]]`.  Pass `angle_deg=...` for degree input
+(4.7+); `angle` and `angle_deg` are mutually exclusive — exactly
+one must be set.
 
 ### `apply_waveplate`
 
 ```python
-apply_waveplate(field, retardance, angle=0.0) -> JonesField
+apply_waveplate(field, retardance, angle=0.0,
+                 *, retardance_deg=None, angle_deg=None)
+    -> JonesField
 ```
 
 Linear retarder with arbitrary phase retardance between fast and
 slow axes.
 
-- **`retardance`** *(float, rad)* — `π/2` = QWP, `π` = HWP.
-- **`angle`** *(float, rad)* — fast-axis angle from `+x`.
+- **`retardance`** *(float, rad)* — `π/2` = QWP, `π` = HWP.  Or
+  pass `retardance_deg` (4.7+) in degrees (`90` = QWP, `180` =
+  HWP).
+- **`angle`** *(float, rad)* — fast-axis angle from `+x`.  Or
+  `angle_deg` (4.7+) for degree input.
 
-The Jones matrix is `R(-θ) · diag(1, exp(i φ)) · R(θ)`.
+The Jones matrix is `R(θ) · diag(1, exp(-i φ)) · R(-θ)` under
+LumenAiry's $e^{-i\omega t}$ convention (the slow axis is delayed
+by $\phi$), matching the QWP-at-45° → RHCP behaviour in §1.
 
 ### `apply_half_wave_plate`, `apply_quarter_wave_plate`
 
 ```python
-apply_half_wave_plate(field, angle=0.0)
-apply_quarter_wave_plate(field, angle=0.0)
+apply_half_wave_plate(field, angle=0.0, *, angle_deg=None)
+apply_quarter_wave_plate(field, angle=0.0, *, angle_deg=None)
 ```
 
 Convenience wrappers around `apply_waveplate(field, π, angle)`
-and `apply_waveplate(field, π/2, angle)`.
+and `apply_waveplate(field, π/2, angle)`.  Same `_deg` aliases
+as `apply_waveplate`.
 
 ### `apply_rotator`
 

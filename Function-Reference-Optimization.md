@@ -60,7 +60,12 @@ while pinning EFL ≈ 100 mm and respecting manufacturability:
 ```python
 import lumenairy as lm
 
-# 1. Start from a real catalog prescription as the template
+# 1. Start from a real catalog prescription as the template.
+# AC254-100-C is the 25.4 mm NIR2 achromat (1050-1700 nm coating);
+# we deliberately clip to a 10 mm sub-aperture (f/10 instead of
+# the lens's native f/4) so the wave leg fits a 512 grid at the
+# 20 µm pitch below.  For a full f/4 simulation pass aperture
+# 25e-3 and N >= 2048 dx <= 5e-6.
 template = lm.thorlabs_lens('AC254-100-C')
 template['aperture_diameter'] = 10e-3
 
@@ -514,6 +519,17 @@ ToleranceAwareMerit(sub_merit, perturbation_spec,
 Optimise the **mean** of `sub_merit` over `n_trials` random
 perturbation draws — produces designs robust to manufacturing
 tolerances rather than fragile-but-good-on-paper.
+
+> **Default `n_trials=5` is for prototyping only.**  Monte-Carlo
+> gradient variance scales as $1/n_\mathrm{trials}$; with only
+> 5 trials per evaluation the gradient estimator has stdev
+> roughly $\sigma_\mathrm{true}/\sqrt{5} \approx 45\%$ of the
+> true gradient — enough noise to confuse L-BFGS-B's curvature
+> estimation and slow convergence dramatically.  For meaningful
+> tolerance-aware optimisation use `n_trials=20`-`50` (cost
+> scales linearly), and consider `method='Nelder-Mead'` (more
+> robust to noisy gradients than L-BFGS-B) when `n_trials` is
+> low.
 
 `perturbation_spec` is a list of dicts:
 

@@ -83,6 +83,7 @@ omit them (or set to `None`) for a rotationally-symmetric surface.
 | Export to Quadoa Optikos `.qos` (best-effort) | [`export_quadoa_qos`](#export_quadoa_qos) |
 | Geometric self-similar scaling (unit conversion / fast fits) | [`scale_prescription`](#scale_prescription) |
 | Fill in canonical-superset schema keys | [`normalize_prescription`](#normalize_prescription) |
+| Validate a prescription dict ahead of an `apply_real_lens*` call | [`validate_prescription`](#validate_prescription) (4.7+) |
 | Split a folded prescription at fold mirrors (4.8+) | [`split_prescription_at_mirrors`](#split_prescription_at_mirrors) |
 | Quick predicate for "does this prescription contain mirrors?" (4.8+) | [`has_mirrors`](#has_mirrors) |
 | Pretty-print a prescription | `lumenairy.prescription_summary` (in [[Function Reference Raytrace]]) |
@@ -421,7 +422,34 @@ to the original up to the chosen scale.
 
 ---
 
-## Schema normalisation and folded-design helpers
+## Schema normalisation and validation helpers
+
+### `validate_prescription`
+
+```python
+validate_prescription(prescription, *, strict=True) -> None
+```
+
+(4.7+) Validate that a prescription dict carries the keys
+`surfaces_from_prescription` will consume.  Called internally by
+`surfaces_from_prescription` and the `apply_real_lens*` family;
+also publicly callable when you want to catch schema errors
+*before* a long propagation run.  Raises `ValueError` with a
+descriptive message on:
+
+- empty dicts (`{}`);
+- missing required keys (`'surfaces'` or `'elements'`);
+- `len(thicknesses) != len(surfaces) - 1` mismatches;
+- NaN / non-finite radii or thicknesses;
+- non-positive `aperture_diameter`;
+- empty glass-name strings (would round-trip silently through
+  refractive-index lookup as "AIR" before this check).
+
+`strict=True` (default) raises on all violations; `strict=False`
+emits warnings and tries to repair where possible (drops NaN
+surfaces, defaults missing apertures to the largest semi-diameter).
+For pre-validating a Zemax import before a multi-hour optimiser
+run, `strict=True` is the right choice.
 
 ### `normalize_prescription`
 

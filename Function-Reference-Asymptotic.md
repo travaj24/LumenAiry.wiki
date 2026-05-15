@@ -43,6 +43,20 @@ fit.to_normalised(s2x, s2y, v2x, v2y) -> (u1, u2, u3, u4)
 fit.in_box(s2x, s2y, v2x, v2y) -> bool ndarray
 ```
 
+> **`include_linear` defaults differ across the two `eval_phi`
+> variants** and the difference is load-bearing.  `eval_phi`
+> returns the **total physical phase** (linear ramp + Chebyshev
+> residual) by default, suitable for evaluating "what the
+> wavefront looks like at $(s_2, v_2)$".  `eval_phi_with_v2_grad`
+> returns the **Chebyshev residual only** by default — the linear
+> ramp's pupil-gradient is just the chief-ray direction cosine
+> (a constant), already known from the ray trace and separated
+> out for cleaner aberration-content gradients.  Pass
+> `include_linear=True` to `eval_phi_with_v2_grad` if you want
+> the full physical phase plus its pupil gradient back together;
+> pass `include_linear=False` to `eval_phi` for the Chebyshev-
+> only residual.
+
 **Fields**
 
 ```
@@ -95,6 +109,14 @@ on a single CPU core.
 5-parameter linear ramp from Phi before the Chebyshev fit; required
 for diffractive surfaces at non-zero orders, no-op for refractive.
 
+**`object_distance`** *(float, optional)* — axial distance from the
+first surface to the object plane, in metres.  `None` (default)
+means **collimated input** (object at infinity, all source rays
+parallel).  A finite positive value places a point source at that
+distance ahead of the first surface (typical use: VCSEL array at
+2-10 mm in front of a meta-collimator).  Negative values are
+non-physical and rejected.
+
 ### `aberration_tensor`
 
 ```python
@@ -122,7 +144,19 @@ Seidel/Zernike aberrations:  `(0, 0) → piston`, `(1, 0) → defocus`,
 `(0, ±2) → astigmatism`, `(0, ±3) → trefoil`.
 
 **Default output set** is the named primary aberrations through 4th
-order; pass `output_modes=[...]` to override.
+order:
+
+```python
+[(0, 0),                        # piston
+ (0, +1), (0, -1),               # tilt (image shift)
+ (1, 0), (0, +2), (0, -2),       # defocus + astigmatism
+ (1, +1), (1, -1),               # coma
+ (0, +3), (0, -3),               # trefoil
+ (2, 0)]                         # primary spherical
+```
+
+Pass `output_modes=[...]` to override (e.g. include higher-order
+spherical `(3, 0)` or secondary coma `(2, ±1)`).
 
 ### `propagate_modal_asymptotic`
 

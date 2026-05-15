@@ -203,9 +203,12 @@ Returns a dict with:
 | `'semi_aperture'`, `'n_lenslets'`, `'influence_matrix'` | Echoed inputs and intermediate. |
 
 The Zernike-mode gradient at each lenslet is computed via central
-finite differences (1e-4 stencil in normalised pupil coords).  For
-high-order modes (`n_modes > ~50`) replace with closed-form Zernike-
-derivative formulas if numerical accuracy becomes limiting.
+finite differences with a stencil of $10^{-4}$ in normalised pupil
+coordinates.  Sufficient for `n_modes ≤ 50` to ~4-decimal relative
+accuracy; higher-order modes have steeper radial derivatives and
+benefit from analytic Zernike-derivative formulas (well-known
+polynomial recursions; not yet shipped — track this as a future
+addition).
 
 ## `slope_to_modal`
 
@@ -216,10 +219,28 @@ slope_to_modal(slopes, basis) -> ndarray
 Reconstruct modal coefficients from Shack-Hartmann slopes.  Accepts
 slopes either as a flat ``(2 · N_lens,)`` array
 ``[dWdx_all; dWdy_all]`` or as ``(N_lens, 2)`` with columns
-``[dWdx, dWdy]``.
+``[dWdx, dWdy]``.  Disambiguation is by `slopes.ndim`: 1-D is
+treated as the flat form, 2-D as per-lenslet.  Other shapes raise
+`ValueError`; in particular a `(2, N_lens)` array (the transpose
+of the per-lenslet form) will *not* auto-transpose — pass
+`slopes.T` explicitly.
 
 Returns a ``(n_modes,)`` array of modal coefficients in the same
-units as the slopes (typically waves).
+units as the input slopes.
+
+> **Unit chain through the AO loop.**  The SH-WFS produces
+> *physical* slopes in radians (wavefront-tilt across each
+> lenslet, $\Delta\phi / \Delta x$, in rad/m if the lenslet
+> coordinates are in metres).  `slope_to_modal` returns
+> coefficients in the same unit, so for typical SH-WFS output
+> the coefficients are in radians of wavefront amplitude per
+> Zernike mode.  `DeformableMirror.command` is documented as
+> "radians of OPD" — the same unit, so the chain
+> (slopes → modal → DM command) is unit-consistent **with no
+> hidden 2π conversion**.  If you're feeding the loop with a
+> SH-WFS output in *waves* rather than radians, convert at the
+> source (multiply slopes by $2\pi$) before calling
+> `slope_to_modal`.
 
 ---
 
