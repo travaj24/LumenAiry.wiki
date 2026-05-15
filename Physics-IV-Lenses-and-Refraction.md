@@ -88,6 +88,17 @@ is exactly $\sin\theta = r/f$ -- the condition Abbe identified as
 necessary for sharp imaging of a small region around the axis.  It
 is also what a properly-corrected microscope objective approximates.
 
+**Why this phase obeys the sine condition.**  Starting from
+$\sin\theta = r/f$ (Abbe's requirement) and imposing
+$\mathrm{OPL}=\text{const}$ along every ray from the pupil edge
+to the focal point: a ray at pupil height $r$ has angle
+$\theta = \arcsin(r/f)$ and travels a geometric length
+$f\cos\theta - f$ on its way to the focus (relative to the
+on-axis chief ray).  The wavefront-phase advance accumulated
+along that path is
+$\Delta\phi = -k f (1 - \cos\theta) = -k f \bigl(1 - \sqrt{1 - r^2/f^2}\bigr)$,
+which is exactly the aplanatic phase mask above.
+
 ### Numerical recipe: `la.apply_thin_lens`
 
 ```python
@@ -296,9 +307,13 @@ different ways to evaluate it:
    grid of rays from entrance to exit, fit a 4-variable Chebyshev
    polynomial to the canonical map $(s_1, v_1) \mapsto (s_2, v_2,
    \text{OPD})$, then evaluate the Maslov integral
-   $E(s_2) = \int E_\text{in}(s_1(s_2, v_2)) e^{i k \text{OPD}}
-   |\det(\partial s_1 / \partial v_2)|  d^2 v_2$ at every output
-   pixel.  This is `la.apply_real_lens_maslov`.
+   $E(s_2) = (i \lambda)^{-d/2} \int E_\text{in}(s_1(s_2, v_2)) e^{2\pi i \text{OPD}/\lambda}
+   |\det(\partial s_1 / \partial v_2)|^{1/2}  d^d v_2$ at every output
+   pixel ($d = 2$ for a 2-D simulation; the $(i\lambda)^{-d/2}$
+   prefactor is the standard Maslov / WKB amplitude normalisation,
+   see [[Phase-Space Asymptotic Propagator]] for the derivation
+   and the relation to Van Vleck's 1928 form).  This is
+   `la.apply_real_lens_maslov`.
 
 ### Math: what makes each different
 
@@ -390,8 +405,20 @@ can find your scenario by symptom rather than question order.
 | Inside JAX-autodiff design loop          | avoid             | avoid (non-diff Newton)  | **preferred** (`*_jax`)  |
 | Fastest possible runtime per call        | **preferred**     | avoid (~3-10x slower)    | works (between the two)  |
 | Smallest grid (coarse `dx`)              | **preferred**     | avoid (Nyquist tight)    | works                    |
-| Compound DOE + refractive stack          | works             | works                    | **preferred**            |
+| Compound DOE + refractive stack          | works             | works                    | works (but HFPI is the dispatcher's choice -- see note) |
 | Off-axis input with strong wavefront tilt | **preferred**    | works (`tilt_aware_rays`)| works                    |
+
+**Note on compound DOE + refractive stacks.**  The decision matrix
+above ranks Maslov as "works"; for hard-aperture-containing
+diffractive surfaces inside a refractive stack the master
+dispatcher
+([[Physics-III-Free-Space-Propagation#9-the-propagate-dispatcher]])
+routes to `hfpi` instead, which natively handles
+sharp-aperture diffraction.  Maslov's polynomial fit can lose
+accuracy across the DOE phase jump; use it for
+*continuous-phase* DOEs (kinoforms, smooth diffractive lenses)
+but reach for HFPI when the DOE has a binary or hard-stop
+component.
 
 ### When `apply_real_lens` is correct
 
@@ -488,14 +515,16 @@ E_out = la.apply_real_lens_traced(
 ```
 
 The `tilt_aware_rays` flag deserves a footnote because its
-default flipped between releases.  When `preserve_input_phase=True`
-(also the default), the exit field is assembled as the analytic
-plane-wave phase **plus** a "ray-traced minus analytic" delta.
-For that delta to be mathematically clean, both halves must use
-the same reference -- which is the plane-wave launch
-(`tilt_aware_rays=False`).  Pass `tilt_aware_rays=True` only when
-you specifically want to characterise a single tilted input
-through the lens, and validate against the default on your case.
+default flipped between releases (`True` in 3.1.2-3.1.3,
+`False` from 3.1.4 onward; see Release Notes Archive).  When
+`preserve_input_phase=True` (also the default), the exit field
+is assembled as the analytic plane-wave phase **plus** a
+"ray-traced minus analytic" delta.  For that delta to be
+mathematically clean, both halves must use the same reference
+-- which is the plane-wave launch (`tilt_aware_rays=False`).
+Pass `tilt_aware_rays=True` only when you specifically want to
+characterise a single tilted input through the lens, and
+validate against the default on your case.
 
 ### When `apply_real_lens_maslov` is correct
 
@@ -795,6 +824,17 @@ $$
 
 is a one-liner that can be composed with the rest of the
 ABCD chain when full-grid wave evolution isn't required.
+
+**Convention note.**  This matrix is written in the
+**reduced-angle** convention where the angle variable is
+$\nu = n \theta$ (refractive-index-weighted slope), not the
+geometric slope $\theta$ alone.  Free-space translations in
+LumenAiry's `system_abcd` use the same reduced-angle convention,
+so composition is direct: $M_\text{total} = M_\text{free} \cdot
+M_\text{GRIN}$ with both expressed in reduced angles.  If you
+chain this against an external ABCD library that uses pure
+geometric slopes, convert with $\theta \to \nu/n$ at each medium
+boundary before multiplying.
 
 ### When the parabolic approximation breaks down
 

@@ -28,6 +28,16 @@ on results derived there, and forward to the phase-space chapter
 ([[Physics-VII-Phase-Space-and-Asymptotic]]) where the wave
 analogues of these constructs live.
 
+> **Important for cross-library validation.**  LumenAiry defaults
+> to the **vertex-tangent** reference sphere
+> (`sphere_tangent='vertex'`).  rayoptics, Optiland, and Zemax all
+> default to the **exit-pupil-tangent** sphere.  Comparisons
+> across libraries pick up a low-order $\rho^2$ defocus offset
+> if you don't align the convention; pass
+> `sphere_tangent='exit_pupil'` when feeding LumenAiry into a
+> cross-library validation run.  See §1.2 below for the full
+> three-by-two choice matrix.
+
 ## 1. The wavefront error map: what surface, what reference
 
 The wavefront error map $W(x, y)$ is a single real-valued surface
@@ -109,7 +119,20 @@ differ by the geometric chief-to-image OPL plus the curvature of
 the reference sphere.  The classical wavefront-error literature
 (Born & Wolf, Welford, Mahajan) always means Path B unless
 otherwise stated; the modern raytracing community sometimes uses
-Path A as an intermediate.  LumenAiry exposes both:
+Path A as an intermediate.
+
+**Concrete numerical scale for a representative singlet** (AC127-019-A
+plano-convex, $f \approx 19$ mm, 1.31 µm, on-axis collimated input,
+4-mm clear aperture): Path A reports ~22 nm RMS at the lens exit;
+Path B reports ~0.4 nm RMS at the image-plane reference sphere
+once `seidel_correction=True` is applied during the lens
+application.  The two numbers describe the same physics but
+differ by ~50x because the Path-B sphere reference absorbs the
+slowly-varying defocus that Path A leaves in.  Use Path B for
+cross-library Strehl/Zernike comparison; use Path A for
+diagnosing residual aberrations inside the lens itself.
+
+LumenAiry exposes both:
 
 ```python
 import lumenairy as la
@@ -187,18 +210,26 @@ in the residual.
 
   $$\frac{1}{R'} = \frac{1}{R} + \frac{2 c_1   \lambda}{r_{\rm pup}^2}$$
 
-  where $c_1$ is the defocus coefficient in waves and $r_{\rm pup}$
-  is the entrance-pupil semi-aperture.  LumenAiry uses this
-  closed form so no Newton iteration is needed.
+  where $c_1$ is the **OSA / Noll defocus coefficient in waves**
+  with the rayoptics / Zemax OPD sign convention from §1
+  (positive at the marginal edge for an undercorrected singlet)
+  and $r_{\rm pup}$ is the entrance-pupil semi-aperture.  $R$
+  is the paraxial image-plane sphere radius (positive when the
+  reference sphere curves *toward* the image, i.e. the lens
+  centre of curvature is on the image side).  LumenAiry uses
+  this closed form so no Newton iteration is needed.  If you
+  derive $c_1$ from an external Zernike fit, double-check the
+  sign convention before substituting.
 
 * **Best-PV focus.**  Shift the image plane to minimise the
   peak-to-valley of $W$.  No closed form exists for arbitrary
   aberration content, so LumenAiry runs a one-dimensional Brent
   search over a depth-of-focus window
-  $\pm 10 \times 4 (f/\#)^2 \lambda$ (the Marechal DOF, with a
-  safety factor).  Best-PV focus matters when the spec sheet
-  defines tolerance by PV rather than RMS -- common in laser
-  systems with sharp damage thresholds.
+  $\pm 40 (f/\#)^2 \lambda$ (i.e. 10x the Marechal DOF
+  $\pm 4 (f/\#)^2 \lambda$, with the 10x as an empirically-safe
+  bracket).  Best-PV focus matters when the spec sheet defines
+  tolerance by PV rather than RMS -- common in laser systems
+  with sharp damage thresholds.
 
 ### The two sphere-tangent choices
 
@@ -502,20 +533,27 @@ on the chief ray; `strehl_ratio` uses each PSF's maximum, so for
 strongly displaced peaks it understates the Strehl.  Best used
 for axisymmetric residuals.
 
-**(b) Marechal-approximation Strehl** -- the closed-form
+**(b) Extended-Marechal (Mahajan) Strehl** -- the closed-form
 small-aberration expression
-$S \approx \exp(-(2 \pi \sigma)^2)$, with $\sigma$ the RMS WFE in
-waves.  Exact for piston-tilt-free wavefronts in the limit
-$\sigma \to 0$; accurate to a few percent up to $\sigma \approx 0.1$ waves.  Available as
+$S \approx \exp(-(2 \pi \sigma)^2)$, with $\sigma$ the RMS WFE
+in waves.  The original Maréchal approximation (Maréchal 1947)
+is the linear form $S \approx 1 - (2\pi\sigma)^2$, accurate to
+$\mathcal{O}(\sigma^4)$ for small $\sigma$.  Mahajan (1983)
+extended this to the exponential form by summing the
+higher-order terms of the Maréchal series, broadening the
+useful range to $\sigma \lesssim 0.2$ waves.  LumenAiry's
+`strehl_marechal` implements the **Mahajan / extended-Maréchal**
+exponential — the function name carries the original attribution
+for historical continuity:
 
 ```python
 S = la.strehl_marechal(rms_waves)
 ```
 
 Failure mode: monotonically decreasing with $\sigma$, so for
-$\sigma \gtrsim 0.2$ waves it predicts $S = 0$ asymptotically
+$\sigma \gtrsim 0.2$ waves it predicts $S \to 0$ asymptotically
 while the true Strehl plateaus near $0.1$ (the speckle-limited
-floor).  Do not use beyond the Marechal regime.
+floor).  Do not use beyond the Marechal/Mahajan regime.
 
 **(c) Phase-integral Strehl** -- the exact small-aberration
 formula from Born & Wolf 9.1.10:
@@ -625,9 +663,13 @@ sagittal ($\theta = 0$, $\pi/2$) and tangential ($\theta = \pi/4$,
 $3\pi/4$) meridians.  An astigmatic field point shows two distinct
 axial foci, with the tangential focus closer to the lens by
 
-$$\Delta z_{T} = \frac{(S_3 + S_4 / 2)   \sigma^2   d_{\rm img}^2}{r_{\rm pup}^2}$$
+$$\Delta z_{T} = \frac{(S_3 + S_4 / 2)   \sigma^2   d_{\rm img}^2}{n_{\rm img}   r_{\rm pup}^2}$$
 
-(Welford eq. 7.34), and the sagittal focus closer still by an
+(Welford eq. 7.34), with $n_{\rm img}$ the refractive index of
+the image-space medium (the $n$ factor is often absorbed into
+the conventional definition of $S$; carry it explicitly when
+imaging in oil or any medium with $n_{\rm img} \neq 1$); and
+the sagittal focus closer still by an
 amount $S_4$ alone produces.  Between the two foci lies the *medial*
 focus, where the geometric spot is round but defocused.  Each focus
 has its own field curvature, sweeping out two paraboloids -- the
@@ -675,16 +717,20 @@ The function
 
 ```python
 import numpy as np
-heights = np.linspace(0, 0.1, 11)   # 0 to 100 mrad
+field_angles = np.linspace(0, 0.1, 11)   # 0 to 100 mrad field angle
 result, abcd = la.seidel_field_sweep(
-    surfaces, wavelength=1.31e-6, field_heights=heights)
+    surfaces, wavelength=1.31e-6, field_heights=field_angles)
 ```
 
-returns per-surface Seidel arrays of shape `(n_surfaces, n_fields)`
-plus total-over-surfaces curves of shape `(n_fields,)`.  Plotting
-$|S_3|$ and $|S_4|$ vs `heights` is the canonical "where does
-astigmatism dominate over Petzval?" plot used during the
-field-flattening stage of design optimisation.
+(`field_heights` is the kwarg name — for an object at infinity
+the values are interpreted as angles in radians; for finite
+conjugates they are lateral object-plane heights in metres).
+Returns per-surface Seidel arrays of shape
+`(n_surfaces, n_fields)` plus total-over-surfaces curves of
+shape `(n_fields,)`.  Plotting $|S_3|$ and $|S_4|$ vs
+`field_angles` is the canonical "where does astigmatism
+dominate over Petzval?" plot used during the field-flattening
+stage of design optimisation.
 
 A real-ray companion `field_aberration_sweep` does the same scan
 with a full ray trace per field point (no third-order assumption),
@@ -757,10 +803,21 @@ maps directly onto the classical aberration names:
 | (1, $\pm 2$) | secondary astigmatism |
 | (0, $\pm 3$) | trefoil |
 
-The mapping is exact in the asymptotic limit.  Driving
-$|L_{(2, 0), 0}|^2$ to zero in the merit function suppresses
-on-axis primary spherical aberration without ever computing a
-spot diagram or a Strehl ratio.
+The mapping is the **asymptotic-limit identification**: in the
+short-wavelength / paraxial limit where Wick-moment contractions
+collapse Gaussian-LG matrix elements to the Hopkins-Welford
+Seidel coefficients, $|L_{(p,\ell), n}|^2$ aligns with the
+classical aberration of the same $(p, \ell)$ name.  Outside that
+limit the alignment is qualitative — LG modes have full-plane
+radial support with Gaussian envelopes, while Zernike modes are
+disk-supported polynomials; the two diagonalise different
+operators.  In particular don't expect $(1, 0)$ to *literally*
+reduce to $\rho^2$ inside the pupil; it reduces to the
+Gaussian-weighted moment that, when contracted, gives the
+defocus Seidel coefficient.  Driving $|L_{(2, 0), 0}|^2$ to zero
+in the merit function still suppresses on-axis primary
+spherical aberration without ever computing a spot diagram or a
+Strehl ratio.
 
 ### Polynomial fit of the canonical map
 

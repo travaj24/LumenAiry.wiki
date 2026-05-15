@@ -77,10 +77,14 @@ $$\Delta\phi \;\approx\; \left|\frac{\partial \phi}{\partial f_x}\right|\Delta f
 At the Nyquist edge $\lambda f_x \to 1$ this blows up, but the
 *physical* support of a band-limited field at distance $z$ is the
 cone $|f_x|, |f_y| < L / (2 \lambda z)$ (Matsushima-Shimobaba's
-rectangular criterion).  Inside that cone, the worst-case
-$\Delta\phi$ is
-$$\Delta\phi_{\max} \;\sim\; \frac{2\pi L}{N dx} \;\sim\; \frac{\pi}{1}\quad\text{when}\quad N dx^2 \gtrsim \lambda z,$$
-i.e. ASM is *exactly* fine for $Q \lesssim 1$ and aliases for $Q > 1$.
+rectangular criterion).  Substituting that bandlimit edge into
+the $\Delta\phi$ chain above, the worst-case sample-to-sample
+phase jump on the bandlimit edge is
+$$\Delta\phi_{\max} \;\sim\; \frac{2\pi \cdot L}{2 N dx} \;=\; \frac{\pi L}{N dx} \;\sim\; \pi\quad\text{when}\quad N dx^2 \gtrsim \lambda z,$$
+(using $f_x = L/(2\lambda z)$ at the bandlimit edge so the
+factor of 2 in the cone width converts the leading $2\pi$ into
+$\pi$ at the threshold).  In short, ASM is *exactly* fine for
+$Q \lesssim 1$ and aliases for $Q > 1$.
 This is the threshold that drives the `bandlimit=True` default on
 `la.angular_spectrum_propagate` and the existence of SAS for
 $Q \gg 1$.
@@ -131,6 +135,32 @@ exactly this tree for the no-prescription branch.  Section 9 unpacks
 its actual logic.  The prescription branch hands off to
 [[Physics-IV-Lenses-and-Refraction]] and
 [[Physics-VIII-Diffractive-Optical-Elements]].
+
+### Regimes the tree does not address explicitly
+
+Three regimes fall outside the simple tree above and need a
+manual choice:
+
+* **Rectangular grids** ($N_y \neq N_x$, $dy \neq dx$).  Each
+  axis has its own $Q_y$ and $Q_x$; the dispatcher uses the
+  larger of $N_y, N_x$ as the conservative bound.  If your
+  beam is strongly anisotropic, evaluate per-axis $Q$ manually
+  and consider running the MFT variants with explicit
+  $dx_\text{out}$ on each axis.
+
+* **Tilted *and* far field** (large carrier *and* $F < 0.1$).
+  `angular_spectrum_propagate_tilted` carries the demodulated
+  baseband; you can chain it with `fraunhofer_propagate` on
+  the demodulated field and re-modulate at the output.  Plain
+  `fraunhofer_propagate` on a tilted input wraps the carrier
+  off the grid.
+
+* **Periodic-input near a Talbot revival.**  When the input is
+  a grating of period $d$ and $z$ is comparable to
+  $z_T = 2 d^2 / \lambda$ (§1.1), the bandlimit can clip the
+  Talbot harmonics.  Disable `bandlimit` (after verifying the
+  field is well-contained on the grid) or use Rayleigh-
+  Sommerfeld with `bandlimit=False`.
 
 ### 1.4 What this chapter assumes you've internalised
 
@@ -480,6 +510,32 @@ super-Gaussian apodisation or zero-pad your input field before
 calling RS.  This is the standard "boundary effect" of FFT-based
 diffraction and isn't specific to RS - the same caveat applies to
 ASM.
+
+### What `bandlimit=False` artefacts look like
+
+`bandlimit=False` is the default for `rayleigh_sommerfeld_propagate`
+(its whole point is the exact near-field kernel) but is opt-in
+on `angular_spectrum_propagate`.  When you flip it off on ASM at
+$Q \gtrsim 1$ you typically see three artefacts:
+
+1. **Concentric high-frequency rings at the field's transverse
+   extent.**  The transfer-function chirp aliases on the
+   half-Nyquist edge; on `imshow(np.abs(E_out))` they show up as
+   $\sim \lambda/(2 dx)$-period structure modulating the
+   smooth-beam envelope.
+2. **Wrap-around copies of the beam.**  The FFT's periodic
+   boundary returns aliased spectral content into the
+   *opposite* grid edge — a small ghost of the beam appears at
+   `(-x, -y)` even on perfectly centred inputs.
+3. **A diffuse haze of $\sim 10^{-3}$ amplitude.**  Spectral
+   content above the bandlimit cone but below Nyquist mixes
+   into the IFFT and produces a low-amplitude noise floor that
+   degrades Strehl by a few percent.
+
+If you see any of those after disabling the bandlimit, you're
+in the regime the bandlimit was designed to handle — either
+turn it back on, pad the grid until $Q < 1$, or switch to RS /
+SAS.
 
 ### See also
 

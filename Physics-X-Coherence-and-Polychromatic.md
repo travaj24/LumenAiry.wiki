@@ -146,9 +146,17 @@ diagonal of $\Gamma$ is the mean intensity along that row, and the
 off-diagonal terms decay over a transverse distance equal to the
 coherence length.
 
-For two-dimensional coherence maps, run the ensemble on each
-row, or write a custom accumulator — the underlying recipe is the
-same.
+**The 1-D restriction is deliberate.**  The full 2-D mutual
+coherence function $\Gamma(\mathbf{r}_1, \mathbf{r}_2)$ has shape
+$(N_y, N_x, N_y, N_x)$ — at $N = 512$ that is 270 GB of complex128
+storage, which limits practical use to $N \lesssim 128$ even on a
+32 GB workstation.  For full 2-D maps, run `mutual_coherence` per
+row and stack the result, or write a custom accumulator that only
+materialises the slices you care about.  The library does not
+provide a 4-D helper because the answer is almost never the right
+thing to ask for; if you find yourself wanting one, ask instead
+for the **coherence length** as a function of position (a 2-D map)
+or for a specific cross-correlation pair.
 
 ### Numerical recipe
 
@@ -213,6 +221,17 @@ magnification.  The outer integral over $\alpha$ is the
 **incoherent** sum over source angles; the inner integral over
 $\mathbf{r}_o$ is the **coherent** propagation of one
 plane-wave-illuminated sub-image.
+
+**Isoplanatic approximation.**  Writing $h(\cdot; \alpha)$ keeps
+the impulse response general — off-axis source points can see
+different optical paths and different aberrations than on-axis.
+The classical Hopkins formula drops the $\alpha$ dependence and
+treats $h$ as the on-axis paraxial PSF for every source angle; this
+is the **isoplanatic** assumption.  `koehler_image` implements the
+Hopkins / isoplanatic form: a single on-axis $h$ is reused for
+every source point.  This is exact for a small condenser cone
+($\sigma \lesssim 0.7$) on a slow ($f/\# > 4$) system and a
+near-axial field, and degrades smoothly outside that regime.
 
 In the **coherence ratio** parameter $\sigma = \mathrm{NA}_\mathrm{condenser}/\mathrm{NA}_\mathrm{objective}$:
 
@@ -295,7 +314,10 @@ lens = la.make_singlet(focal_length=10e-3, glass='N-BK7',
                         diameter=8e-3, shape='plano-convex',
                         wavelength=wl)
 
-# Coherent: a single on-axis plane wave
+# Near-coherent: very small source NA, only a few source points
+# (strictly coherent would be n_source_points=1; this 3x3 over
+# 0.001-NA cone is sigma ~ 0.005, indistinguishable from coherent
+# at imaging scales)
 I_coh = la.koehler_image(
     object_field, lens, wl, dx,
     condenser_NA=0.001,
@@ -322,7 +344,10 @@ The partially-coherent profile rises monotonically with no
 ringing, and the rise is **faster** (the edge-spread function is
 narrower) than the coherent case — the resolution limit shifts
 from $\lambda/(2 \mathrm{NA})$ to $\lambda/(2 (1+\sigma) \mathrm{NA})$
-as $\sigma$ increases.
+as $\sigma$ increases (valid for $\sigma \le 1$; for $\sigma > 1$
+the source already overfills the objective pupil, and the
+resolution saturates at the fully-incoherent limit
+$\lambda/(4 \mathrm{NA})$ rather than continuing to shrink).
 
 This is the canonical demonstration of why microscopists pick
 $\sigma \in [0.6, 0.8]$ for general-purpose imaging: it trades a
@@ -562,7 +587,14 @@ in two important ways:
    plane.  This isolates wavefront-quality content from
    chromatic-defocus content.
 2. **Through-focus scan**: each wavelength does a 21-point scan
-   around its paraxial BFL and picks the best-Strehl plane.
+   around its paraxial BFL and picks the best-Strehl plane.  The
+   default half-window is $\pm 4(f/\#)^2 \lambda$ — the Marechal
+   depth of focus, which already covers $\sim 80\%$ Strehl on a
+   diffraction-limited system.  For strongly chromatic singlets
+   where the BFL drifts past this window, pass `z_scan_range=`
+   explicitly with a larger half-width (e.g. `2e-4` for $\pm 200
+   \mu$m).  Out-of-window foci would otherwise be flagged with a
+   `RuntimeWarning` and the boundary returned.
 
 `polychromatic_strehl` answers "what is the wavefront quality
 across the band?".  `polychromatic_psf`'s Strehl entry answers
@@ -629,7 +661,7 @@ psf_poly, dx_psf, info = la.polychromatic_psf(
     normalize='peak')
 
 # Compare against the centroid-wavelength monochromatic PSF
-psf_mono, _, _ = la.polychromatic_psf(
+psf_mono, _, info_mono = la.polychromatic_psf(
     prescription=lens,
     wavelengths=[1.31e-6], weights=[1.0],
     N=1024, dx=2e-5,
@@ -637,11 +669,7 @@ psf_mono, _, _ = la.polychromatic_psf(
 
 # D4-sigma widths
 print(f"Polychromatic D4-sigma:  {info['d4sigma'][0]*1e6:.2f} um")
-
-info_mono = la.polychromatic_psf(
-    prescription=lens, wavelengths=[1.31e-6], weights=[1.0],
-    N=1024, dx=2e-5, normalize='peak')[2]
-print(f"Monochromatic D4-sigma: {info_mono['d4sigma'][0]*1e6:.2f} um")
+print(f"Monochromatic D4-sigma:  {info_mono['d4sigma'][0]*1e6:.2f} um")
 
 # Chromatic focal shift for context
 efls, bfls, shift = la.chromatic_focal_shift(lens, wavelengths)
@@ -681,8 +709,9 @@ n_\lambda \gtrsim \frac{\Delta z}{z_\mathrm{Rayleigh}}.
 $$
 
 For the O-band singlet above, $\Delta z \approx 150 \mu$m,
-$z_\mathrm{Rayleigh} \approx 25 \mu$m at NA $\approx 0.1$, so
-$n_\lambda \gtrsim 6$.  Nine samples is comfortably converged.
+$z_\mathrm{Rayleigh} = \lambda/(\pi\,\mathrm{NA}^2) \approx 42 \mu$m
+at NA $\approx 0.1$, so $n_\lambda \gtrsim 4$.  Nine samples is
+comfortably converged.
 
 For broadband white-light analyses (400–800 nm in one shot),
 $n_\lambda \in [15, 25]$ is typical.

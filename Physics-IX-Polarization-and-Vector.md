@@ -183,8 +183,13 @@ calculus:
   (looking *along* the $+z$ propagation direction), is the Jones
   vector $(1, +i)/\sqrt{2}$.  Stokes-V uses the convention
   $V = -2\,\mathrm{Im}\langle E_x E_y^*\rangle$ so that $V > 0$
-  for RHC.  See [[Theory-and-Conventions#7-polarization]] for
-  the IEEE-convention conversion.
+  for RHC.  *IEEE convention* (used in RF / antenna engineering)
+  uses the opposite-sign optical Stokes $V = +2\,\mathrm{Im}\langle
+  E_x E_y^*\rangle$ together with RCP = $(1, -i)/\sqrt{2}$ — both
+  conventions then agree on physical handedness.  If you import
+  IEEE-convention Jones vectors, conjugate them ($E_y \to -E_y$),
+  or equivalently flip $V \to -V$ in the Stokes vector.  See
+  [[Theory-and-Conventions#7-polarization]].
 - A retarder's slow axis arrives *later* than the fast axis,
   picking up phase $e^{-i\phi}$ relative to the fast axis under
   $e^{-i\omega t}$ (positive $\phi$ is a positive *retardance*
@@ -242,6 +247,21 @@ constants — to produce a *non-reciprocal* polarisation rotation.
 The Jones matrix is `apply_rotator(angle)`, and the rotation is
 the same direction whether light propagates forward or backward.
 This is the basis of optical isolators.
+
+**Modelling guidance.**  `apply_rotator(jf, +theta)` is a pure
+rotation matrix in the lab frame; it is *reciprocal* in the sense
+that the inverse operation $R(-\theta)$ undoes it.  A real Faraday
+rotator is *not* reciprocal: a forward pass rotates by $+\theta$
+and the backward pass rotates by $+\theta$ *again* in the lab frame
+(not $-\theta$).  So if you build a forward-and-backward simulation
+of an optical isolator, call `apply_rotator(jf, +theta)` on both
+the forward and the backward legs — *do not* swap the sign on the
+return path.  After the two passes the polarisation has rotated by
+$2\theta = 90°$ (for $\theta = 45°$), which the downstream analyser
+blocks.  This is the discipline the caller must enforce; the
+library cannot tell whether the rotator you are calling represents
+a reciprocal mechanical rotator (where the return leg uses
+$-\theta$) or a non-reciprocal Faraday element.
 
 A **polariser** is a strongly dichroic absorber or a polarising
 beam splitter: one polarisation is transmitted; the orthogonal one
@@ -367,7 +387,10 @@ intensity acquires a polarisation-dependent shape.
 
 ### When to escalate
 
-A rough rule:
+A rough rule (numbers are approximate; specific values assume a
+uniform linear-polarised input on a clear-aperture circular pupil
+with no aberrations — vortex inputs, radial polarisation, or
+strongly apodised pupils shift the table by tens of percent):
 
 | NA | $E_z / E_\perp$ at focus | Scalar PSF error |
 |---|---|---|
@@ -568,19 +591,23 @@ wl = 0.5e-6
 NA = 0.95
 f = 2e-3
 
-# Build a radial-polarisation pupil: at each pixel, the Jones vector
-# points outward.  We pass a callable Jones-vector function to a
-# spatially varying input -- richards_wolf_focus does not accept that
-# directly, so we run it once per linear-polarisation basis and sum.
+# Build a radial-polarisation pupil: E_pupil(r, phi) = A(r) * r-hat,
+# decomposed onto the linear-pol basis as
+#   E_pupil = A(r) cos(phi) * x-hat  +  A(r) sin(phi) * y-hat
+# By linearity of the Richards-Wolf integral, we can compute the
+# focal field of each linear-pol component separately and sum the
+# results.  richards_wolf_focus only accepts a single uniform input
+# polarisation (`polarization='x'` or 'y'), so this decompose-and-
+# sum pattern is how spatially-varying polarisations are handled.
 x = (np.arange(N_p) - N_p / 2) * dx_p
 X, Y = np.meshgrid(x, x)
 R = np.sqrt(X**2 + Y**2)
 mask = (R <= f * NA)
 
-# Radial polarisation: weight x-component by cos(phi), y by sin(phi)
+# Radial polarisation: scalar amplitude A(r) cos(phi) and A(r) sin(phi)
 phi = np.arctan2(Y, X)
-pupil_x = mask * np.cos(phi)
-pupil_y = mask * np.sin(phi)
+pupil_x = mask * np.cos(phi)   # amplitude of x-hat component
+pupil_y = mask * np.sin(phi)   # amplitude of y-hat component
 
 # Compute focal field for each component, then sum
 Ex_1, Ey_1, Ez_1, x_f, y_f = la.richards_wolf_focus(
@@ -607,13 +634,20 @@ print(f"On-axis I_z: {I_z[on_axis]:.2e}")
 # Expect I_z to be the dominant on-axis contribution
 ```
 
-At NA = 0.95, the radial-polarisation focal spot's FWHM is roughly
-$0.4\lambda$ along $z$, compared with the scalar diffraction limit
-of $0.61\lambda / \mathrm{NA} \approx 0.64\lambda$ for the
-transverse FWHM and $\sim 2\lambda$ for the depth-of-focus FWHM.
-The longitudinal $E_z$ component dominates the focal intensity by
-$\sim 4\times$ over the transverse — almost the inverse of the
-scalar prediction.
+At NA = 0.95, the radial-polarisation focal spot has a *transverse*
+FWHM of $\sim 0.43\lambda$, comparable to the linear-pol transverse
+FWHM of $\sim 0.5\lambda$ (Airy-like, $\sim 0.61\lambda/\mathrm{NA}
+\approx 0.64\lambda$ for the first dark ring; the FWHM is
+narrower).  The *axial* confinement is what makes radial polarisation
+unique: FWHM along $z$ drops from $\sim 2\lambda$ (linear) to
+$\sim 0.4\lambda$, a ~5× tighter focal volume.  The longitudinal
+$E_z$ component dominates the focal intensity by $\sim 4\times$
+over the transverse — almost the inverse of the scalar prediction.
+
+The often-quoted "$0.4\lambda$ spot" for radial polarisation refers
+to the **axial** FWHM, not a sub-diffraction-limit transverse spot.
+The transverse improvement is modest; the axial improvement is the
+headline number.
 
 This is the principle behind super-resolution focusing for
 two-photon microscopy and high-NA laser machining.
@@ -621,6 +655,17 @@ two-photon microscopy and high-NA laser machining.
 ---
 
 ## 5. Vectorial HFPI for polarised cascaded systems
+
+> **Caveat — scalar obliquity in the current implementation.**
+> LumenAiry's vectorial HFPI currently multiplies the Jones vector
+> on each Monte-Carlo path by a *scalar* obliquity factor inherited
+> from the scalar HFPI dipole pattern; it does not yet project
+> $\mathbf{E}_\mathrm{in}$ onto the new direction's transverse
+> plane (the rigorous treatment).  For paraxial cascades the two
+> agree to better than 1%, but for $\theta \gtrsim 30°$
+> ray-bending segments the scalar-obliquity approximation will
+> under-rotate $E_z$.  Full transverse-plane projection is on the
+> roadmap — see "Convergence and noise" later in this section.
 
 The Richards–Wolf integral is the right tool for the *focal region*
 of an aplanatic objective.  It is not the right tool for a
@@ -980,20 +1025,32 @@ $\phi$ is preserved: $\phi_\mathrm{pupil} = \phi_\mathrm{focal}$.
 
 The Abbe sine condition is more than a coordinate change.  It
 encodes the **energy bookkeeping** between the pupil and the
-Gaussian reference sphere: an area $dA = \rho_p  d\rho_p  d\phi$
-in the pupil maps to a solid angle $d\Omega = \sin\theta  d\theta  d\phi$
-on the reference sphere, but the corresponding *areas* differ
-because the projection is not uniform.  The **aplanatic apodisation
+Gaussian reference sphere.  Differentiating $\rho_p = f \sin\theta$
+gives $d\rho_p = f\cos\theta\, d\theta$, so the pupil-plane area
+element is
+
+$$
+dA_\mathrm{pupil} = \rho_p \,d\rho_p\, d\phi = f^2 \sin\theta \cos\theta \,d\theta\, d\phi.
+$$
+
+The area element on the reference sphere of radius $f$ is
+
+$$
+dA_\mathrm{sphere} = f^2 \sin\theta \,d\theta\, d\phi.
+$$
+
+The ratio is $dA_\mathrm{pupil}/dA_\mathrm{sphere} = \cos\theta$ —
+the Jacobian of the pupil-to-sphere projection.  For the *power*
+density $|E|^2$ to be conserved in this projection, the *amplitude*
+must carry the square root.  Hence the **aplanatic apodisation
 factor**
 
 $$
-A(\theta) = \sqrt{\cos\theta}
+A(\theta) = \sqrt{\cos\theta}.
 $$
 
-is the Jacobian that makes total power conserved between the
-pupil and the focal plane.  Without it, energy would not be
-conserved as $\theta \to \theta_\mathrm{max}$.  See Wolf (1959)
-eq. 2.14 or Born & Wolf §8.8.
+Without it, energy would not be conserved as $\theta \to
+\theta_\mathrm{max}$.  See Wolf (1959) eq. 2.14 or Born & Wolf §8.8.
 
 ### A.3 Polarisation rotation on the reference sphere
 

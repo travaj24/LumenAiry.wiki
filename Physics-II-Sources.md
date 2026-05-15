@@ -96,7 +96,11 @@ $z_0 = 0$ degenerates to a delta-function spike at $(x_0, y_0)$
 `propagate_through_system` provides a cleaner API for that).
 
 The Nyquist constraint near the source axis is more severe than
-for a plane wave because the local tilt $\sin\theta \approx r_\perp / z_0$ grows linearly with off-axis distance.  Make sure
+for a plane wave because the local tilt
+$\sin\theta \approx r_\perp / |z_0|$ grows linearly with off-axis
+distance (using $|z_0|$ throughout, since the divergence angle
+depends on the source-plane separation magnitude, not its sign).
+Make sure
 $r_\perp / |z_0| \le \lambda/(2 dx)$ across the part of the grid
 that carries non-negligible amplitude.
 
@@ -364,9 +368,14 @@ deviation is parameterised by the **beam-quality parameter** $M^2$
 divergence-beam-size product to the ideal Gaussian's:
 
 $$
-M^2 = \frac{w(z) \theta_\text{actual}}{w_0 \theta_\text{ideal}}
-     = \frac{\pi w_0 \theta_\text{actual}}{\lambda}.
+M^2 = \frac{w_{0,\text{actual}} \theta_\text{actual}}{w_{0,\text{ideal}} \theta_\text{ideal}}
+     = \frac{\pi w_{0,\text{actual}} \theta_\text{actual}}{\lambda}.
 $$
+
+The beam-parameter product $w_0 \theta$ is $z$-invariant for a
+real beam (the Rayleigh range scales such that the product
+stays constant), so $M^2$ is evaluated at the waist on both
+factors.
 
 For an ideal Gaussian, $M^2 = 1$; for a real single-mode laser,
 $M^2 \in [1.0, 1.2]$; for a multimode laser or a fiber-coupled
@@ -547,6 +556,17 @@ output plane — exactly what `la.koehler_image` does for you in
 `lumenairy.analysis.coherence`.  Use cases: Köhler illumination
 in lithography simulators, partially-coherent imaging through
 microscope condensers, source modelling for compact luminaires.
+
+**Sampling convention.**  `create_led_source` returns angle
+samples on a uniform-cosine grid in $(\cos\theta_x, \cos\theta_y)$
+— i.e. each $(\angle_x, \angle_y)$ pair carries an *equal*
+solid-angle weight that already absorbs the
+$\cos\theta\,d\Omega$ Lambertian-emission Jacobian.  When you
+sum intensities downstream you can use uniform weights; do
+**not** apply an additional $\cos\theta$ multiplier.  This
+differs from a naive uniform-angle grid (which would
+under-sample the on-axis emission relative to the rim) and
+matches what Köhler illumination calculations expect.
 
 ### `create_bessel_beam` — Ideal $J_0$ profile
 

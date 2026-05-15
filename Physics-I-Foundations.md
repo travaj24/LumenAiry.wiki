@@ -54,9 +54,13 @@ $$
 $$
 
 The right-hand side couples the three Cartesian components of
-$\mathbf{E}$.  When the refractive index varies slowly compared to
-the wavelength — i.e. its gradient scale length is much larger
-than $\lambda$ — that coupling term is small and each Cartesian
+$\mathbf{E}$.  Using $\nabla\cdot\mathbf{D} = 0$ with
+$\mathbf{D} = \epsilon_0 n^2 \mathbf{E}$ gives the identity
+$\nabla\cdot\mathbf{E} = -2\,\mathbf{E}\cdot\nabla\ln n$, so
+$\nabla(\nabla\cdot\mathbf{E}) \propto |\mathbf{E}|\cdot|\nabla\ln n|$.
+When the refractive index varies slowly compared to the
+wavelength — i.e. its gradient scale length is much larger than
+$\lambda$ — that coupling term is small and each Cartesian
 component of $\mathbf{E}$ separately satisfies the homogeneous
 wave equation
 
@@ -566,6 +570,27 @@ field; or you accidentally applied a non-unitary operation
 (`np.fft.fft2` instead of `la.angular_spectrum_propagate`,
 forgetting `ifftshift`).
 
+The $10^{-16}$ relative error above holds only when the
+band-limited modes are *empty* — i.e. the beam's angular
+spectrum is fully contained inside the bandlimit cone.  When
+that condition is violated (a too-narrow Gaussian, a propagation
+distance large enough that diffraction has filled the grid),
+the conservation check shows real power drop rather than
+floating-point noise.  That is the cleanest single diagnostic
+for "your $Q$ exceeded 1; switch to SAS or enlarge the grid":
+
+```python
+sigma_tight = 5e-6     # 5 um -- much smaller than 100 um above
+E0 = la.create_gaussian_beam(N=N, dx=dx, wavelength=wl,
+                              sigma=sigma_tight)[0]
+P0 = np.sum(np.abs(E0)**2) * dx**2
+E1 = la.angular_spectrum_propagate(E0, z=0.250, wavelength=wl, dx=dx)
+P1 = np.sum(np.abs(E1)**2) * dx**2
+print(f'|P1 - P0| / P0 = {abs(P1 - P0) / P0:.2e}')
+# |P1 - P0| / P0 = 0.4   <- bandlimit ate 40% of the power.
+# Q = wl * z / (N * dx**2) ~ 24  -> use SAS or pad the grid.
+```
+
 The same one-liner serves as the regression test for every new
 propagator added to the library.  Add the **opposite-z round-trip
 test** for extra confidence:
@@ -582,7 +607,7 @@ $10^{-12}$ for every grid size that hits the pyFFTW path.
 
 ---
 
-## Appendix A. Why $(N, N)$ grids beat $(Ny, Nx)$ in early code
+## Appendix A. Why square grids are the right default
 
 Practical experience teaches that `Ny == Nx` and `dy == dx` is the
 right *default* even though the library supports rectangular

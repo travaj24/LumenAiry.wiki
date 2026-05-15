@@ -131,8 +131,15 @@ Three families dominate, in order of increasing complexity:
   $\bar{x}_f = \sum_p x_p I_p / \sum_p I_p$.  Optimal in the limit of
   large signal-to-noise; biased by background and dark current; the
   variance scales as $\sigma_{\bar{x}}^2 \approx \theta_{\text{spot}}^2 / N_{\text{ph}}$
-  where $\theta_{\text{spot}}$ is the spot diameter and
-  $N_{\text{ph}}$ is the photon count.
+  where $\theta_{\text{spot}}$ is a spot-width measure and
+  $N_{\text{ph}}$ is the photon count.  The exact O(1) prefactor
+  depends on the width definition: for shot-noise-limited
+  centroiding of a Gaussian spot the textbook result is
+  $\sigma_{\bar{x}}^2 = \theta_{\text{FWHM}}^2 / (8 \ln 2 \cdot
+  N_{\text{ph}}) \approx 0.18\,\theta_{\text{FWHM}}^2 /
+  N_{\text{ph}}$ (Tyler & Fried, JOSA **72**, 804, 1982).  Use
+  D4-$\sigma$ rather than FWHM and the prefactor changes to
+  $\approx 1/4$ instead of $\approx 1/5.5$.
 - **Quad-cell**: four-pixel detector reads
   $(I_{TL}, I_{TR}, I_{BL}, I_{BR})$ and approximates
   $\bar{x} \approx \frac{1}{2}\theta_{\text{spot}} \frac{(I_R - I_L)}{(I_R + I_L)}$.
@@ -275,6 +282,19 @@ this is 0.28 rad$^2$ (about Strehl 0.76), and you need
 $d_{\text{act}}/r_0 \lesssim 0.5$ for diffraction-limited
 performance.
 
+This formula assumes a **pure Kolmogorov** spectrum — no inner
+scale, no outer scale.  For real seeing with a finite outer scale
+$L_0$, the low-frequency modes (eddies $\gtrsim L_0$) saturate
+rather than diverge: the modified Greenwood / von Karman result is
+slightly smaller than the Kolmogorov number, with the correction
+becoming significant when $L_0$ is comparable to the pupil
+diameter $D$.  At typical ground-based observatories $L_0 \approx
+20$-$30$ m and $D \le 10$ m, so the correction is a few percent and
+the Kolmogorov formula above is fine.  At extremely large apertures
+($D > 30$ m) or with strong indoor/turbulence-cell convection where
+$L_0$ approaches $D$, use the von Karman fitting-error formula
+(see Conan & Rousset 1995, JOSA A **12**, 1559).
+
 ---
 
 ## 4. Modal reconstruction: Zernike / KL bases, regularization
@@ -302,10 +322,18 @@ the modal coefficients.  Choices of basis:
   null modes (because slopes are differential, the absolute level
   per sub-aperture is invisible) so require regularisation.
 
-LumenAiry implements the Zernike-basis reconstructor; the dict-based
-return contract supports drop-in replacement with KL or any other
-modal basis whose gradient field can be sampled on the lenslet
-centres.
+LumenAiry ships the Zernike-basis reconstructor.  The dict-based
+return contract is **API-compatible** with a KL or any other modal
+basis whose gradient field can be sampled on the lenslet centres,
+but the library does not currently ship the Karhunen-Loeve modes
+themselves — building them requires an eigendecomposition of the
+Kolmogorov covariance kernel for a given $D/r_0$ and pupil
+geometry, which is a substantial computation rather than a
+drop-in.  If you need a KL-basis reconstructor today, compute the
+KL modes externally (e.g. via the Roddier or Wang & Markey
+recipes) and pass them in as an arbitrary `ModalBasis`.  A
+packaged `kl_modal_basis(D_over_r0, pupil)` factory is on the
+roadmap.
 
 ### Mathematical model
 
@@ -341,7 +369,12 @@ sensor cannot see well.  Three remedies are standard:
   $\sigma_{\min}$ before inverting.  `numpy.linalg.pinv` does this
   by default with a relative threshold of $\sim 10^{-15}$, which is
   not aggressive enough for noisy slopes — pass an `rcond` argument
-  matched to your SNR.
+  matched to your SNR.  Rule of thumb: for slope-noise SNR of $N$
+  (per slope measurement), `rcond ~ 1/N` is a reasonable starting
+  point — any singular value smaller than the noise level adds
+  more noise to the reconstruction than signal.  At SNR = 100, try
+  `rcond=1e-2`; at SNR = 10, try `rcond=1e-1`.  Tune by minimising
+  the residual wavefront variance on calibration realisations.
 - **Tikhonov regularisation**: replace $(B^{T} B)^{-1}$ by
   $(B^{T} B + \mu I)^{-1}$ for some small $\mu > 0$.  This is the
   "ridge" estimator from statistics; the regularisation parameter
@@ -389,7 +422,12 @@ of:
   $M_{ZA} = \text{pinv}(F)   Z$, where $Z$ is the Zernike-basis
   evaluated on the pupil grid and $F$ is the DM influence-function
   basis from Section 3.  Then $\mathbf{a} = M_{ZA} \boldsymbol{\alpha}$
-  is a single matrix-vector product per loop.
+  is a single matrix-vector product per loop.  LumenAiry does not
+  yet ship a built-in `modal_to_zonal(basis, dm)` factory — to use
+  this path today, build the matrix yourself: `Z = basis.evaluate
+  (pupil_grid)`; `F = dm._IF_basis`; `M_ZA = np.linalg.pinv(F) @
+  Z` — then apply it once per frame in your control loop.  A
+  packaged helper is on the roadmap.
 - Choosing a DM basis that is already modal (Zernike-on-DM, KL-on-
   DM) at the cost of restricting the achievable DM shapes — the
   approach in projection-based AO controllers.
@@ -457,12 +495,22 @@ The closed-loop **0 dB bandwidth** (the frequency at which the
 sensitivity transfer function $|S|$ crosses unity) is roughly
 
 $$
-f_{\text{BW}} \approx \frac{g   f_s}{2 \pi}
+f_{\text{BW}} \approx \frac{g f_s}{2 \pi}
 $$
 
-so at $g = 0.5$ and $f_s = 1$ kHz the loop suppresses disturbances
-up to about 80 Hz, with residual variance above that frequency
-mostly uncorrected.
+for a pure integrator with **zero** loop delay.  Realistic AO
+loops carry $d = 1$ or $d = 2$ frames of delay (one frame to read
+the WFS, one to write the DM); the delay drops the bandwidth to
+
+$$
+f_{\text{BW}} \approx \frac{g f_s}{2 \pi (1 + d \cdot g / 2)}
+\approx \frac{g f_s}{2 \pi (1 + d)} \quad (\text{low-gain limit})
+$$
+
+so at $g = 0.5$, $f_s = 1$ kHz, $d = 2$: $f_{\text{BW}} \approx
+50$ Hz, not the 80 Hz the zero-delay formula would suggest.  The
+stability bounds in the bullet list above already include the
+delay; the bandwidth formula has to as well.
 
 ### Why "leaky"?
 

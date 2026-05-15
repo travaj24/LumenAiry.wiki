@@ -459,14 +459,21 @@ E_in = np.exp(-(X**2 + Y**2) / (4e-3)**2).astype(complex)  # 4 mm beam
 
 singlet = la.make_singlet(R1=15e-3, R2=np.inf, d=4e-3,
                             glass='N-BK7', aperture=10e-3)
-singlet['object_distance'] = 0.0  # collimated input
+# Note: `make_singlet` returns a standard prescription dict
+# with `'surfaces'` and `'thicknesses'` keys.  Object distance
+# is encoded in `'thicknesses'[0]` (the front airspace from the
+# input plane to the first vertex); set it to 0.0 if the
+# collimated input plane coincides with the lens vertex,
+# or to a positive value to put the input plane upstream.
+singlet['thicknesses'][0] = 0.0  # collimated input at vertex
 
 # Path 1: ASM through the lens prescription
 E_asm = la.propagate_through_system(E_in, dx, wavelength, singlet)
 peak_asm = np.abs(E_asm).max() ** 2
 
 # Path 2: ray-traced OPL  (apply_real_lens_traced - per-pixel OPL)
-E_traced = la.apply_real_lens_traced(E_in, singlet, wavelength, dx)
+E_traced = la.apply_real_lens_traced(
+    E_in, prescription=singlet, wavelength=wavelength, dx=dx)
 peak_traced = np.abs(E_traced).max() ** 2
 
 # Path 3: Maslov integral  (apply_real_lens_maslov)
@@ -756,11 +763,21 @@ paths = la.init_paths_from_field(
 
 Each path has:
 
-* A starting position $\mathbf r_i \in $ source plane (sampled by
-  importance from $|E_{\rm in}|^2$).
+* A starting position $\mathbf r_i \in $ source plane (sampled
+  on a uniform grid with pixel area $dx^2$; LumenAiry does NOT
+  apply intensity-proportional importance sampling by default —
+  see note below).
 * A starting direction $\hat{\mathbf k}_i$ (sampled uniformly in
   the forward hemisphere, optionally restricted to a cone).
-* A complex weight $w_i = E_{\rm in}(\mathbf r_i) \cdot \cos\theta_i \cdot dx^2$ (sampling probability cancellation).
+* A complex weight $w_i = E_{\rm in}(\mathbf r_i) \cdot \cos\theta_i \cdot dx^2$ corresponding to uniform sampling at pixel area
+  $dx^2$.  This is **not** an importance-sampled Monte-Carlo
+  estimator; the per-path weight matches the area element of the
+  underlying Huygens integral, so summing $w_i \,e^{ikr_i}$ over
+  paths recovers the integral discretisation directly.  If you
+  want true importance sampling ($p(r) \propto |E_{\rm in}(r)|^2$),
+  the unbiased weight becomes $w_i = (Z/|E_{\rm in}(r_i)|) e^{i\phi_i} \cos\theta_i$
+  with $Z$ the input-field power — that variant is on the
+  HFPI module's roadmap but not in 4.7.
 * An accumulated optical path length, updated as the path
   traverses free-space gaps and refractive surfaces.
 * An `alive` flag (False after rejection at an aperture or
@@ -812,8 +829,11 @@ The bare HF integral has an annoying feature: at non-conjugate
 output planes (away from a paraxial focus) the integrand has a
 non-uniform Jacobian density, and the resulting field is not
 energy-conserving when discretised at finite path count.  The
-*Van Vleck correction* multiplies the integrand by the square
-root of the cross-Hessian determinant:
+*Van Vleck correction* — derived from the leading-order
+semiclassical Green's-function amplitude in the WKB / path-
+integral expansion (Van Vleck 1928, Morette 1951) — restores
+the correct amplitude weight by multiplying the integrand by
+the square root of the cross-Hessian determinant:
 
 $$|\det \partial^2 \Phi / \partial \mathbf s_1   \partial \mathbf s_2|^{1/2}.$$
 
@@ -1067,7 +1087,11 @@ The helper functions exposed in `lumenairy.propagators.subaperture`
 let you build custom patch decompositions:
 
 ```python
-# Regular grid
+# Regular grid: covering a 2 mm box with 0.5 mm patches at 25%
+# overlap requires ceil((2 - 0.5) / (0.5 * 0.75)) + 1 = 5
+# patches per side, so n_patches=(5, 5) is the right argument
+# below.  (The naive n_patches=(3, 3) only covers
+# 0.5 + 2 * 0.5 * 0.75 = 1.25 mm — a sub-region.)
 pg = la.patches_for_box(box_size=(2e-3, 2e-3),
                         patch_size=(5e-4, 5e-4),
                         overlap=0.25)
@@ -1263,9 +1287,16 @@ Once the canonical fit is in hand, the Maslov integral can be
 expanded in any convenient basis.  The Laguerre-Gaussian basis is
 natural because:
 
-1. LG modes are eigenfunctions of axisymmetric paraxial systems
-   (free-space + paraxial lenses), so the integral over a single
-   LG mode has a closed-form result.
+1. LG modes are **form-invariant** under ABCD (axisymmetric
+   paraxial) propagation: the propagated field stays an LG mode
+   of the same indices $(p, \ell)$ with an updated waist and
+   Gouy phase.  They are *not* eigenfunctions in the strict
+   scalar-eigenvalue sense (different ABCDs map to different
+   waist parameters, not different eigenvalues).  The closed
+   form follows from this form-invariance: the Gaussian envelope
+   of each LG mode combines with the Gaussian weight in the
+   Maslov integrand via Wick-moment contractions, leaving a
+   polynomial result.
 2. LG indices $(p, \ell)$ map directly onto the named Seidel /
    Zernike aberrations (Section 6 of the previous chapter).
 3. The LG basis is orthonormal on the full plane, so projection

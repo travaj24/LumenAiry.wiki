@@ -94,6 +94,16 @@ cannot redistribute energy from a bright spot to a dim one when
 nothing geometric blocks the path.  When any of those matter,
 ray optics undercounts what wave optics correctly accounts for.
 
+Two compromise paths sidestep this limitation by attaching wave
+structure to each ray rather than replacing the ray picture
+wholesale: **Gaussian-Beamlet Decomposition (GBD)** propagates
+each ray as the centre of a Gaussian beamlet that carries
+diffraction physics in its waist evolution; **Huygens-Fresnel
+Path Integration (HFPI)** treats each "ray" as a Monte-Carlo
+sample of the Huygens secondary-wavelet integral.  Both are
+covered in [[Physics-VII-Phase-Space-and-Asymptotic]] and live
+in `lumenairy.propagators`.
+
 The right mental model is: **rays carry the phase structure
 through smooth multi-surface optics correctly, but you must
 re-add wave optics at every plane where diffraction matters**
@@ -167,8 +177,12 @@ $$
 
 converges in ~3-8 iterations from a paraxial initial guess
 (ray-sphere intersection for the conic part, $-z_0/N$ for the
-flat part).  LumenAiry caps the iteration count at 10 inside
-`_intersect_surface`.
+flat part).  LumenAiry caps the surface-intersection Newton at
+10 iterations inside `_intersect_surface`.  The separate
+entrance-to-exit-map Newton inside `apply_real_lens_traced` has
+its own cap (12 since 3.5.6, configurable via the function's
+`newton_max_iters` kwarg) — the two share no state and have
+no reason to use the same cap.
 
 **OPL accumulation.**  Two pieces of OPL get added per surface
 crossing:
@@ -268,7 +282,11 @@ L, M, wavelength)` which builds a `RayBundle` directly.
 Per-ray diagnostics are returned in `result.image_rays.error_code`:
 `RAY_OK=0`, `RAY_TIR=1`, `RAY_APERTURE=2` (clipped by a
 surface's `semi_diameter`), `RAY_MISSED_SURFACE=3`,
-`RAY_NAN=4`, `RAY_EVANESCENT=5`.  First-failure-wins: once a
+`RAY_NAN=4`, `RAY_EVANESCENT=5` (diffractive surfaces only —
+arises when a DOE / grating order has $|\sin\theta| > 1$ and
+the order becomes evanescent; see
+[[Physics-VIII-Diffractive-Optical-Elements]]; refractive
+surfaces flag TIR instead).  First-failure-wins: once a
 ray gets a non-zero code, subsequent surfaces don't overwrite
 the root cause.
 
@@ -437,6 +455,15 @@ Every paraxial element acts by a $2\times 2$ matrix:
   $$
   L_\text{mirror}(R, n) \;=\; \begin{pmatrix} 1 & 0 \\ -2n/R & 1 \end{pmatrix}
   $$
+  This is the **unfolded** / **straight-axis** convention used by
+  `system_abcd`: positive $z$ is preserved across the reflection,
+  i.e. the mirror is treated as a refractive surface with
+  $n_2 = -n_1$ so the post-mirror ray continues in $+z$.  This is
+  the convention Zemax sequential mode uses by default.  If you
+  work in a world-frame where the physical reflection flips the
+  $z$-axis (as in `trace_world` for folded designs, §3), use
+  `world_surfaces_from_prescription` rather than chaining ABCDs
+  manually.
 
 The **system ABCD** for a sequence of surfaces $1, 2, \ldots, K$
 separated by translations $T_1, T_2, \ldots, T_{K-1}$ is
@@ -444,6 +471,13 @@ separated by translations $T_1, T_2, \ldots, T_{K-1}$ is
 $$
 M_\text{sys} \;=\; L_K  T_{K-1}  L_{K-1}  \cdots  T_1  L_1.
 $$
+
+**GRIN.**  `system_abcd` does *not* currently include a GRIN
+element type — for a parabolic-GRIN segment use the closed-form
+matrix in [[Physics-IV-Lenses-and-Refraction#5-grin-media]] and
+compose by hand, or model the GRIN as a single equivalent
+thick lens by collapsing the closed-form ABCD into A/B/C/D
+entries before passing to `system_abcd`.
 
 Read right-to-left, in physical order of the ray's encounter.
 The four entries $(A, B, C, D)$ give:
@@ -453,8 +487,8 @@ The four entries $(A, B, C, D)$ give:
 | EFL      | $f_\text{eff} = -1/C$                               |
 | BFL      | $-A/C$ (last vertex to back focus)                  |
 | FFL      | $-D/C$ (front focus to first vertex)                |
-| Principal plane $H'$ | $(1 - A)/C$ behind last vertex          |
-| Principal plane $H$  | $(D - 1)/C$ in front of first vertex    |
+| Principal plane $H'$ | $(1 - A)/C$ behind last vertex (positive = downstream of the last surface in $+z$) |
+| Principal plane $H$  | $(D - 1)/C$ in front of first vertex (positive = upstream of the first surface in $-z$)|
 
 The **Lagrange / optical invariant** $H = y_m u_c - y_c u_m$,
 evaluated at any plane in the system (with the marginal-ray

@@ -122,13 +122,24 @@ the wave path.  Slower, but accurate for highly aberrated systems
 where `apply_real_lens`'s phase-screen model breaks down.  Use
 `ray_subsample` to trade speed against detail (8 is a good default).
 
-### `apply_real_lens_maslov` — caustic-region accuracy
+### `apply_real_lens_maslov` — caustic-safe + differentiable
 
 Uses Maslov's method (Chebyshev expansion in mixed
-position/momentum space) to keep the phase well-defined through
-caustics where straight ray-OPD would give a multivalued or
-singular phase.  Niche but indispensable when you're propagating
-through or near a sharp focus.
+position/momentum space).  The two reasons to reach for Maslov:
+
+1. **Caustic-safe.**  Keeps the phase well-defined through
+   caustics where straight ray-OPD would give a multivalued or
+   singular phase.
+2. **Differentiable end-to-end via JAX.**  The Chebyshev fit is
+   a smooth function of the prescription parameters, so the
+   companion `apply_real_lens_maslov_jax` is the path of choice
+   inside an autodiff design-optimisation loop.  Neither
+   `apply_real_lens` nor `apply_real_lens_traced` are
+   differentiable through the prescription (the latter uses
+   Newton inversion).
+
+See Physics VII §3 and the [[Phase-Space Asymptotic Propagator]]
+page for the full picture.
 
 ## 6. Glass dispersion
 

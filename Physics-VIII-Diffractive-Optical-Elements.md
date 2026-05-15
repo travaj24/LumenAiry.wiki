@@ -448,7 +448,7 @@ import lumenairy as la
 import numpy as np
 
 # 5x5 uniform spot array at 1.31 um, 8 phase levels
-nearfield, farfield, (cell_dx, cell_dy) = la.makedammann2d(
+nf, ff, (cell_dx, cell_dy) = la.makedammann2d(
     periodx=80, periody=80,         # 80 um period each axis
     waveln=1.31,                    # in microns
     wavsamp=0.5,                    # 0.5-wavelength sampling
@@ -459,14 +459,15 @@ nearfield, farfield, (cell_dx, cell_dy) = la.makedammann2d(
     seed=42,
     plot=False)
 
-phase_cell = np.angle(nearfield)    # phase in radians
+phase_cell = np.angle(nf)           # phase in radians
 ```
 
-The return values are the complex near-field (your DOE), the
-complex far field at convergence (your spot pattern), and the
-physical pixel pitch of the near-field array.  The phase cell goes
-straight into `create_periodic_phase_mask` to render onto a
-simulation grid.
+The return tuple is `(nf, ff, (cell_dx, cell_dy))`: the complex
+near-field (your DOE — `nf` for short throughout this chapter), the
+complex far field at convergence (your spot pattern, `ff`), and the
+physical pixel pitch of the near-field array.  `np.angle(nf)` is the
+real-valued phase cell — feed that to `create_periodic_phase_mask`
+to render onto a simulation grid.
 
 ### When to use Dammann vs a simple binary grating
 
@@ -605,6 +606,16 @@ faithful:
 | **Lenslet aperture resolution** | $\mathrm{pitch}/dx \gtrsim 16$ (≥ 16 pixels per lenslet face) so the quadratic curvature is well-sampled and the focal spot is resolved. |
 | **Diffraction-pattern Nyquist** | The DOE generates plane-wave components up to $k_\perp = \pi / dx$; the lenslet focal NA must be below that. |
 
+The 16 px/pitch rule is a conservative envelope.  The strict
+slope-Nyquist bound comes from $|\partial \phi / \partial x| \cdot dx
+< \pi$ at the lenslet edge, which for a quadratic phase
+$\phi = -k r^2 / (2f)$ evaluated at $r = \mathrm{pitch}/2$ gives
+$dx < \lambda f / \mathrm{pitch}$.  For 64 µm pitch, $\lambda = 1.31$
+µm, $f = 2$ mm: $dx < 41$ µm — much looser than 16 px/pitch.
+The 16 px/pitch rule additionally guarantees the *spot* is
+spatially resolved at the focal plane, which the slope-Nyquist
+bound alone does not.
+
 A 64 µm pitch at $dx = 1 \mu$m gives 64 pixels per lenslet — fine.
 A 4 µm pitch at the same $dx$ gives four — useless.
 
@@ -648,13 +659,13 @@ Three regimes where the approximation visibly breaks down:
 When $\Lambda \sim \lambda$ the propagating-order set shrinks (the
 grating equation $\sin\theta_m = m\lambda/\Lambda$ kicks orders into
 the evanescent zone), and the remaining orders carry the full
-power.  The TEA still predicts the *number* of orders correctly —
-the propagating-evanescent split is determined by geometry, not by
-the wave equation in the grating — but the **distribution** across
-orders depends on which polarisation oscillates the ridge sidewalls,
-and the TEA's polarisation-blind formulas miss this.  Designs in
-this regime (extreme-angle beam splitters, polarising gratings)
-need rigorous coupled-wave analysis (RCWA).
+power.  The *set* of propagating orders is purely geometric — the
+TEA recovers it exactly — but the *distribution of power among them*
+depends on the in-grating wave equation: how each polarisation
+couples to the ridge sidewalls, and how the modes inside the grating
+re-radiate.  The TEA's polarisation-blind formulas miss this.
+Designs in this regime (extreme-angle beam splitters, polarising
+gratings) need rigorous coupled-wave analysis (RCWA).
 
 ### 2. High index contrast
 
@@ -778,37 +789,46 @@ import numpy as np
 import lumenairy as la
 
 # --- Load and split the prescription -----------------------------------
-rx = la.load_zmx_prescription('my_system.zmx')
+rx = la.load_zemax_zmx('my_system.zmx')
 
+# Diffractive surfaces are loaded as 'Diffractive' elements with
+# no phase data attached -- LumenAiry's .zmx loader does not
+# parse Zemax's phase-polynomial PARM lines on DOE surfaces.
+# Supply the phase profile yourself below.
+#
 # Find the index of the Diffractive element
 doe_idx = next(i for i, e in enumerate(rx['elements'])
                if 'Diffractive' in (e.get('comment') or ''))
 
-# Pre-DOE refractive chain (truncate copy)
+# Schema reminder: LumenAiry prescription dicts use
+# `len(thicknesses) == len(elements) - 1` (each thickness sits
+# between adjacent elements).  The split below preserves that
+# invariant for both halves by dropping the gap immediately
+# adjacent to the DOE; the wave-domain DOE event you apply
+# below carries that gap's propagation inline.
 rx_pre = {**rx, 'elements': rx['elements'][:doe_idx],
-          'thicknesses': rx['thicknesses'][:doe_idx-1]}
-# Post-DOE refractive chain
-rx_post = {**rx, 'elements': rx['elements'][doe_idx+1:],
-           'thicknesses': rx['thicknesses'][doe_idx:]}
+          'thicknesses': rx['thicknesses'][:doe_idx - 1]}
+rx_post = {**rx, 'elements': rx['elements'][doe_idx + 1:],
+           'thicknesses': rx['thicknesses'][doe_idx + 1:]}
 
 # --- DOE phase profile -------------------------------------------------
 # Either load a designed pattern from disk:
-#   phi = la.load_phase_file('dammann_12x12.dat')
+#   nf = la.load_phase_file('dammann_12x12.dat')
 # Or generate one (Dammann-style uniform beam splitter):
-phi, cell_dx = la.makedammann2d(
+nf, ff, (cell_dx, _) = la.makedammann2d(
     diforders=np.ones((12, 12)),
     periodx=71.51, periody=71.51, waveln=1.31,
-    phaselevels=8, itr=3000, seed=42, plot=False)[:2]
+    phaselevels=8, itr=3000, seed=42, plot=False)
 
 # --- Forward propagation through the DOE event -------------------------
 E = E_in
-E = la.apply_real_lens(E, rx_pre, wavelength=wl, dx=dx)
+E = la.apply_real_lens(E, prescription=rx_pre, wavelength=wl, dx=dx)
 
 # Wave-domain DOE: complex transmission, then per-pixel multiply
-doe_mask = la.create_periodic_phase_mask(N, dx, np.angle(phi), cell_dx)
+doe_mask = la.create_periodic_phase_mask(N, dx, np.angle(nf), cell_dx)
 E = E * doe_mask                          # all orders applied at once
 
-E = la.apply_real_lens(E, rx_post, wavelength=wl, dx=dx)
+E = la.apply_real_lens(E, prescription=rx_post, wavelength=wl, dx=dx)
 ```
 
 This is the pattern `tx_design_study_sim.py` follows internally for
@@ -842,12 +862,14 @@ The split-and-inject pattern above is the only correct workflow.
 
 ### Sign and centring conventions
 
-- **Sign.**  LumenAiry uses $e^{-i\omega t}$ time dependence (see
-  [[Theory-and-Conventions]]).  Multiplying by $e^{+i\phi}$ adds
-  positive phase, the standard convention for a transmissive phase
-  mask.  A converging wavefront acquires $e^{-i k r^2 / (2f)}$ —
-  its negative quadratic phase combines correctly with a positive
-  phase mask.
+- **Sign.**  Under the $e^{-i\omega t}$ time convention (see
+  [[Theory-and-Conventions]]), LumenAiry's transmissive phase masks
+  apply $T(\mathbf{r}) = e^{i\phi(\mathbf{r})}$ — the sign of $\phi$
+  is whatever the design says, no implicit flip.  A converging lens
+  has $\phi_\mathrm{lens}(r) = -k r^2 / (2f)$ (negative for positive
+  $f$); a diverging lens has $\phi_\mathrm{lens}(r) = +k r^2 / (2f)$.
+  Make sure your imported phase profile already carries the right
+  sign — `create_periodic_phase_mask` does not negate it.
 - **Centring.**  `create_periodic_phase_mask` centres the unit cell
   at the simulation grid origin $(x = 0, y = 0)$.  If the DOE
   should be laterally offset, pre-shift the input field with a
