@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.8.0](#whats-new-in-4-8-0)
 - [4.7.0](#whats-new-in-4-7-0)
 - [4.6.0](#whats-new-in-4-6-0)
 - [4.5.0](#whats-new-in-4-5-0)
@@ -17,6 +18,86 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+> **About the gap between 4.0.1 and 4.3.0:** there were no 4.1.x
+> or 4.2.x releases.  4.0 (Mar 2026) shipped the first prescription-
+> dataclass-driven API; 4.3 (Apr 2026) was the next minor release
+> that consolidated the per-feature merit terms and the lens trio.
+> The intermediate patch-level fixes that would normally have made
+> up a 4.1 / 4.2 sequence were folded directly into 4.3.
+
+---
+
+## What's new in 4.8.0
+
+**Library-correctness pass triggered by the external wiki audit.**
+Fixes three verified bugs surfaced by the audit and tackles the two
+long-deferred items (`DeformableMirror._IF_basis` memory foot-gun
+flagged in the 4.0.1 deferred-audit list, fold-mirror silent-drop
+in `apply_real_lens*` flagged on the 3.7.8 archive page).  All
+fixes ship with regression tests; 119 unit tests + all 34
+validation files pass.
+
+### Bug fixes
+
+* **`create_point_source` sign convention** — the formula
+  `E = A * exp(+i*k*r) / r` was sign-independent in `z0` and
+  always produced a diverging wave even when the caller requested
+  converging.  Fix: switch the sign of the exponent based on the
+  sign of `z0`.  Under `exp(-i*omega*t)`:
+  `z0 <= 0` → `exp(+i*k*r)/r` (diverging, source before grid),
+  `z0 > 0` → `exp(-i*k*r)/r` (converging, focus after grid).
+  **Behaviour change:** code that used `z0 > 0` to model an
+  *outgoing* wave needs to flip to `z0 < 0`.
+* **`FocalLengthMerit` / `BackFocalLengthMerit` afocal target** —
+  docstring promised "pushing EFL toward infinity drives merit to
+  zero" but the code returned `weight * efl**2`, growing without
+  bound as `efl → ∞`.  Fix: switch the `target == 0` branch to
+  penalise optical power `(1/efl)^2` so merit → 0 as `efl → ∞`.
+  Optimisers targeting a collimator now have the correct gradient.
+
+### Long-deferred items now fixed
+
+* **`DeformableMirror._IF_basis` memory foot-gun.**  Eager
+  pre-allocation of the `(n_act, n_act, N, N)` influence-function
+  stack was 8 GB float64 for a 32×32 actuators × 1024×1024 pupil
+  config (deferred since the 4.0.1 audit).  New `cache_basis =
+  {'auto', True, False}` flag (default `'auto'`) caches eagerly
+  below a 512 MB ceiling and switches to on-demand evaluation
+  past that — same FLOP count, no large allocation.  Also added
+  **`DeformableMirror.fit_phase(target_phase)`** — public modal-to-
+  zonal projection helper, replacing the worked-example pattern of
+  reaching into the private `_IF_basis` attribute.
+* **Wave optics through folded designs silent-drop.**  `apply_real_lens`,
+  `apply_real_lens_traced`, and `apply_real_lens_maslov` walked
+  `prescription['surfaces']` (refracting-only) and silently
+  ignored mirrors in `prescription['elements']`; for a folded
+  `.zmx` this propagated the unfolded-equivalent path with the
+  mirror's focusing phase and world-frame axis change dropped.
+  All three entry points now raise a `ValueError` with a clear
+  message unless the caller acknowledges the unfolded-equivalent
+  treatment via `prescription['allow_unfolded_equivalent'] = True`.
+  New public helpers **`split_prescription_at_mirrors(rx)`** and
+  **`has_mirrors(rx)`** support the explicit segment-by-segment
+  workflow (alternate `apply_real_lens` with `apply_mirror` at
+  each fold).
+
+### Wiki audit fixes (cross-cutting)
+
+* **FR-Optimization:** removed the fictional
+  `design_optimize(backend='jax')` claim.  The function has no
+  `backend=` kwarg; JAX autodiff is enabled by passing
+  `JaxMeritTerm` instances (with `build_args` set) into the merit
+  list and letting `design_optimize(jac='auto')` detect them.
+* **Physics XII §1 + §5** photon-noise formulas corrected.
+* **Validation page:** test-count contradictions reconciled to a
+  single source-of-truth (34 files / ~700 tests / 119 unit tests);
+  Fresnel-number aliasing criterion corrected from $N^2/4$ to $N/4$.
+* **Quickstart / Tutorial:** ASM aliasing thresholds documented;
+  example propagation distances brought under or with explicit
+  guards.  Tutorial reframed from "collimator" to f-f Fourier
+  configuration (consistent with the chosen Gaussian's Rayleigh
+  range).
 
 ---
 

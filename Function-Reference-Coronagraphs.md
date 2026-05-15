@@ -66,8 +66,10 @@ E_foc = la.fraunhofer_propagate_mft(
 # 3. Apply the focal-plane mask -- choose ONE of:
 E_foc = la.apply_vortex_phase_mask(E_foc, dx_focal, charge=2)
 # E_foc = la.apply_lyot_focal_plane_mask(E_foc, dx_focal,
-#                                          mask_diameter=4 * dx_focal,
+#                                          mask_diameter=4 * (wl * f / D),
 #                                          profile='hard')
+# (4 lambda*f/D, the standard Lyot-occulter size; dx_focal = lambda*f/(N*dx)
+# is the natural focal pitch, distinct from lambda*f/D.)
 
 # 4. Back to the pupil plane.
 E_back = la.fraunhofer_propagate_mft(

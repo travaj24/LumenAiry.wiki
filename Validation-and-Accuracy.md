@@ -1,12 +1,23 @@
 # Validation and Accuracy
 
-Lumenairy ships with 34 validation files containing ~410 numerical
-tests, plus a 52-test unit suite (`tests/unit/`) that runs in <1 s
-on a fresh checkout.  Each integration test states a quantitative
-tolerance against a reference (analytic, NumPy, finite-difference,
-or experimental).  This page is the single index of what's
-verified, where, and to what tolerance — point to it when
+Lumenairy ships with **34 validation files** containing **~700
+numerical-tolerance test invocations** (via the per-file `Harness`),
+plus a **119-test unit suite** in `tests/unit/` that runs in
+under one second on a fresh checkout.  Each integration test states
+a quantitative tolerance against a reference (analytic, NumPy,
+finite-difference, or experimental).  This page is the single index
+of what's verified, where, and to what tolerance — point to it when
 reviewers ask "how do we know this is correct?"
+
+> **Reproducing the counts:** the validation-suite numbers are
+> regenerated mechanically from the source tree at release time via
+> `find validation -name 'test_*.py' | wc -l` (file count) and
+> `grep -rE "H\.run\(|H\.check\(" validation/ -h | wc -l` (test-call
+> count).  Unit count is `pytest tests/unit -q --co | wc -l`.  As
+> of 4.8 the three numbers are 34 / 697 / 119.  Earlier wiki
+> revisions quoted 25 files / ~300 tests in one footer and
+> 34 files / ~410 tests / 52 unit tests in the opening — both were
+> stale snapshots; the canonical numbers are now those above.
 
 [← back to Function Reference](Function-Reference)
 
@@ -87,7 +98,7 @@ expectations across the package:
 | JAX single-precision `1e-5 - 1e-3` rel error | any ``jax.grad`` test | Don't expect double-precision tolerances unless you set `jax.config.update('jax_enable_x64', True)` |
 | `np.unwrap` cycle-loss past dx > λf/aperture | `apply_real_lens_traced` OPD extraction | Pass `check_opd_sampling` first or use `apply_real_lens` for coarse grids |
 | Chebyshev-fit residual `~few * 1e-7 waves` for `poly_order=6` on a moderate refractive system | canonical-poly fits | Bump `poly_order` to 8-10 for the rare cases this matters |
-| FFT-based ASM angular bandlimit | propagation past Fresnel Fr ~ N²/4 | Use `bandlimit=True`; consider GBD for steeply-tilted geometries |
+| FFT-based ASM angular bandlimit | propagation past $z \approx N\,dx^2/\lambda$, equivalently Fresnel $F \approx N/4$ (with $F = a^2/(\lambda z)$, $a = N\,dx/2$) | Use `bandlimit=True`; consider GBD for steeply-tilted geometries |
 | Chebyshev cross-product fit max coef-amplification ~ 1e-6 in lstsq backward | `jax.grad` of `fit_canonical_polynomials_jax` | rel < 5e-3 expected |
 
 ## Inter-library cross-validation
@@ -194,12 +205,22 @@ KDTree-resampling noise.
    The two independently-coded sequential ray-trace engines
    produce numerically identical OPD for the physics they share.
 
-2. **Lumenairy ↔ Zemax agreement is uniformly ~0.5-0.6% of WFE
-   RMS** across all 13 lens forms (spherical, aspheric, thick,
-   fast f/2, virtual-image, doublet, infinity-conjugate).  The
-   uniformity -- independent of lens type -- is the signature of
-   a real cross-engine numerical floor (FP roundoff, paraxial
-   chief-refocus convention) rather than any particular bug.
+2. **Lumenairy ↔ Zemax agreement is ~0.5-0.6% of WFE RMS** on 12
+   of 13 lens forms (spherical, aspheric, thick, fast f/2,
+   virtual-image, doublet, infinity-conjugate).  The uniformity is
+   the signature of a real cross-engine numerical floor (FP
+   roundoff, paraxial chief-refocus convention) rather than a bug.
+
+   **L10 (convex-plano, L1 flipped) sits at 1.17%** — roughly twice
+   the typical residual.  This is the only orientation-asymmetry
+   signature in the cross-validation set: L1 and L10 share an
+   identical geometry except for the front-back surface order, and
+   the L1 residual is 0.55%.  The 2x doubling on the flipped
+   orientation points to a difference in how Lumenairy and Zemax
+   bookkeep back-vertex-tangent sag for a plano back surface
+   followed by a curved front; not yet root-caused but the
+   absolute residual (6.67 mw) is still small enough that no real
+   imaging conclusion is affected.
 
 Best-fit (piston + tilt + defocus + r⁴) removal pushes residuals
 roughly an additional order of magnitude lower; see the bottom-
@@ -391,7 +412,13 @@ remaining suite.
 | `test_io.py` | ~400 | ~25 | HDF5 / Zarr storage, prescription import/export |
 | ... | | | |
 
-Total: 25 files, ~300 tests, ~16,000 lines of test code.
+Total: 34 files, ~700 numerical-tolerance test invocations,
+~16,000 lines of test code.  The table above lists the
+highest-volume eight files; the remainder are in
+`validation/elements/`, `validation/io/`, `validation/analysis/`,
+`validation/backend/`, `validation/gui/`, and
+`validation/integration/`.  Run `validation/run_all.py` for the
+authoritative file list and per-file pass count.
 
 ## Status of accuracy claims by feature maturity
 

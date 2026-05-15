@@ -10,8 +10,17 @@ the project name **LumenAiry** is the brand / display form.
 
 ## Requirements
 
-- **Python** 3.9 or newer (CI tests 3.11, 3.12, 3.13)
-- **OS** Linux, macOS, Windows
+- **Python** the source distribution declares `requires-python =
+  ">=3.9"`, but **CI only validates Python 3.11, 3.12, and 3.13**
+  — that's the supported set in practice.  3.9 and 3.10 may work
+  but are not part of the test matrix; report issues anyway and
+  Andrew will check before next release.  3.14 is not yet covered
+  by CI; pin to 3.11-3.13 for now.
+- **OS** the test matrix runs on Ubuntu (`ubuntu-latest`) and
+  Windows (`windows-latest`).  macOS is not in CI today; mac
+  installs work but are validated only by ad-hoc developer runs.
+  ROCm-GPU (AMD) installs need a Linux host with a working ROCm
+  driver stack.
 - A working NumPy/SciPy install — if you don't have one yet, a
   fresh `python -m venv` followed by `pip install numpy scipy` is
   enough.
@@ -30,11 +39,18 @@ pip install lumenairy[all,gui,dev]
 
 ```bash
 git clone https://github.com/travaj24/LumenAiry.git
-cd Lumenairy
+cd LumenAiry                    # repo directory name matches the URL
 python -m venv .venv
 . .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -e ".[all,dev,gui]"
 ```
+
+> **Filesystem-case note:** the repo directory is `LumenAiry` (capital L and A),
+> matching the GitHub URL.  On case-sensitive filesystems (Linux,
+> default macOS) `cd lumenairy` or `cd Lumenairy` will fail with
+> "No such file or directory".  Earlier wiki revisions used the
+> lowercase package name `Lumenairy` for the `cd` target, which
+> only happened to work on Windows.
 
 The `-e` (editable) flag is the recommended development install:
 edits to `lumenairy/*.py` take effect on the next `import` without

@@ -117,12 +117,16 @@ Below the coronagraph's residual-speckle floor, the detection
 threshold is photon-shot-noise limited:
 
 $$
-C_{\text{photon}}(r) = \frac{n_\sigma \sqrt{I_{\text{star}}(r) \cdot \tau_{\text{exp}}}}{I_{\text{star, peak}}}
+C_{\text{photon}}(r) = \frac{n_\sigma \sqrt{I_{\text{star}}(r) \cdot \tau_{\text{exp}}}}{I_{\text{star, peak}} \cdot \tau_{\text{exp}}}
+= n_\sigma \sqrt{\frac{I_{\text{star}}(r)}{I_{\text{star, peak}}^2 \cdot \tau_{\text{exp}}}}
 $$
 
 where $n_\sigma$ is the detection significance, $I_{\text{star}}(r)$
-is the residual stellar intensity at separation $r$, and
-$\tau_{\text{exp}}$ is the integration time.  This sets the
+is the residual stellar *photon rate* at separation $r$ (photons /
+second), $I_{\text{star, peak}}$ is the peak stellar photon rate at
+the same units, and $\tau_{\text{exp}}$ is the integration time
+(seconds).  The two forms are equivalent; the second makes the
+$1/\sqrt{\tau}$ shot-noise scaling explicit.  This sets the
 **deepest contrast** achievable for fixed observing time; the
 coronagraph's job is to reduce $I_{\text{star}}(r)$ at the science
 separations so that this shot-noise floor reaches the planet level
@@ -223,9 +227,13 @@ E_pup = la.apply_aperture(
 
 # 2. Focal plane #1: apply the occulter.
 E_foc = la.fraunhofer_propagate_mft(E_pup, f, wl, dx, dx_focal, N)
+# Occulter diameter: 4 lambda*f/D.  Note dx_focal = lambda*f/(N*dx) is
+# the natural focal pitch, while lambda*f/D = lambda*f/(fillfac*N*dx)
+# is the Airy-disc unit (here fillfac=0.8, so lambda*f/D = 1.25*dx_focal).
+mask_diameter_lf_over_D = 4 * (wl * f / D)
 E_foc = la.apply_lyot_focal_plane_mask(
     E_foc, dx_focal,
-    mask_diameter=4 * dx_focal,  # 4 lambda*f/D
+    mask_diameter=mask_diameter_lf_over_D,
     profile='hard')
 
 # 3. Lyot pupil: back-propagate and stop.
@@ -352,17 +360,39 @@ $$
 
 The shift breaks the azimuthal symmetry; the vortex no longer
 fully dumps the light outside the pupil; a fraction passes through
-the Lyot stop and forms the planet PSF on the science camera.  The
-**off-axis throughput** for a charge-$\ell$ vortex at separation
-$\alpha$ scales as
+the Lyot stop and forms the planet PSF on the science camera.
+
+**Throughput scaling — three conventions in the literature.**  The
+$\alpha$-dependence of "vortex throughput" reported in different
+papers is for three different physical quantities, all related but
+not identical:
+
+| Quantity | Small-$\alpha$ scaling | Reference |
+|---|---|---|
+| **Field amplitude** in the Lyot plane at separation $\alpha$ | $\alpha^{\ell/2}$ | Foo, Palacios & Swartzlander 2005 |
+| **PSF-peak intensity throughput** (planet-PSF peak / no-coronagraph peak) | $\alpha^{2(\ell - 1)}$ for $\ell \ge 2$ even | Mawet et al. 2010 (review) |
+| **PSF-core integrated throughput** | depends on planet-image footprint integration domain | Ruane et al. 2018 |
+
+LumenAiry's `coronagraph_contrast_curve` reports the PSF-peak
+intensity throughput convention (row 2).  For a charge-2 vortex this
+reduces to $\alpha^2$:
 
 $$
-T_{\text{vortex}}(\alpha) \approx \left( \frac{\alpha}{\alpha_{\text{IWA}}} \right)^{\ell}
+T_{\text{vortex},\,\ell=2}(\alpha) \approx \left( \frac{\alpha}{\alpha_{\text{IWA}}} \right)^{2}
 $$
 
-for $\alpha < \alpha_{\text{IWA}} \approx 0.5 \lambda / D$ (charge 2)
-or $\alpha_{\text{IWA}} \approx 0.9 \lambda / D$ (charge 4).  Higher
-charge gives a deeper null but a larger IWA.
+For higher even charges the PSF-peak scaling is
+$\alpha^{2(\ell - 1)}$, **not** the simpler $\alpha^{\ell}$ form
+that appears in early (Mawet et al. 2005) papers and which mixes
+the field-amplitude and intensity scalings.  Quote the convention
+explicitly whenever you cite a throughput number.
+
+The reference IWA is $\alpha_{\text{IWA}} \approx 0.9 \lambda/D$ for
+charge 2 on a clear circular pupil (50% PSF-peak throughput
+crossover; the often-cited $0.5\lambda/D$ is the *theoretical* IWA
+limit for an infinite-resolution focal plane and undersells the
+penalty of finite sampling).  Higher charges push $\alpha_{\text{IWA}}$
+outward roughly linearly in $\ell$.
 
 ### Even vs odd charge
 
@@ -594,14 +624,27 @@ The deepest **achievable** contrast at separation $r$ is set by
 photon shot noise on the residual stellar light:
 
 $$
-C_{\text{lim}}(r) = \frac{n_\sigma}{\sqrt{\tau \cdot N_\star \cdot C_{\text{rms}}(r)}}
+C_{\text{lim}}(r) = n_\sigma \sqrt{\frac{C_{\text{rms}}(r)}{N_\star \cdot \tau}}
 $$
 
 where $\tau$ is the integration time, $N_\star$ is the photon flux
-from the star in photons/s/$\lambda/D$, and $n_\sigma$ is the
-detection significance.  Doubling the integration time pushes the
-detection threshold down by $\sqrt{2}$; for an ideal speckle-free
-coronagraph the limiting contrast scales as $\tau^{-1/2}$.
+from the star in photons/s/$\lambda/D$, $C_{\text{rms}}(r)$ is the
+fractional residual-speckle contrast at $r$ (the post-coronagraph
+intensity normalised by the no-coronagraph peak), and $n_\sigma$ is
+the detection significance.
+
+**Derivation.**  The residual stellar photon count in one resolution
+element at $r$ over time $\tau$ is $N_\star\,C_{\text{rms}}(r)\,\tau$;
+its shot noise is the square root of that.  A planet signal must
+exceed $n_\sigma$ times the noise:
+$N_\star\,C_{\text{planet}}\,\tau \ge n_\sigma \sqrt{N_\star\,C_{\text{rms}}\,\tau}$,
+giving $C_{\text{planet}} \ge n_\sigma \sqrt{C_{\text{rms}} / (N_\star\,\tau)}$.
+
+Doubling the integration time pushes the detection threshold down
+by $\sqrt{2}$; for an ideal speckle-free coronagraph the limiting
+contrast scales as $\tau^{-1/2}$.  A 10x worse residual speckle
+makes $C_{\text{lim}}$ a factor of $\sqrt{10} \approx 3.2$x worse,
+not better — the correct sign that the formula above respects.
 Real coronagraphs are eventually limited not by photon noise but by
 **quasi-static speckles** — slowly-evolving wavefront errors that
 break the symmetry and don't average out with time.  At that point

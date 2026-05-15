@@ -121,9 +121,23 @@ for entry in sd:
     # entry['result'] is the full TraceResult for further analysis
 ```
 
-For visualisation, the underlying `TraceResult` has `image_rays.x`, `image_rays.y` (image-plane positions) and `image_rays.alive` (vignetting mask).  Plot one scatter per field, optionally with the Airy disc radius `1.22 * lambda * f# / N_aperture` overlaid as a circle to see whether the spot is diffraction-limited.
+For visualisation, the underlying `TraceResult` has `image_rays.x`, `image_rays.y` (image-plane positions) and `image_rays.alive` (vignetting mask).  Plot one scatter per field, optionally with the Airy disc radius `1.22 * lambda * F_number` (where `F_number = f / D`) overlaid as a circle to see whether the spot is diffraction-limited.
 
-`rms_radius` -- root-mean-square distance of all alive rays from their centroid.  Sensitive to outliers; gives the standard "S = exp(-2 sigma_phi^2)" Maréchal Strehl estimate when squared.
+`rms_radius` -- root-mean-square distance of all alive rays from their centroid (units: metres).  Sensitive to outliers; useful for ranking field points and characterising spot envelopes off-axis.
+
+> **Spot RMS ≠ Marechal phase RMS.**  An earlier wiki revision
+> said `rms_radius` "gives the Marechal Strehl estimate when
+> squared".  That conflates two different physical quantities:
+> Marechal's $S \approx \exp(-\sigma_\varphi^2)$ uses the RMS
+> *wavefront-phase* error $\sigma_\varphi$ in radians, not the RMS
+> spot radius in metres (and the prefactor is 1, not 2).  Squaring
+> a length doesn't yield a dimensionless Strehl ratio.  For a
+> Strehl estimate from wavefront data, use `strehl_marechal`
+> (linear Marechal: $\exp(-\sigma_\varphi^2)$) or
+> `strehl_phase_integral` (the full
+> $\bigl|\,\tfrac{1}{A}\int e^{i\varphi}\,dA\,\bigr|^2$ integral);
+> both live in [[Function-Reference-Analysis]].
+
 `geo_radius` -- maximum distance from centroid to any alive ray.  Less aberration-sensitive; useful when you care about the actual spot envelope.
 
 Both grow off-axis as soon as field-dependent aberrations (coma, astigmatism, field curvature) kick in.  The on-axis value is dominated by spherical aberration + defocus.

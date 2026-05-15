@@ -56,7 +56,7 @@ in one of their idioms.
 | `prysm.RichData` / Pupil objects | Complex ndarray + separate `dx`, `wavelength` | |
 | `prysm.PSF` | Output of [`compute_psf`](Function-Reference-Analysis#compute_psf) | |
 | `prysm.MTF` | [`compute_mtf`](Function-Reference-Analysis#compute_mtf) + [`mtf_radial`](Function-Reference-Analysis#mtf_radial) | |
-| `prysm.focus_fixed_sampling` (matrix DFT focal zoom) | [`fraunhofer_propagate_mft`](Function-Reference-Propagation#fraunhofer_propagate_mft) | LumenAiry's MFT is Bluestein chirp-Z (faster than direct MDFT for `N > ~256`). |
+| `prysm.focus_fixed_sampling` (matrix DFT focal zoom) | [`fraunhofer_propagate_mft`](Function-Reference-Propagation#fraunhofer_propagate_mft) | LumenAiry's MFT is Bluestein chirp-Z ($O(N^2 \log N)$ vs direct MDFT's $O(N^2 K^2)$).  Crossover where Bluestein wins is $N \approx 16$ in practice; by $N = 256$ Bluestein is faster by 4+ orders of magnitude.  Use direct MDFT only if you need to inspect the matrix explicitly. |
 | `prysm.geometry.circle` | [`apply_aperture(..., 'circular')`](Function-Reference#optical-elements-lumenairy-elements) | |
 | `prysm.fringezernike.FringeZernike` | [`zernike_polynomial`](Function-Reference-Analysis) (OSA-indexed) -- convert via `zernike_index_to_nm` | LumenAiry uses OSA / ANSI ordering; prysm's Fringe ordering differs. |
 | Strehl ratio from peak PSF | [`strehl_ratio`](Function-Reference-Analysis#strehl_ratio) or `ImagePlaneWFE.strehl` | |

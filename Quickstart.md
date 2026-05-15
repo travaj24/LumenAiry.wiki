@@ -16,11 +16,17 @@ sigma_0   = 1.0e-3            # 1 mm field-1/e width
 
 E0, x, y = lm.create_gaussian_beam(N, dx, sigma=sigma_0, wavelength=wl)
 
-# ---------- Propagate 100 mm in free space ---------------------------------
-E1 = lm.angular_spectrum_propagate(E0, z=0.100, wavelength=wl, dx=dx)
+# ---------- Propagate in free space ----------------------------------------
+# ASM's aliasing safety threshold is z ≲ N·dx²/λ ≈ 16 mm here.  Past that
+# the bandlimit kicks in (the default `bandlimit=True` keeps the result
+# physically meaningful, just with the highest plane-wave components
+# masked).  10 mm sits well under the threshold; for longer propagations
+# the beam stays narrow and aliasing is below the noise floor, but bump
+# to GBD or fresnel_mft if you need quantitative accuracy past ~10 z_max.
+E1 = lm.angular_spectrum_propagate(E0, z=0.010, wavelength=wl, dx=dx)
 
 # ---------- Plot intensity --------------------------------------------------
-lm.plot_intensity(E1, dx=dx, title='Gaussian after 100 mm')
+lm.plot_intensity(E1, dx=dx, title='Gaussian after 10 mm')
 plt.show()
 ```
 
@@ -53,12 +59,15 @@ Replace the thin-lens phase with a full prescription that captures
 spherical aberration, in-glass diffraction, and finite thickness:
 
 ```python
-# Built-in singlet: f = 100 mm, BK7, plano-convex, 25 mm dia
-prescription = lm.make_singlet(focal_length=0.100, glass='N-BK7',
-                                diameter=0.025, shape='plano-convex',
-                                wavelength=wl)
+# Built-in singlet: f ~ 100 mm BK7 plano-convex, 25 mm dia.
+# make_singlet takes explicit surface radii.  At 1550 nm, N-BK7 has
+# n ~ 1.50, so 1/f = (n-1) * (1/R1 - 1/R2) gives R1 = (n-1) * f = 50 mm
+# (curved front, flat back).
+prescription = lm.make_singlet(R1=50e-3, R2=np.inf, d=3e-3,
+                                glass='N-BK7', aperture=25e-3)
 
-E_after = lm.apply_real_lens(E0, prescription, wavelength=wl, dx=dx)
+E_after = lm.apply_real_lens(E0, prescription=prescription,
+                              wavelength=wl, dx=dx)
 E_focus = lm.angular_spectrum_propagate(E_after, z=f,
                                         wavelength=wl, dx=dx)
 ```
@@ -98,5 +107,10 @@ lm.set_default_complex_dtype(np.complex64)
   and the math behind ASM / `apply_real_lens`.
 - **[[Tutorial-First-Propagation]]** — a longer walk-through that
   builds a complete TX/RX chain end to end.
-- The `validation/` folder in the repo has 16 self-contained test
-  files that double as worked examples for every public function.
+- **[[Validation-and-Accuracy]]** — the 34 validation files +
+  119 unit tests, with reference tolerances per propagator.
+- **[[Phase-Conventions-and-Inter-Library-Comparison]]** —
+  cross-library mapping when comparing against Zemax / POPPy / prysm.
+- The `validation/` folder in the repo has 34 self-contained test
+  files that double as worked examples for every public function;
+  see [[Validation-and-Accuracy]] for the index.

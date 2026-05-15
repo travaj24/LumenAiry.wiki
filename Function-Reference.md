@@ -210,10 +210,10 @@ See **[[Function Reference Optimization]]** for the deep page.
 
 | Function | What it does |
 |---|---|
-| `make_singlet(focal_length, glass, diameter, shape, wavelength)` | Build a single-element prescription.  `shape`: `'plano-convex'`, `'biconvex'`, `'meniscus'`, etc. |
-| `make_doublet(focal_length, glasses, diameter, ...)` | Air-spaced or cemented doublet. |
-| `make_cylindrical(focal_length, glass, ...)` | Cylindrical (line-focus) lens. |
-| `make_biconic(R_x, R_y, ...)` | Biconic / toric lens. |
+| `make_singlet(R1, R2, d, glass, aperture=25.4e-3, name=None)` | Build a single-element prescription from explicit surface radii.  Convert from a target EFL via $1/f = (n-1)(1/R_1 - 1/R_2)$.  See [Function Reference Prescriptions](Function-Reference-Prescriptions#make_singlet). |
+| `make_doublet(R1, R2, R3, d1, d2, glass1, glass2, aperture, name=None)` | Air-spaced or cemented doublet (three radii). |
+| `make_cylindrical(R_focus, d, glass, axis='x', aperture, name=None)` | Cylindrical (line-focus) lens. |
+| `make_biconic(R1_x, R1_y, R2_x, R2_y, d, glass, ..., aperture, name=None)` | Biconic / toric lens. |
 | `thorlabs_lens(part_number, wavelength)` | Look up a Thorlabs catalog part by part number. |
 | `THORLABS_CATALOG` | Dict of all bundled parts. |
 | `load_zmx_prescription(path)`, `load_zemax_prescription_txt(path)` | Import Zemax `.zmx` and `.txt`. |
@@ -227,7 +227,7 @@ dict format, full parameter detail, and round-trip examples.
 
 | Function | What it does |
 |---|---|
-| `create_periodic_phase_mask(N, dx, period, depth, ...)` | Periodic phase mask (binary or sinusoidal). |
+| `create_periodic_phase_mask(N, dx, phase_cell, cell_pixel_size)` | Tile a user-supplied complex `phase_cell` (NxN, radians) at its native `cell_pixel_size` onto the simulation grid. |
 | `create_microlens_array(N, dx, pitch, focal_length, ...)` | MLA built from `apply_thin_lens(local_only)`. |
 | `makedammann2d(N, dx, beam_count, period, ...)` | Generate a 2-D Dammann grating phase. |
 | `load_phase_file(path)`, `save_phase_file(path, phase)` | Plain-text or NumPy phase round-trip. |

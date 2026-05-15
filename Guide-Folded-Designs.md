@@ -212,11 +212,33 @@ For designs where you need the **paraxial image location** -- e.g. to place a de
 focus, normal = la.paraxial_focus_world(wsurfs, 1.31e-6)
 print(f'paraxial image @ {focus * 1e3} mm in world coords')
 print(f'image-plane normal = {normal}')
-# paraxial image @ [ 0.    46.32 53.  ] mm in world coords
+# paraxial image @ [ 0.    47.2  53.  ] mm in world coords
 # image-plane normal = [0. 1. 0.]
 ```
 
-For the periscope, the paraxial focus lands at world `(0, ~46 mm, 53 mm)` -- the singlet's focal length (~99 mm) minus the singlet thickness (3 mm) and the pre-fold gap (50 mm), measured along the bent axis.  The image-plane normal points along world +y -- the post-fold direction.
+For the periscope, the paraxial focus lands at world
+`(0, ~47.2 mm, 53 mm)`.  Working through the geometry for a
+plano-convex BK7 singlet (R₁ = 50 mm, R₂ = ∞, t = 3 mm) at
+λ = 1.31 µm where n ≈ 1.504:
+
+| Quantity | Value |
+|---|---|
+| EFL = R₁ / (n − 1) | 99.17 mm |
+| H′ offset from back vertex | −1.99 mm (inside the lens) |
+| BFL = EFL + H′_offset | 97.17 mm |
+| Post-fold distance to focus | BFL − 50 mm gap = **47.17 mm** |
+
+The image-plane normal points along world +y — the post-fold
+direction.  The naïve "EFL − thickness − gap" mental shortcut
+gives 46.17 mm and is off by ~1 mm because it double-counts the
+principal-plane offset (the EFL is already measured from the
+front principal plane, which sits ~2 mm inside the lens behind
+the back vertex).  For a thick singlet use BFL minus the
+post-back-vertex gap, or trust the function's traced result.
+
+> An earlier wiki revision printed `46.32 mm` here, derived from
+> the EFL − thickness − gap shortcut.  The correct number is
+> ~47.2 mm; the function returns the traced value directly.
 
 This function is **robust to mirror reflections and Zemax-signed thicknesses** because it uses actual ray traces, not paraxial matrix multiplication.  Any sign-convention issues in the prescription are reconciled by the ray tracer itself.
 
@@ -226,7 +248,74 @@ For aberrated systems (large field or fast lenses) the closest-approach point wi
 
 ---
 
-## 7. Common pitfalls
+## 7. Wave optics through a fold
+
+Ray tracing is half the story.  For coherent simulation through a
+fold mirror — e.g. a free-space optical link with a periscope, or
+any OVMM-style architecture with off-axis routing — the wave-optics
+path needs explicit handling at the mirror.  Calling
+`apply_real_lens` directly on a folded `.zmx` prescription would
+silently propagate the *unfolded-equivalent* path and drop the
+mirror's curvature phase (if any) along with the world-frame
+axis change.  Starting in 4.8 the library raises a `ValueError`
+in that case unless the caller opts in to the unfolded equivalent.
+
+The right pattern is `split_prescription_at_mirrors` (4.8+):
+
+```python
+rx = la.load_zemax_zmx('periscope.zmx')
+legs = la.split_prescription_at_mirrors(rx)
+
+E = E_in
+for leg in legs:
+    if leg['kind'] == 'refractive':
+        E = la.apply_real_lens(
+            E, prescription=leg['prescription'],
+            wavelength=wl, dx=dx)
+    else:  # mirror
+        m = leg['element']
+        E = la.apply_mirror(
+            E, wavelength=wl, dx=dx,
+            radius=m.get('radius'),
+            conic=m.get('conic', 0.0),
+            aperture_diameter=m.get('clear_aperture'))
+```
+
+For a *flat* fold mirror, `apply_mirror` returns the field
+unchanged apart from the aperture clip — the propagation direction
+flips but the complex-amplitude distribution is unaffected in its
+own local +z frame.  For a *curved* fold mirror the focusing phase
+is applied.  Neither case automatically rotates the field's
+coordinate frame; if your post-fold leg needs to be visualised in
+world coordinates, apply the same `world_R` rotation you get from
+`world_surfaces_from_prescription` (the ray-side counterpart).
+
+**Polarisation at fold mirrors.**  `apply_mirror` is scalar.  For
+s/p phase / amplitude response from a real coating (Jones-aware
+fold) write a small wrapper that splits the field on a linear
+basis, applies the per-component reflection coefficient, and
+recombines.  The library does not yet ship a Jones-mirror helper;
+this is on the roadmap.
+
+**Acknowledging the unfolded equivalent.**  If every mirror in
+your design is flat *and* you only care about scalar on-axis
+fields, the unfolded-equivalent treatment is physically correct
+and faster:
+
+```python
+rx['allow_unfolded_equivalent'] = True
+E_out = la.apply_real_lens(E_in, prescription=rx,
+                            wavelength=wl, dx=dx)
+```
+
+But check the `has_mirrors(rx)` predicate first if you're working
+from an unknown `.zmx`, and use the split-and-apply pattern by
+default — it generalises cleanly to curved mirrors and Jones
+handling, where the unfolded equivalent breaks down.
+
+---
+
+## 8. Common pitfalls
 
 1. **Forgetting Zemax-signed post-mirror thicknesses.**  After a mirror in Zemax, the surface-table thickness is encoded as **negative** to express that the +z direction has flipped.  If you build a folded prescription by hand and omit the negative sign, the next coord-break will translate the cursor in the wrong direction.  `world_surfaces_from_prescription` respects the sign correctly; the bug is on the prescription-build side.
 2. **Mismatched `surf_num` ordering.**  The world-frame builder sorts events by `surf_num` before walking them.  If you give your coord-breaks higher `surf_num` than the surfaces they're supposed to modify, the break is applied after the wrong surface.  Use the surface-number gaps in the periscope example as a template: optical surfaces at 1, 2, 15, 25; coord-breaks at 10 and 20 (in between).  If you load from a `.zmx` the numbering is already correct -- Zemax assigns surface numbers in order.

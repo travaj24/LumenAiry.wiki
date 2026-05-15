@@ -99,10 +99,11 @@ for t in range(50):
                        for k in range(n_modes)},
         aperture_radius=semi)
     target_phase = np.angle(target_phase)
-    # Solve dm._IF_basis @ a ~= target_phase via pinv.
-    IF = dm._IF_basis.reshape(dm.n_actuators ** 2, N * N)
-    a = np.linalg.lstsq(IF.T, target_phase.ravel(), rcond=None)[0]
-    dm.set_command(a)
+    # Modal-to-zonal projection.  fit_phase (4.8+) is the public
+    # helper; it streams design-matrix columns so the projection
+    # works regardless of whether _IF_basis is cached eagerly or
+    # computed on demand.
+    dm.fit_phase(target_phase)
 ```
 
 The loop converges in ~20 - 50 iterations for r0 / D > ~0.05.  Production
@@ -115,7 +116,9 @@ integrator → DM) is the same.
 ## `DeformableMirror`
 
 ```python
-DeformableMirror(n_actuators, pitch, dx, N, inter_actuator_coupling=0.15)
+DeformableMirror(n_actuators, pitch, dx, N,
+                  inter_actuator_coupling=0.15,
+                  cache_basis='auto')
 ```
 
 Gaussian-influence-function deformable mirror on a Cartesian
@@ -133,6 +136,7 @@ per-actuator Gaussian bumps:
 | `dx` | Wavefront-grid spacing [m] -- must match the pupil grid. |
 | `N` | Pupil grid size (``N × N``). |
 | `inter_actuator_coupling` | Cross-talk between neighbouring actuators (0 = perfectly localised, 1 = unlocalised).  Default 0.15 reproduces typical MEMS / piezoelectric DM behaviour. |
+| `cache_basis` | (4.8+) ``'auto'``, ``True``, or ``False``.  Controls whether the ``(n_act, n_act, N, N)`` influence-function stack is pre-computed at init.  ``'auto'`` caches when the stack fits under 512 MB, otherwise computes per-actuator on demand.  Set ``True`` to force eager caching (fast `phase()` at the cost of memory — 8 GB for a 32×32 DM on a 1024² grid); ``False`` to force the lazy path. |
 
 **Attributes**
 
@@ -140,16 +144,26 @@ per-actuator Gaussian bumps:
 |---|---|
 | `command` | ``(n_actuators, n_actuators)`` actuator amplitudes [radians of OPD]. |
 | `_sigma_IF` | Influence-function width, derived from `pitch` and `inter_actuator_coupling`. |
-| `_IF_basis` | Pre-computed ``(n_act, n_act, N, N)`` influence-function stack -- reused across `phase()` / `apply()` calls. |
+| `_IF_basis` | Pre-computed ``(n_act, n_act, N, N)`` influence-function stack when ``cache_basis`` resolves to ``True`` at init; otherwise ``None``.  **Treat as implementation detail** — use `fit_phase` for modal-to-zonal projection. |
 
 **Methods**
 
 ```python
-dm.set_command(command)   # (n_act, n_act) or flat (n_act**2,)
-dm.phase()                # -> (N, N) phase map [rad]
-dm.apply(E_in, scale=1.0) # -> E_in * exp(i · scale · dm.phase())
-dm.reset()                # zero the command vector
+dm.set_command(command)         # (n_act, n_act) or flat (n_act**2,)
+dm.fit_phase(target_phase)      # (N, N) target -> command via least-squares
+dm.phase()                       # -> (N, N) phase map [rad]
+dm.apply(E_in, scale=1.0)        # -> E_in * exp(i · scale · dm.phase())
+dm.reset()                       # zero the command vector
 ```
+
+`fit_phase(target_phase) -> command` (4.8+) projects an arbitrary
+``(N, N)`` target phase map onto the DM influence-function basis via
+least squares and stores the resulting command vector on the DM.
+This is the public replacement for reaching into the private
+`_IF_basis` attribute to do modal-to-zonal projection.  Works
+regardless of `cache_basis` setting; when the design matrix would
+not fit in the 512 MB cache ceiling, the function streams normal-
+equations columns in instead of materialising it.
 
 ### `apply_dm`
 

@@ -245,9 +245,26 @@ E_chief_relative = la.apply_fresnel_curvature(
 ```
 
 For multi-element systems where `v − f` is not a simple scalar, use
-the wavefront radius of curvature predicted by Gaussian-beam ABCD at
-the image plane (`Re(q_out)` from the ABCD-propagated complex beam
-parameter — see Saleh & Teich §3.1).
+the wavefront radius of curvature predicted by Gaussian-beam ABCD
+at the image plane.  The correct formula is
+
+$$R = \frac{1}{\mathrm{Re}(1/q)} = \frac{|q|^2}{\mathrm{Re}(q)},$$
+
+**not** `Re(q)` directly.  Under the standard convention
+$q(z) = (z - z_0) + i\,z_R$, the wavefront radius and waist size
+relate to $q$ via $1/q = 1/R - i\,\lambda/(\pi w^2)$, so $R$ comes
+from inverting $\mathrm{Re}(1/q)$.  The shortcut $R \approx
+\mathrm{Re}(q)$ coincides with the correct formula only at the
+waist itself (where $\mathrm{Im}(q) = 0$ and $R \to \infty$), so
+it degrades exactly where this conversion is used.  For a
+$w_0 = 0.5$ mm beam at 1:1 conjugates on a 100 mm lens the
+shortcut errs by 2.7 %; for a 50 µm waist at NIR through a fast
+singlet ($f = 5$ mm) it errs by nearly 4x.  See Saleh & Teich
+§3.1.
+
+> An earlier wiki revision recommended `Re(q_out)` directly; that
+> reading is correct only at the waist and gives misleading
+> numbers for any other plane.  Use the inversion form above.
 
 ## See also
 

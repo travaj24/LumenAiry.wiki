@@ -82,6 +82,9 @@ omit them (or set to `None`) for a rotationally-symmetric surface.
 | Export to CodeV `.seq` | [`export_codev_seq`](#export_codev_seq) |
 | Export to Quadoa Optikos `.qos` (best-effort) | [`export_quadoa_qos`](#export_quadoa_qos) |
 | Geometric self-similar scaling (unit conversion / fast fits) | [`scale_prescription`](#scale_prescription) |
+| Fill in canonical-superset schema keys | [`normalize_prescription`](#normalize_prescription) |
+| Split a folded prescription at fold mirrors (4.8+) | [`split_prescription_at_mirrors`](#split_prescription_at_mirrors) |
+| Quick predicate for "does this prescription contain mirrors?" (4.8+) | [`has_mirrors`](#has_mirrors) |
 | Pretty-print a prescription | `lumenairy.prescription_summary` (in [[Function Reference Raytrace]]) |
 
 ---
@@ -415,6 +418,57 @@ Use cases:
 The scaled prescription round-trips through `apply_real_lens`,
 `fit_canonical_polynomials`, and `aberration_tensor` identically
 to the original up to the chosen scale.
+
+---
+
+## Schema normalisation and folded-design helpers
+
+### `normalize_prescription`
+
+```python
+normalize_prescription(prescription) -> dict
+```
+
+Return a deep-copy of `prescription` with the canonical superset
+of schema keys populated (`surfaces`, `elements`, `thicknesses`,
+`all_thicknesses`, plus optional metadata).  Use this when feeding
+a hand-built dict into a function that expects the full Zemax-
+loader-style schema -- e.g. monte_carlo_tolerancing perturbs only
+`surfaces`, so on a hand-built `elements`-only dict it would
+silently skip mirrors without this normalisation pass.
+
+### `split_prescription_at_mirrors`
+
+```python
+split_prescription_at_mirrors(prescription) -> list[dict]
+```
+
+(4.8+) Split a folded-design prescription into per-segment legs at
+every fold mirror.  Returns a list of dicts in propagation order;
+each entry is either:
+
+- `{'kind': 'refractive', 'prescription': sub_rx}` -- a refracting-
+  only sub-prescription consumable by `apply_real_lens`.
+- `{'kind': 'mirror', 'element': mirror_dict}` -- the raw mirror
+  element from `prescription['elements']`, ready to feed into
+  `apply_mirror`.
+
+Used by the wave-optics-through-fold workflow documented in
+[[Guide-Folded-Designs]] §7.  A plain prescription with no
+`elements` key is returned unchanged wrapped in a one-element
+list, so the helper is safe to call unconditionally.
+
+### `has_mirrors`
+
+```python
+has_mirrors(prescription) -> bool
+```
+
+(4.8+) Quick predicate -- True iff `prescription['elements']`
+contains any entry with `element_type == 'mirror'`.  Useful as a
+guard before deciding whether to call
+`split_prescription_at_mirrors` or just pass the prescription
+straight into `apply_real_lens`.
 
 ---
 

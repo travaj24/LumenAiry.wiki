@@ -87,6 +87,30 @@ The bare `create_*` helpers below still work and return
 `(E, x, y)` — `Source` is purely an ergonomic wrapper for callers
 who want to chain.
 
+### GUI source-type strings → Python API cross-walk
+
+The Designer GUI's Element Table "source" row uses short string
+identifiers for source types.  The Designer's `to_source(N, dx)`
+method (in `lumenairy.ui.model`) maps each to one of the Python
+factories below; the table is the canonical mapping:
+
+| GUI string | Python factory | Notes |
+|---|---|---|
+| `plane_wave` | `Source.plane_wave` (`create_tilted_plane_wave`) | optionally clipped to entrance pupil |
+| `gaussian` | `Source.gaussian` (`create_gaussian_beam`) | `w0 = beam_diameter_mm / 2` |
+| `gaussian_aperture` | `Source.gaussian` (`create_gaussian_beam`) | `w0 = sigma_mm` (sigma is the 1/e amplitude radius, equal to $w_0$) |
+| `point_source` | `Source.point_source` (`create_point_source`) | `z0 = -object_distance_mm` (diverging by sign convention) |
+| `top_hat` | `Source.top_hat` (`create_top_hat_beam`) | `diameter = top_hat_diameter_mm` |
+| `fiber_mode` | `Source.fiber_mode` (`create_fiber_mode`) | `mode_field_diameter = fiber_mfd_um` |
+| `emitter_array` | tiled superposition of `Source.gaussian` instances | grid driven by `emitter_nx × emitter_ny`, pitch `emitter_pitch_mm`, per-emitter `w0 = emitter_waist_mm` |
+
+There is no top-level `create_emitter_array` factory; the GUI
+emits a sum-of-Gaussians directly (see `SourceDefinition.to_source`
+in `lumenairy/ui/model.py`).  If you need a scriptable emitter
+array, copy that mapping or build a small wrapper that loops
+`create_gaussian_beam` over the actuator grid and sums the
+fields.
+
 ---
 
 ## `PropagationResult`

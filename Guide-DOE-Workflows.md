@@ -105,7 +105,7 @@ print(f'peak/edge intensity ratio = {peak / edge:.2e}')
 # Phase FZP: ~7000.  Binary amplitude FZP: ~2000.  Continuous lens: ~10^9.
 ```
 
-The factory uses the zone-index formula `n = floor(r^2 / (lambda * f))`, which aligns exactly with the phase-flip boundaries of an ideal converging quadratic phase.  Zone radii are `r_n = sqrt(n * lambda * f)` (paraxial).  At 1.31 um and `f=50 mm`, that gives `r_1 ~ 256 um`, `r_5 ~ 572 um`, `r_50 ~ 1.81 mm` -- on a 4 mm aperture you'd retain ~120 zones, well into the regime where the zone count is irrelevant for first-order efficiency.
+The factory uses the zone-index formula `n = floor(r^2 / (lambda * f))`, which aligns exactly with the phase-flip boundaries of an ideal converging quadratic phase.  Zone radii are `r_n = sqrt(n * lambda * f)` (paraxial).  At 1.31 um and `f=50 mm`, that gives `r_1 ~ 256 um`, `r_5 ~ 572 um`, `r_50 ~ 1.81 mm` -- on a 4 mm-diameter aperture (2 mm half-aperture) you'd retain `n_max = r_max^2 / (lambda * f) ~ 61` zones, well into the regime where the zone count is irrelevant for first-order efficiency.
 
 For pedagogical / reference purposes, the **continuous-phase** equivalent (no quantization, ideal thin-lens phase) is `la.create_diffractive_lens(N, dx, f, wl)`:
 
@@ -190,41 +190,70 @@ import numpy as np
 import lumenairy as la
 
 # --- Load and split the prescription ---------------------------------
-rx = la.load_zmx_prescription('my_system.zmx')
+rx = la.load_zemax_zmx('my_system.zmx')
 
-# Find the index of the Diffractive element in the full element list
+# Find the index of the Diffractive element in the full element list.
 doe_idx = next(i for i, e in enumerate(rx['elements'])
                if 'Diffractive' in (e.get('comment') or ''))
+# `all_thicknesses` has len = len(elements) - 1; thickness[i] is the
+# gap *after* element i.  We want every gap that doesn't touch the DOE.
+all_th = rx.get('all_thicknesses') or rx.get('thicknesses')
 
-# Pre-DOE refractive chain (truncated copy)
-rx_pre = {**rx, 'elements': rx['elements'][:doe_idx],
-          'thicknesses': rx['thicknesses'][:doe_idx - 1]}
-# Post-DOE refractive chain
+# Pre-DOE refractive chain: elements 0..doe_idx-1, and the gaps
+# *between* them (so doe_idx-1 gaps for doe_idx elements).  Clamp to
+# max(0, ...) so a DOE-first prescription (doe_idx = 0) yields an
+# empty pre-chain instead of negative-indexing the thickness list.
+n_pre = max(0, doe_idx)
+n_pre_thick = max(0, n_pre - 1)
+rx_pre = {**rx, 'elements': rx['elements'][:n_pre],
+          'thicknesses': list(all_th[:n_pre_thick])}
+
+# Post-DOE refractive chain: elements doe_idx+1..end, with the
+# corresponding internal gaps (doe_idx+1, doe_idx+2, ...).
 rx_post = {**rx, 'elements': rx['elements'][doe_idx + 1:],
-           'thicknesses': rx['thicknesses'][doe_idx:]}
+           'thicknesses': list(all_th[doe_idx + 1:])}
+
+# Gaps that the two sub-prescriptions don't consume:
+#   pre  -> DOE   :   all_th[doe_idx - 1]   (last pre-DOE -> DOE plane)
+#   DOE  -> post  :   all_th[doe_idx]       (DOE plane -> first post-DOE)
+gap_pre_to_doe  = float(all_th[doe_idx - 1]) if doe_idx >= 1 else 0.0
+gap_doe_to_post = float(all_th[doe_idx])
 
 # --- Build the DOE phase profile -------------------------------------
-# Option A: a designed kinoform lens
-T_doe = la.create_kinoform(N=2048, dx_m=2.1e-6,
+wl, dx = 1.31e-6, 2.1e-6
+T_doe = la.create_kinoform(N=2048, dx_m=dx,
                             focal_length_m=80e-3,
-                            wavelength_m=1310e-9,
+                            wavelength_m=wl,
                             n_levels=8)
 
-# Option B: a tiled periodic phase mask (e.g. Dammann splitter)
-# phi_cell = la.load_phase_file('dammann_12x12.dat')
-# T_doe = la.create_periodic_phase_mask(N=2048, dx=2.1e-6,
-#                                       phase_cell=phi_cell,
-#                                       cell_pixel_size=0.3e-6)
-
 # --- Forward propagation through the system --------------------------
-wl, dx = 1.31e-6, 2.1e-6
 E = E_in
-E = la.apply_real_lens(E, rx_pre, wavelength=wl, dx=dx)
-E = E * T_doe                                  # all orders applied at once
-E = la.apply_real_lens(E, rx_post, wavelength=wl, dx=dx)
+E = la.apply_real_lens(E, prescription=rx_pre, wavelength=wl, dx=dx)
+# Explicit propagation across the last pre-DOE -> DOE gap.
+if gap_pre_to_doe != 0.0:
+    E = la.angular_spectrum_propagate(
+        E, z=gap_pre_to_doe, wavelength=wl, dx=dx)
+E = E * T_doe                                  # all orders at once
+# Explicit propagation across the DOE -> first post-DOE gap.
+if gap_doe_to_post != 0.0:
+    E = la.angular_spectrum_propagate(
+        E, z=gap_doe_to_post, wavelength=wl, dx=dx)
+E = la.apply_real_lens(E, prescription=rx_post, wavelength=wl, dx=dx)
 ```
 
-This pattern preserves the diffraction physics exactly -- every order is propagated through the post-DOE optics with the correct relative amplitude and phase.  No per-order ray launch is needed.
+This pattern preserves the diffraction physics exactly -- every
+order is propagated through the post-DOE optics with the correct
+relative amplitude and phase.  No per-order ray launch is needed.
+
+**Why the explicit gap propagations?**  Both `rx_pre` and `rx_post`
+own only the gaps *between* their member elements, so the gaps
+that touch the DOE plane (pre→DOE and DOE→post) are not consumed
+inside either `apply_real_lens` call.  This split makes the
+boundary explicit; an earlier wiki revision used asymmetric slicing
+that quietly folded the DOE→post gap into `rx_post['thicknesses']`
+and silently dropped the pre→DOE gap, producing a missing
+propagation step.  Spelling out both gaps explicitly avoids that
+class of bug.
 
 **Variants:**
 

@@ -47,14 +47,24 @@ you can also force a specific method by name (see
 
 | `method=` value | Routes to |
 |---|---|
+| `'auto'` | dispatcher chooses based on Fresnel number, sampling, pupil/image regime |
 | `'asm'` | exact angular-spectrum (the default for most near-field work) |
+| `'sas'` | scalable angular-spectrum (Heintzmann-Loetgering-Wechsler 2023; long-distance high-NA) |
 | `'fresnel'` | direct-convolution Fresnel (intermediate / Fresnel ≳ 10) |
 | `'fraunhofer'` | far-field single-FFT |
 | `'rs'` | Rayleigh-Sommerfeld (largest-angle / very-near-field) |
+| `'maslov'` | Phase-space Maslov / Chebyshev-fit canonical-polynomial propagator |
+| `'asymptotic'` | LG-tensor modal asymptotic propagator |
 | `'gbd'` | Gaussian Beamlet Decomposition (see below) |
 | `'hfpi'` | Huygens-Fresnel Path Integration |
-| `'subaperture'` | patch-decomposed asymptotic |
-| `'auto'` | dispatcher chooses based on Fresnel number, sampling, pupil/image regime |
+| `'hf'` | Van Vleck-corrected Huygens-Fresnel |
+| `'mhs'` | Multi-Huygens-Surface pipeline driver (see `MhsPipeline`) |
+
+The authoritative list is
+`lumenairy.propagators.dispatch.VALID_METHODS`; this table is kept
+in sync with it.  Vectorial / polarised variants are exposed as
+their own functions (`propagate_vector_hfpi`, `propagate_subaperture`)
+rather than as `method=` values on the scalar dispatcher.
 
 The auto-dispatcher emits a diagnostic line if the resulting
 method differs from a naïve choice (e.g. picks ASM-MFT instead of
@@ -404,6 +414,21 @@ pipeline.add(la.prescription_subdomain(
     pipeline.get('free1'), my_lens_dict, name='lens'))
 final = pipeline.run()
 ```
+
+For the common case of converting an entire prescription into an
+MHS pipeline in one call, use the `from_prescription` classmethod:
+
+```python
+pipeline = la.MhsPipeline.from_prescription(
+    prescription=rx, wavelength=wl, dx=dx,
+    free_space_method='gbd',     # or 'asm', 'fresnel'
+    aperture_method='hard',
+    lens_method='real_lens',
+)
+final = pipeline.run(E_in)
+```
+
+This is the entry point the GUI's "Custom MHS chain" dock drives.
 
 ---
 

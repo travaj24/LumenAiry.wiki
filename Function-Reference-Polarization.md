@@ -56,10 +56,10 @@ jf = lm.create_linear_polarized(E_scalar, dx, angle=0.0)
 # Pass through a QWP at 45 deg -> circular polarization
 jf = lm.apply_quarter_wave_plate(jf, angle=np.pi / 4)
 
-# Propagate 200 mm through a real BK7 singlet
-lens = lm.make_singlet(focal_length=0.200, glass='N-BK7',
-                        diameter=0.025, shape='plano-convex',
-                        wavelength=wl)
+# Propagate through a 200 mm BK7 plano-convex singlet.
+# At NIR n ~ 1.5, so R1 = (n-1) * f ~ 100 mm; flat back surface.
+lens = lm.make_singlet(R1=100e-3, R2=np.inf, d=3e-3,
+                        glass='N-BK7', aperture=25e-3)
 jf.apply_real_lens(lens, wavelength=wl)
 jf.propagate(z=0.200, wavelength=wl)
 

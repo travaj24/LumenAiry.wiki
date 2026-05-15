@@ -254,9 +254,9 @@ N, dx, wl = 512, 1e-6, 550e-9
 object_field = la.create_amplitude_object(N, dx, ...)  # user-supplied
 
 # Imaging system: a 4f relay through a simple objective
-lens = la.make_singlet(focal_length=5e-3, glass='N-BK7',
-                        diameter=10e-3, shape='plano-convex',
-                        wavelength=wl)
+lens = la.make_singlet(R1=2.5e-3, R2=np.inf, d=2e-3,
+                        glass='N-BK7', aperture=10e-3)
+# Plano-convex BK7 at NIR: n ~ 1.5, so R1 = (n-1)*f = 0.5 * 5 mm.
 
 # Köhler illumination at condenser NA = 0.4 with 9 x 9 source samples
 image = la.koehler_image(
@@ -310,9 +310,9 @@ x = (np.arange(N) - N/2) * dx
 X, Y = np.meshgrid(x, x)
 object_field = (X > 0).astype(complex)
 
-lens = la.make_singlet(focal_length=10e-3, glass='N-BK7',
-                        diameter=8e-3, shape='plano-convex',
-                        wavelength=wl)
+lens = la.make_singlet(R1=5e-3, R2=np.inf, d=2e-3,
+                        glass='N-BK7', aperture=8e-3)
+# 10 mm plano-convex BK7 at NIR: R1 = (n-1)*f ~ 0.5 * 10 mm = 5 mm.
 
 # Near-coherent: very small source NA, only a few source points
 # (strictly coherent would be n_source_points=1; this 3x3 over
@@ -503,9 +503,9 @@ wavelengths = np.linspace(1.26e-6, 1.36e-6, 9)
 weights = np.ones_like(wavelengths)
 
 # 50 mm singlet
-lens = la.make_singlet(focal_length=50e-3, glass='N-BK7',
-                        diameter=10e-3, shape='biconvex',
-                        wavelength=1.31e-6)
+lens = la.make_singlet(R1=50e-3, R2=-50e-3, d=3e-3,
+                        glass='N-BK7', aperture=10e-3)
+# 50 mm biconvex BK7 at NIR: symmetric R = 2*(n-1)*f = 50 mm.
 
 psf_poly, dx_psf, info = la.polychromatic_psf(
     prescription=lens,
@@ -649,9 +649,9 @@ wavelengths = np.linspace(1.26e-6, 1.36e-6, 9)
 weights = np.ones_like(wavelengths)
 
 # 50 mm N-BK7 singlet
-lens = la.make_singlet(focal_length=50e-3, glass='N-BK7',
-                        diameter=8e-3, shape='biconvex',
-                        wavelength=1.31e-6)
+lens = la.make_singlet(R1=50e-3, R2=-50e-3, d=3e-3,
+                        glass='N-BK7', aperture=8e-3)
+# 50 mm biconvex BK7 at NIR: symmetric R = 2*(n-1)*f = 50 mm.
 
 # Polychromatic PSF at the centroid-wavelength paraxial focus
 psf_poly, dx_psf, info = la.polychromatic_psf(
