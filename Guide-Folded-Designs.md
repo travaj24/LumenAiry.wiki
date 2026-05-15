@@ -243,9 +243,9 @@ post-back-vertex gap, or trust the function's traced result.
 
 This function is **robust to mirror reflections and Zemax-signed thicknesses** because it uses actual ray traces, not paraxial matrix multiplication.  Any sign-convention issues in the prescription are reconciled by the ray tracer itself.
 
-By default the marginal ray is launched at 1/10 of the smallest finite semi-diameter in the surface list, which gives a strict paraxial result without numerical-conditioning problems.  Override with `aperture_radius=...` if you need a different sample height.
+By default the marginal ray is launched at 1/10 of the smallest finite semi-diameter in the surface list, which gives a strict paraxial result without numerical-conditioning problems.  If no surface declares a finite `semi_diameter` the fallback is the top-level `aperture_diameter / 20` (i.e. one-tenth of the entrance-pupil radius); if neither is present the call raises `ValueError`.  When an intermediate stop is smaller than the entrance pupil the default also clamps to that stop, which is usually what you want (the smallest aperture sets the actual marginal ray) — but if you specifically want a higher sample for aberration sensitivity, override with `aperture_radius=...`.
 
-For aberrated systems (large field or fast lenses) the closest-approach point will be perturbed from the true geometric image; use `la.through_focus_rms` or `la.find_best_focus` if you need the best-RMS image plane instead.
+For aberrated systems (large field or fast lenses) the closest-approach point will be perturbed from the true geometric image.  As a rough magnitude: an f/2 system at λ/14 RMS WFE (Maréchal-diffraction-limited) puts the closest-approach paraxial focus ~5–20 µm from the best-RMS focus, scaling with `(f/#)² · λ` and the spherical-aberration coefficient; an f/8 well-corrected lens stays within ~1 µm.  Use `la.through_focus_rms` or `la.find_best_focus` if you need the best-RMS image plane instead.
 
 ---
 
