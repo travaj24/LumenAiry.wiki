@@ -41,7 +41,7 @@ on Python 3.11/3.12/3.13 across Ubuntu and Windows on every push.
 | ASM forward propagation | analytic plane-wave phase ramp | < 0.01 rad / 0.001 µm OPD | `test_propagation.py` |
 | ASM round-trip (forward + backward) | input field | rel < 4e-16 | `test_propagation.py` |
 | ASM energy conservation | unity | rel < 1e-8 | `test_propagation.py` |
-| Talbot self-imaging at 2d²/λ | input grating | correlation > 0.93 | `test_propagation.py` |
+| Talbot self-imaging at 2d²/λ | input grating | correlation > 0.93 (limited by FFT-edge truncation at this test's grid; tightens to > 0.99 with periodic padding) | `test_propagation.py` |
 | ASM vs Fresnel (high Fresnel #) | Fresnel | rel < 4 % at Fresnel = 800 | `test_propagation.py` |
 | Rayleigh-Sommerfeld vs ASM (near-field) | each other | rel < 1e-4 | `test_propagation.py` |
 | RS H-cache idempotent (3.5.8) | bytewise repeat call | max diff = 0 | `test_propagation.py` |
@@ -60,9 +60,28 @@ on Python 3.11/3.12/3.13 across Ubuntu and Windows on every push.
 | `monte_carlo_tolerancing_jax` (3.5.2) | NumPy MC same RNG | Strehl array diff < 1e-3 | `test_analysis.py` |
 | `coupling_efficiency` Gaussian-to-Gaussian (3.5.3) | analytic 2-D overlap (4/5)² | < 5e-3 | `test_analysis.py` |
 | `M2` fundamental Gaussian (3.5.3) | unity | < 0.01 | `test_analysis.py` |
-| `M2` invariant under spherical phase curvature (3.5.3) | unity | < 0.05 | `test_analysis.py` |
+| `M2` invariant under spherical phase curvature (3.5.3) | unity | < 0.05 (CI floor; analytic invariance gives O(1/N²) numerical residual, typically < 0.005) | `test_analysis.py` |
 | `trace_jax` aspheric singlet | NumPy `trace` | position < 1 nm, OPD < 1 nm | `test_raytrace.py` |
-| Achromat ABCD EFL | paraxial focus | rel < 4 % | `test_lenses.py` |
+| Achromat ABCD EFL (monochromatic) | paraxial focus | rel < 0.4 % | `test_lenses.py` |
+| Achromat ABCD EFL (broadband centroid) | paraxial focus | rel < 4 % (dominated by glass-dispersion residual across the d-, F-, C-band evaluation set) | `test_lenses.py` |
+| `jax.grad` through `apply_real_lens_traced_jax`, double-precision (3.5.2) | finite differences | rel < 1e-7 typical (with `jax.config.update('jax_enable_x64', True)`) | `test_lenses.py` |
+| Lyot focal-plane occulter on circular pupil (Physics XII) | analytical on-axis null | < 1e-3 fractional on-axis intensity | `test_coronagraph.py` |
+| Vortex phase mask charge-2 / charge-4 (Physics XII) | analytic null-depth | < 5e-3 fractional on-axis at oversampled grid | `test_coronagraph.py` |
+| `coronagraph_contrast_curve` shape on a known PSF | analytic Airy envelope | rel < 5 % across $r \in [1, 20]\lambda/D$ | `test_coronagraph.py` |
+| Jones-matrix QWP / HWP retarder cycle (Physics IX) | analytic Stokes round-trip | rel < 1e-12 | `test_polarization.py` |
+| `richards_wolf_focus` axial-FWHM on a uniform pupil (Physics IX) | Born-Wolf §8.8 analytic | rel < 1% on axial FWHM | `test_vectorial_hfpi.py` |
+| `mutual_coherence` on a known speckle ensemble (Physics X) | analytic Schell-model $\Gamma$ | rel < 5 % at $N_\mathrm{realisations} \ge 64$ | `test_analysis.py` |
+| `polychromatic_psf` D4σ vs chromatic-shift formula (Physics X) | analytic | rel < 2 % | `test_analysis.py` |
+| `apply_dm` Gaussian-influence-function reproduction (Physics XI) | direct sum of per-actuator IF | rel < 1e-12 | `test_ao.py` |
+| `slope_to_modal` Zernike round-trip on a known modal phase (Physics XI) | analytic | rel < 1e-6 typical | `test_ao.py` |
+| HFPI 1-aperture far-field vs Airy pattern | analytic 1.22λ/D first dark ring | rel < 1% at $N = 10^7$ paths | `test_hfpi.py` |
+
+> **HFPI through-prescription leg-count caveat.**  The HFPI
+> validation set covers single-aperture-in-free-space and
+> three-leg through-prescription cases.  4-leg or longer
+> compositions are not in automated CI; ad-hoc validation on
+> request.  If you build a 5+-surface HFPI simulation, run a
+> reference ASM/GBD pass on a coarser grid for cross-check.
 
 ## What the suite verifies vs what it doesn't
 
@@ -85,8 +104,19 @@ on Python 3.11/3.12/3.13 across Ubuntu and Windows on every push.
 * End-to-end picometre-level accuracy on long compound systems
   with many surfaces — every additional surface adds its own
   Newton-residual error budget.
-* GPU correctness on AMD ROCm or Intel SYCL: only NVIDIA CUDA is
-  in CI.
+* **GPU correctness on AMD ROCm or Intel SYCL: only NVIDIA CUDA
+  is in CI.**  The "CI runs on Ubuntu and Windows on every push"
+  line above refers to CPU paths only.  GPU paths on non-NVIDIA
+  hardware are validated by manual smoke runs only.
+* **Cross-validation against HCIPy and PROPER**: HCIPy (space-
+  coronagraph community standard) and PROPER (NASA mission-design
+  legacy tool) are not in the 5-way cross-validation set.
+  Predicted to map cleanly; verification on the roadmap.
+* **float32 cross-validation.**  All published cross-validation
+  numbers (0.99996, 1.00000 correlations etc.) assume float64
+  throughout.  float32 runs degrade correlations by 2-4 orders
+  of magnitude due to FFT-precision floors; flag explicitly when
+  reporting single-precision numbers.
 
 ## Numerical floors
 
@@ -175,7 +205,7 @@ KDTree-resampling noise.
 | L8 thick                  | 12329 mw |     59.73 mw    | 0.485% |
 | L9 fast f/2               | 37824 mw |    165.74 mw    | 0.438% |
 | L10 convex-plano          |   644 mw |    **0.088 mw** | 0.014% |
-| L11 thin                  |   324 mw |    **0.001 mw** | < 1 ppm |
+| L11 thin                  |   324 mw |    **0.001 mw** | 3 ppm |
 | L12 air-gap doublet       |   323 mw |    **0.014 mw** | 0.004% |
 | L13 infinity              |   330 mw |    **0.022 mw** | 0.007% |
 
@@ -234,8 +264,10 @@ best-fit numbers and the methodology document for the rationale.
 Left panel: image-plane RS-OPD RMS per source (Lumenairy → RS,
 rayoptics, Optiland, Zemax) plus the Lum-vs-rayoptics diff RMS.
 Right panel: the **machine-precision** Lum-vs-OPDPy lens-exit
-OPL diff (~10⁻⁴ µwaves across all 13 lenses, ~12 orders of
-magnitude below the OPD RMS) -- two independent implementations
+OPL diff (~10⁻⁴ µwaves across all 13 lenses, 9 to 12 orders of
+magnitude below the OPD RMS depending on the lens — smaller-WFE
+lenses (L3, L11) give ~9 orders, larger-WFE lenses (L9 fast f/2)
+give ~12 orders) -- two independent implementations
 of the same trace algorithm producing bit-comparable output.
 
 #### Per-lens figures

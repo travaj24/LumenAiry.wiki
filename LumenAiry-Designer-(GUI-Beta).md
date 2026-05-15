@@ -24,23 +24,32 @@ live?".
 
 ## Quick start: launching the GUI
 
+For end-users (from PyPI or a wheel):
+
 ```bash
-pip install -e ".[gui]"                  # GUI extra: PySide6 + pyvista + h5py
-python run_lumenairy_designer.py --demo  # launch with the AC254-100-C demo
+pip install lumenairy[gui]               # GUI extra: PySide6 + pyvista + h5py
+lumenairy-designer --demo                # launch with the AC254-100-C demo
 ```
 
-After install, a console-script entry point is also registered:
+For developers (from a source checkout):
 
 ```bash
-lumenairy-designer --demo
+pip install -e ".[gui]"                  # editable / developer install
+python run_lumenairy_designer.py --demo  # the script in the repo root
+# `lumenairy-designer --demo` also works after the editable install.
 ```
 
 What you see on first launch:
 
 * Top strip: workspace tabs **Design / Optimize / Analysis /
   Wave Optics / Tolerancing / Materials**.  Click a tab to switch
-  the visible docks; `Ctrl+1` … `Ctrl+9` jumps directly.
-* Top docks: **2D Layout** and **3D Layout** (always visible).
+  the visible docks.  `Ctrl+1` … `Ctrl+6` jumps directly to the
+  six tabs; `Ctrl+7` … `Ctrl+9` are reserved for future tabs and
+  are no-ops today.
+* Top docks: **2D Layout** is present in every workspace except
+  Materials; **3D Layout** is only in the Design workspace by
+  default.  Both can be added to any workspace via the dock
+  selector — see the default-docks table below.
 * Centre: **Element Table** + **Surface Detail Panel** — the
   prescription editor.  Top half lists elements; bottom half shows
   the surfaces of the selected element (or a source-row form when
@@ -167,15 +176,17 @@ The Wave Optics dock is the centre of gravity.  Two tabs:
 
 * **Per-element propagation** — wave-optics simulation through the
   prescription, surface by surface.  Quick-run preset bar offers
-  *Fast preview* (N=512, dx=4 µm, ASM, complex64), *Production*
-  (N=1024, dx=2 µm, ASM, complex128, bandlimit ON), and *Sub-nm
-  validation* (N=2048, dx=1 µm, real-lens-traced sub=1,
+  *Fast preview* (N=512, dx=4 µm, ASM, complex64, bandlimit ON),
+  *Production* (N=1024, dx=2 µm, ASM, complex128, bandlimit ON),
+  and *Sub-nm validation* (N=2048, dx=1 µm, real-lens-traced sub=1,
   complex128).  Method dropdown covers ASM, Fresnel, Fraunhofer,
   Rayleigh-Sommerfeld, SAS, Fresnel MFT, Fraunhofer MFT, ASM MFT,
   GBD, HFPI, Huygens-Fresnel, Subaperture.  Lens-model dropdown
   picks `apply_thin_lens` / `apply_real_lens` /
   `apply_real_lens_traced` / `apply_real_lens_maslov`.  Memory-aware
-  forecast strip warns before infeasible runs.
+  forecast strip warns before infeasible runs; it drives
+  `estimate_op_memory` from [[Function-Reference-Memory]] so the
+  same forecast is scriptable for headless batch runs.
 * **Custom MHS chain** — drives `lumenairy.MhsPipeline.from_prescription`
   directly: per-subdomain method, pre/post free-space distances,
   build pipeline, run.  Use it for advanced chained-domain
@@ -268,9 +279,14 @@ Materials & utilities.
 
 ### Specialty docks
 
-* **Caustic Diagnostic** — `caustic_diagnostic` +
-  `plot_caustic_diagnostic`; det(J) along the chief-ray axis with
-  caustic crossings ranked by Maslov index.
+Each specialty dock drives a Python API in `lumenairy` that you
+can call directly from a script — useful for batch runs and
+headless reproductions of GUI sessions.  The function-reference
+links below show the script-level entry point each dock wraps.
+
+* **Caustic Diagnostic** — [`caustic_diagnostic`](Function-Reference-Analysis#caustic-diagnostic)
+  + `plot_caustic_diagnostic`; det(J) along the chief-ray axis
+  with caustic crossings ranked by Maslov index.
 * **PSF / MTF** — log-scale PSF + radial MTF, polychromatic Strehl.
 * **Through-focus** — axial Strehl / peak / RMS / d4σ scan with
   best-focus marker and CSV export.
@@ -280,23 +296,38 @@ Materials & utilities.
 * **Field Browser** — browse saved HDF5 / Zarr planes; route any
   plane into Zernike / Interferometry / PSF-MTF docks.
 * **Sensitivity** — ranked d(merit)/d(var) bar chart.
-* **Interferometry** — Twyman-Green fringe simulator + N-step
-  phase-shift extraction.
-* **Phase Retrieval** — Gerchberg-Saxton / error-reduction with
-  preset target images.
-* **Ghost Analysis** — surface-pair ghost intensities.
-* **Jones Pupil** — full polarisation characterisation.
+* **Interferometry** — Twyman-Green fringe simulator
+  ([`simulate_interferogram`](Function-Reference-Analysis#interferometry))
+  + N-step phase-shift extraction (`phase_shift_extract`).
+* **Phase Retrieval** —
+  [`gerchberg_saxton`](Function-Reference-Analysis#phase-retrieval-gerchberg-saxton-family)
+  / `error_reduction` / `hybrid_input_output` with preset target
+  images.  All three accept `backend='jax'` per 4.7.
+* **Ghost Analysis** —
+  [`enumerate_ghost_paths`](Function-Reference-Analysis#ghost--non-sequential-stray-light)
+  + `ghost_analysis` for surface-pair ghost intensities.
+* **Jones Pupil** — full polarisation characterisation; see
+  [[Function-Reference-Polarization]].
 * **Multi-Config** — joint optimisation across multiple
-  configurations.
-* **Richards-Wolf** — high-NA vector-diffraction PSF.
+  configurations via `MultiPrescriptionParameterization` in
+  [[Function-Reference-Optimization]].
+* **Richards-Wolf** — high-NA vector-diffraction PSF; drives
+  [`richards_wolf_focus`](Function-Reference-Analysis#vector--richards-wolf-focusing)
+  / `debye_wolf_psf`.
 * **Partial Coherence (Köhler)** — extended-source imaging via
-  Köhler decomposition.
+  [`koehler_image`](Function-Reference-Analysis#coherence-and-partial-coherence-imaging)
+  / `extended_source_image`.
 * **Shack-Hartmann** — virtual MLA wavefront sensor on the most
-  recent wave-optics focal field.
+  recent wave-optics focal field; drives `shack_hartmann` from
+  [[Function-Reference-Adaptive-Optics]].
 * **LG Aberration Tensor** — Laguerre-Gauss aberration tensor
-  heat-map with Seidel-equivalent labels.
-* **RCWA Grating** — 1-D rigorous-coupled-wave grating efficiency
-  with wavelength-sweep plot.
+  heat-map with Seidel-equivalent labels; drives `aberration_tensor`
+  / `lg_seidel_label` from [[Function-Reference-Asymptotic]].
+* **RCWA Grating** — 1-D thin-grating efficiency (scalar
+  approximation, not genuine RCWA — see 4.4 rename in
+  [[Release-Notes]] §4.4.0) with wavelength-sweep plot; drives
+  [`thin_grating_efficiency_1d`](Function-Reference-Analysis#rcwa-adjacent-grating-analysis)
+  + `grating_efficiency_vs_wavelength`.
 * **Snapshots** — name-and-save designs in-session for A/B
   comparison (`Ctrl+B`).
 * **Python Console (REPL)** — interactive console with `model`,
