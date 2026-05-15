@@ -265,6 +265,18 @@ roughly an additional order of magnitude lower; see the bottom-
 right stats panel of each per-lens figure for the per-lens
 best-fit numbers and the methodology document for the rationale.
 
+> **Why L8 / L9 absolute residuals are ~10× the others.**  L8
+> (thick equiconvex, 30 mm centre thickness) and L9 (fast f/2)
+> carry intrinsic WFE RMS of 10.4 / 33.4 *grand* waves — one to
+> two orders of magnitude above L1–L7 and L11–L13.  The *fractional*
+> residual stays at 0.48–0.61% on both, indistinguishable from
+> the population at large.  In other words: the absolute residual
+> scales with the WFE itself, not with any thick-lens / fast-lens
+> specific failure mode.  A 0.5% floor on a 33 GW lens is a 165
+> milliwave miss; the same fractional floor on a 0.3 GW lens is
+> 1.5 mw.  Both are at the floating-point / paraxial-chief floor;
+> there is no thick-or-fast-lens bug hiding in the larger numbers.
+
 ### 13-lens summary
 
 ![13-lens 5-way summary](images/fig_variety_summary.png)
