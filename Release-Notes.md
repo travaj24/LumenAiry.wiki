@@ -156,8 +156,6 @@ pass after the migration.
 
 #### Input validation
 
-### Input validation
-
 - **`_validate_propagator_inputs`** is called at the entry of every
   public free-space propagator (ASM, tilted ASM, batch ASM, ASM-MFT,
   Fresnel, Fresnel-MFT, Fraunhofer, Fraunhofer-MFT, Rayleigh-

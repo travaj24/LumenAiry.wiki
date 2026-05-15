@@ -299,6 +299,15 @@ Per-pixel polarization-ellipse parameters:
 
 Computed via `tan(2ψ) = S2 / S1`, `sin(2χ) = S3 / √(S1² + S2² + S3²)`.
 
+> **Branch / quadrant note (ψ).**  A naive `0.5 * np.arctan(S2/S1)`
+> only resolves ψ modulo π/2 because `tan(2ψ)` has period π — it
+> collapses the four (S1, S2) sign-quadrants onto one.
+> `polarization_ellipse` internally uses `0.5 * np.arctan2(S2, S1)`,
+> which recovers the full [−π/2, π/2] range from the signed (S1, S2)
+> pair.  If you compute ψ yourself from a Stokes triplet, reach for
+> `arctan2`, not `arctan`, or you will get the wrong major-axis
+> direction whenever S1 < 0.
+
 ---
 
 ## Plotting helpers (in `lumenairy.plotting`)

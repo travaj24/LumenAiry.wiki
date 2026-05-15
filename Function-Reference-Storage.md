@@ -209,10 +209,22 @@ Top-level run metadata: anything you'd record in a header line
 Stored on the file's root attributes (HDF5) or the root group's
 attributes (Zarr).  Nested dicts are flattened with `.` separators.
 
+> **Flattening foot-gun.**  `{'wavelength': {'mean': 1.55e-6}}` is
+> stored as the single attribute key `'wavelength.mean'`.  A
+> subsequent `read_sim_metadata` returns it flat — you do not get
+> the nested dict back automatically.  Avoid writing keys that
+> already contain a literal `.` (e.g. file names with extensions),
+> or round-tripping will reconstruct a phantom level of nesting.
+
 `write_sim_metadata` is safe to call **before any planes have
 been saved** — backend detection considers the path extension, so
 calling on an empty `.zarr` path won't accidentally write an HDF5
-header at that location.
+header at that location.  A later `write_sim_metadata` call
+**merges** keys into existing root attrs (replacing on conflict),
+so the natural pattern is: write a single skeleton at run start,
+then append a few completion-time keys (`'completed_at'`,
+`'final_strehl'`, …) at run end — no need to read-modify-write the
+whole dict.
 
 ---
 

@@ -100,6 +100,22 @@ walks the steps for you.
 | `chunk_beamlets` | How many beamlets in flight per ABCD apply | 4096 | Memory vs throughput |
 | `output_dx` | Output grid spacing | same as input | Useful for far-field densification |
 
+> **How many beamlets do I actually need?**  The decomposition
+> launches `(N/sample_step)²` beamlets, so the count tracks the
+> sampling, not a separate knob.  Practical starting points:
+>
+> | Field content | `sample_step` | Beamlet count on N = 1024 |
+> |---|---|---|
+> | Smooth, paraxial (Gaussian + low aberration) | `4-8` | 16 k – 65 k |
+> | Mild high-frequency texture (slow phase ramps) | `2` | 262 k |
+> | High-NA / sharply-varying phase | `1` | ~1 M |
+>
+> If reconstruction error exceeds a few × 10⁻³ on a clean test
+> field, halve `sample_step` before fiddling with `waist_factor`.
+> If runtime is the limit and the field is smooth, doubling
+> `sample_step` while keeping `waist_factor=1.0` typically gives
+> a ~4× speedup at no measurable accuracy cost.
+
 ## What GBD is NOT good at
 
 * **Hard apertures.** A beamlet does not stop at an aperture
