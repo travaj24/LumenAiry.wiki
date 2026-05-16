@@ -225,8 +225,8 @@ in the residual.
   peak-to-valley of $W$.  No closed form exists for arbitrary
   aberration content, so LumenAiry runs a one-dimensional Brent
   search over a depth-of-focus window
-  $\pm 40 (f/\#)^2 \lambda$ (i.e. 10x the Marechal DOF
-  $\pm 4 (f/\#)^2 \lambda$, with the 10x as an empirically-safe
+  $\pm 40 (f/\\#)^2 \lambda$ (i.e. 10x the Marechal DOF
+  $\pm 4 (f/\\#)^2 \lambda$, with the 10x as an empirically-safe
   bracket).  Best-PV focus matters when the spec sheet defines
   tolerance by PV rather than RMS -- common in laser systems
   with sharp damage thresholds.
@@ -268,7 +268,7 @@ for image_plane, sphere_tangent in choices:
 ### Worked example: same WFE, five reference choices
 
 Run the snippet above on a fast N-BK7 singlet ($f = 50$ mm,
-$f/\# = 5$, aperture 10 mm) at 588 nm.  Representative numbers
+$f/\\# = 5$, aperture 10 mm) at 588 nm.  Representative numbers
 (your prescription will differ at the percent level depending on
 glass catalog conventions):
 

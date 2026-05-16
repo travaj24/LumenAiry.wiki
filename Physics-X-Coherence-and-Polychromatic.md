@@ -230,7 +230,7 @@ treats $h$ as the on-axis paraxial PSF for every source angle; this
 is the **isoplanatic** assumption.  `koehler_image` implements the
 Hopkins / isoplanatic form: a single on-axis $h$ is reused for
 every source point.  This is exact for a small condenser cone
-($\sigma \lesssim 0.7$) on a slow ($f/\# > 4$) system and a
+($\sigma \lesssim 0.7$) on a slow ($f/\\# > 4$) system and a
 near-axial field, and degrades smoothly outside that regime.
 
 In the **coherence ratio** parameter $\sigma = \mathrm{NA}_\mathrm{condenser}/\mathrm{NA}_\mathrm{objective}$:
@@ -588,7 +588,7 @@ in two important ways:
    chromatic-defocus content.
 2. **Through-focus scan**: each wavelength does a 21-point scan
    around its paraxial BFL and picks the best-Strehl plane.  The
-   default half-window is $\pm 4(f/\#)^2 \lambda$ — the Marechal
+   default half-window is $\pm 4(f/\\#)^2 \lambda$ — the Marechal
    depth of focus, which already covers $\sim 80\%$ Strehl on a
    diffraction-limited system.  For strongly chromatic singlets
    where the BFL drifts past this window, pass `z_scan_range=`
