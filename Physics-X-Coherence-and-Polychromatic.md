@@ -266,7 +266,7 @@ image = la.koehler_image(
     focal_length=5e-3)
 ```
 
-`koehler_image` iterates over a grid of $n_\mathrm{source\_points}^2$
+`koehler_image` iterates over a grid of $n_\mathrm{source\\_points}^2$
 illumination angles inside the condenser cone, propagates each as
 a coherent sub-image through the prescription, and accumulates the
 intensities.  Source points outside the condenser cone are
@@ -274,7 +274,7 @@ skipped, so the actual number of evaluations is $\sim \pi/4 \cdot n_\mathrm{src}
 
 ### Source-grid sampling
 
-The choice of $n_\mathrm{source\_points}$ is a convergence
+The choice of $n_\mathrm{source\\_points}$ is a convergence
 parameter.  Too few sources, and the image has artefacts from
 under-sampling the angular spectrum (ripple at spatial frequencies
 related to the source spacing).  Too many, and the cost runs away

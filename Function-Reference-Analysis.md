@@ -728,7 +728,7 @@ koehler_image(object_field, lens, wavelength, dx,
 ```
 
 Köhler-illumination partial-coherent imaging.  Iterates over an
-$n_\text{source\_points} \times n_\text{source\_points}$ uniformly-
+$n_\text{source\\_points} \times n_\text{source\\_points}$ uniformly-
 sampled condenser source (angular range = `condenser_NA`) and sums
 the intensity contributions to give the partially-coherent
 image.  Implements the Hopkins isoplanatic Köhler integral: a

@@ -585,7 +585,7 @@ E, x, y = la.create_bessel_beam(
 ```
 
 The closed-form $E \propto J_0(k_r r)$ with
-$k_r = k \sin(\text{cone\_angle})$.  A mathematically ideal
+$k_r = k \sin(\text{cone\\_angle})$.  A mathematically ideal
 Bessel beam has infinite extent and infinite energy — what you
 get on a finite grid is the analytic profile truncated by the
 grid.  In the lab a Bessel-Gauss beam is produced by passing a
