@@ -812,9 +812,9 @@ centroid wavelength $\bar\lambda = \sum_i w_i \lambda_i$.
 For each wavelength $\lambda_i$:
 
 1. Propagate the input field through the prescription:
-   $E_\mathrm{exit, i} = \mathtt{apply\_real\_lens}(E_\mathrm{in}, \mathrm{rx}, \lambda_i, dx)$.
+   $E_\mathrm{exit, i} = \mathtt{apply\\_real\\_lens}(E_\mathrm{in}, \mathrm{rx}, \lambda_i, dx)$.
 2. ASM-propagate to the common image plane:
-   $E_\mathrm{image, i} = \mathtt{angular\_spectrum\_propagate}( E_\mathrm{exit, i}, z_\mathrm{image}, \lambda_i, dx)$.
+   $E_\mathrm{image, i} = \mathtt{angular\\_spectrum\\_propagate}( E_\mathrm{exit, i}, z_\mathrm{image}, \lambda_i, dx)$.
 3. Square: $I_i = |E_\mathrm{image, i}|^2$.
 4. Accumulate: $I_\mathrm{acc} \mathrel{+}= w_i I_i$.
 
