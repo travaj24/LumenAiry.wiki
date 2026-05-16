@@ -73,7 +73,7 @@ $$
 
 $$
 E(x, y) = \begin{cases}
-A\,e^{+i k r}/r, & z_0 \le 0 \;\text{(diverging — source before grid)} \\[2pt]
+A\,e^{+i k r}/r, & z_0 \le 0 \;\text{(diverging — source before grid)} \\\\
 A\,e^{-i k r}/r, & z_0 > 0   \;\text{(converging — focus after grid)}
 \end{cases}
 $$
