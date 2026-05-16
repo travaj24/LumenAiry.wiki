@@ -13,11 +13,8 @@ reviewers ask "how do we know this is correct?"
 > regenerated mechanically from the source tree at release time via
 > `find validation -name 'test_*.py' | wc -l` (file count) and
 > `grep -rE "H\.run\(|H\.check\(" validation/ -h | wc -l` (test-call
-> count).  Unit count is `pytest tests/unit -q --co | wc -l`.  As
-> of 4.8 the three numbers are 34 / 697 / 119.  Earlier wiki
-> revisions quoted 25 files / ~300 tests in one footer and
-> 34 files / ~410 tests / 52 unit tests in the opening — both were
-> stale snapshots; the canonical numbers are now those above.
+> count).  Unit count is `pytest tests/unit -q --co | wc -l`.
+> The three numbers are 34 / 697 / 170.
 
 [← back to Function Reference](Function-Reference)
 

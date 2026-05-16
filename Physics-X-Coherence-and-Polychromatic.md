@@ -485,7 +485,7 @@ $$
 I_\mathrm{poly}(x, y) = \sum_i w_i |E_i(x, y; z_\mathrm{image})|^2,
 $$
 
-where $\{(\lambda_i, w_i)\}$ is the wavelength weighting (e.g. a
+where $\\{(\lambda_i, w_i)\\}$ is the wavelength weighting (e.g. a
 blackbody spectrum, an LED emission curve, AM1.5 solar), and
 $E_i(x, y; z_\mathrm{image})$ is the field at the **same** image
 plane $z_\mathrm{image}$ for every wavelength.  The crucial
@@ -592,8 +592,7 @@ in two important ways:
    depth of focus, which already covers $\sim 80\%$ Strehl on a
    diffraction-limited system.  For strongly chromatic singlets
    where the BFL drifts past this window, pass `z_scan_range=`
-   explicitly with a larger half-width (e.g. `2e-4` for $\pm 200
-   \mu$m).  Out-of-window foci would otherwise be flagged with a
+   explicitly with a larger half-width (e.g. `2e-4` for $\pm 200 \mu$m).  Out-of-window foci would otherwise be flagged with a
    `RuntimeWarning` and the boundary returned.
 
 `polychromatic_strehl` answers "what is the wavefront quality
@@ -775,7 +774,7 @@ the time integral), so their *intensities* add.
 ### A.2 Discretisation
 
 A continuous spectrum is replaced by a finite sample:
-$\{(\lambda_i, w_i)\}_{i = 1}^{N_\lambda}$ with
+$\\{(\lambda_i, w_i)\\}_{i = 1}^{N_\lambda}$ with
 $w_i = S(\omega_i) \Delta\omega_i$, where $\Delta\omega_i$ is the
 spectral bin width.  The discrete polychromatic PSF is
 
@@ -879,7 +878,7 @@ The polychromatic optical transfer function is the Fourier
 transform of the polychromatic PSF:
 
 $$
-\mathrm{OTF}_\mathrm{poly}(f_x, f_y) = \mathcal{F}\{I_\mathrm{poly}\}(f_x, f_y).
+\mathrm{OTF}_\mathrm{poly}(f_x, f_y) = \mathcal{F}\\{I_\mathrm{poly}\\}(f_x, f_y).
 $$
 
 This is **not** the spectrally-weighted sum of per-wavelength

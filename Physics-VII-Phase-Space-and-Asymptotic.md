@@ -298,7 +298,7 @@ factor is the obvious blow-up at $\det \mathbf J = 0$.  It is
 ### The fix: change coordinates
 
 Maslov's insight (1965, see Maslov 1972 for the canonical exposition):
-near a caustic, the Lagrangian submanifold $L = \{(\mathbf s_2, \mathbf v_2) : \mathbf s_2 = \mathbf s_2(\mathbf s_1, \mathbf v_1)\}$ is still a
+near a caustic, the Lagrangian submanifold $L = \\{(\mathbf s_2, \mathbf v_2) : \mathbf s_2 = \mathbf s_2(\mathbf s_1, \mathbf v_1)\\}$ is still a
 smooth surface; only its projection onto $\mathbf s_2$-space is
 singular.  Change coordinates: project onto $\mathbf v_2$ instead.
 In the new coordinate the integral is
@@ -590,7 +590,7 @@ A Gaussian beamlet's evolution through any paraxial element is
 captured exactly by its ABCD matrix.  For free space of distance
 $z$:
 
-$$\mathbf{ABCD} = \begin{pmatrix} 1 & z \\ 0 & 1 \end{pmatrix}$$
+$$\mathbf{ABCD} = \begin{pmatrix} 1 & z \\\\ 0 & 1 \end{pmatrix}$$
 
 and the complex beam parameter transforms as
 
@@ -598,7 +598,7 @@ $$q_{\rm new} = \frac{A q + B}{C q + D} = q + z.$$
 
 For a thin lens of focal length $f$:
 
-$$\mathbf{ABCD} = \begin{pmatrix} 1 & 0 \\ -1/f & 1 \end{pmatrix},$$
+$$\mathbf{ABCD} = \begin{pmatrix} 1 & 0 \\\\ -1/f & 1 \end{pmatrix},$$
 
 $$q_{\rm new} = \frac{q}{-q/f + 1}, \quad \frac{1}{q_{\rm new}} = \frac{1}{q} - \frac{1}{f}.$$
 
@@ -1219,7 +1219,7 @@ expansion (Airy function in 1-D, Pearcey function in 2-D, etc.).
 ### Maslov's resolution: project onto $\mathbf v_2$
 
 The Lagrangian submanifold of phase space
-$L = \{(\mathbf s_2(\mathbf s_1, \mathbf v_1), \mathbf v_2(\mathbf s_1, \mathbf v_1))\}$
+$L = \\{(\mathbf s_2(\mathbf s_1, \mathbf v_1), \mathbf v_2(\mathbf s_1, \mathbf v_1))\\}$
 is *globally smooth*; the divergence at the caustic is a *projection*
 artefact -- the surface, viewed in its natural coordinates, has no
 singularity there.

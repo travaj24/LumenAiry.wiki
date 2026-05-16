@@ -104,7 +104,7 @@ where $(x', y')$ are coordinates centred on the sub-aperture.  The
 focal-plane intensity is
 
 $$
-I_{\text{focus}}(x_f, y_f) = \left| \mathcal{F}\{E_{\text{lens}}\} \left( \frac{x_f}{\lambda f_{\text{lens}}}, \frac{y_f}{\lambda f_{\text{lens}}} \right) \right|^2
+I_{\text{focus}}(x_f, y_f) = \left| \mathcal{F}\\{E_{\text{lens}}\\} \left( \frac{x_f}{\lambda f_{\text{lens}}}, \frac{y_f}{\lambda f_{\text{lens}}} \right) \right|^2
 $$
 
 and the **centroid of energy** is
@@ -135,9 +135,7 @@ Three families dominate, in order of increasing complexity:
   $N_{\text{ph}}$ is the photon count.  The exact O(1) prefactor
   depends on the width definition: for shot-noise-limited
   centroiding of a Gaussian spot the textbook result is
-  $\sigma_{\bar{x}}^2 = \theta_{\text{FWHM}}^2 / (8 \ln 2 \cdot
-  N_{\text{ph}}) \approx 0.18\,\theta_{\text{FWHM}}^2 /
-  N_{\text{ph}}$ (Tyler & Fried, JOSA **72**, 804, 1982).  Use
+  $\sigma_{\bar{x}}^2 = \theta_{\text{FWHM}}^2 / (8 \ln 2 \cdot N_{\text{ph}}) \approx 0.18\,\theta_{\text{FWHM}}^2 / N_{\text{ph}}$ (Tyler & Fried, JOSA **72**, 804, 1982).  Use
   D4-$\sigma$ rather than FWHM and the prefactor changes to
   $\approx 1/4$ instead of $\approx 1/5.5$.
 - **Quad-cell**: four-pixel detector reads
@@ -288,8 +286,7 @@ $L_0$, the low-frequency modes (eddies $\gtrsim L_0$) saturate
 rather than diverge: the modified Greenwood / von Karman result is
 slightly smaller than the Kolmogorov number, with the correction
 becoming significant when $L_0$ is comparable to the pupil
-diameter $D$.  At typical ground-based observatories $L_0 \approx
-20$-$30$ m and $D \le 10$ m, so the correction is a few percent and
+diameter $D$.  At typical ground-based observatories $L_0 \approx 20$-$30$ m and $D \le 10$ m, so the correction is a few percent and
 the Kolmogorov formula above is fine.  At extremely large apertures
 ($D > 30$ m) or with strong indoor/turbulence-cell convection where
 $L_0$ approaches $D$, use the von Karman fitting-error formula
@@ -305,7 +302,7 @@ The Shack-Hartmann sensor produces $2 N_{\text{lens}}$ slope numbers
 per frame; the DM accepts $N_{\text{act}}$ commands.  The
 reconstructor is the linear operator that bridges them.  The clean
 approach in textbook AO is to project onto a **modal basis**
-$\{Z_k(x, y)\}_{k=1}^{M}$ — typically Zernikes or
+$\\{Z_k(x, y)\\}_{k=1}^{M}$ — typically Zernikes or
 Karhunen-Loeve eigenmodes of Kolmogorov turbulence — and solve for
 the modal coefficients.  Choices of basis:
 
@@ -342,7 +339,7 @@ $(2 N_{\text{lens}}) \times M$, where column $k$ contains the
 gradient field of mode $Z_k$ sampled at the lenslet centres:
 
 $$
-B_{:,k} = \begin{bmatrix} \partial_x Z_k(\mathbf{r}_1) \\ \vdots \\ \partial_x Z_k(\mathbf{r}_{N_{\text{lens}}}) \\ \partial_y Z_k(\mathbf{r}_1) \\ \vdots \\ \partial_y Z_k(\mathbf{r}_{N_{\text{lens}}}) \end{bmatrix}
+B_{:,k} = \begin{bmatrix} \partial_x Z_k(\mathbf{r}_1) \\\\ \vdots \\\\ \partial_x Z_k(\mathbf{r}_{N_{\text{lens}}}) \\\\ \partial_y Z_k(\mathbf{r}_1) \\\\ \vdots \\\\ \partial_y Z_k(\mathbf{r}_{N_{\text{lens}}}) \end{bmatrix}
 $$
 
 A wavefront $\phi(x, y) = \sum_k \alpha_k Z_k(x, y)$ produces slopes
@@ -507,8 +504,7 @@ f_{\text{BW}} \approx \frac{g f_s}{2 \pi (1 + d \cdot g / 2)}
 \approx \frac{g f_s}{2 \pi (1 + d)} \quad (\text{low-gain limit})
 $$
 
-so at $g = 0.5$, $f_s = 1$ kHz, $d = 2$: $f_{\text{BW}} \approx
-50$ Hz, not the 80 Hz the zero-delay formula would suggest.  The
+so at $g = 0.5$, $f_s = 1$ kHz, $d = 2$: $f_{\text{BW}} \approx 50$ Hz, not the 80 Hz the zero-delay formula would suggest.  The
 stability bounds in the bullet list above already include the
 delay; the bandwidth formula has to as well.
 

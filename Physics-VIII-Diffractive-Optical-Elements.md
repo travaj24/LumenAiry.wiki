@@ -296,7 +296,7 @@ outer zones are 3 µm wide — pixel-limited.
 Two phase levels recover 40% efficiency.  More phase levels recover
 more.  The **kinoform** (Lesem, Hirsch, & Jordan, 1969) is the
 multi-level generalisation of the binary phase FZP: instead of two
-phases $\{0, \pi\}$, the lens wraps the continuous lens phase
+phases $\\{0, \pi\\}$, the lens wraps the continuous lens phase
 
 $$
 \phi_\mathrm{lens}(x, y) = -\frac{k}{2f}(x^2 + y^2)
@@ -411,7 +411,7 @@ $|c_{mn}|$ should be a constant; outside it, $|c_{mn}|$ should be
 small.  Writing the design problem this way
 
 $$
-\text{minimise} \quad \sigma_{|c|}\big(\{c_{mn} : (m, n) \in \text{target}\}\big),
+\text{minimise} \quad \sigma_{|c|}\big(\\{c_{mn} : (m, n) \in \text{target}\\}\big),
 $$
 
 is a constrained Fourier-coefficient problem: find a unit-modulus
@@ -555,7 +555,7 @@ correspondingly different solver.  `makedammann2d` is out of scope.
 ### Phase quantisation as a *design* parameter
 
 `phaselevels=8` returns a phase profile with eight discrete levels
-$\{0, \pi/4, \pi/2, \ldots, 7\pi/4\}$.  Increasing the level count
+$\\{0, \pi/4, \pi/2, \ldots, 7\pi/4\\}$.  Increasing the level count
 tightens the design's amplitude uniformity at fixed iteration
 budget; it does *not* change simulation correctness.  The
 simulation faithfully renders whatever pattern the design produced,
@@ -607,8 +607,7 @@ faithful:
 | **Diffraction-pattern Nyquist** | The DOE generates plane-wave components up to $k_\perp = \pi / dx$; the lenslet focal NA must be below that. |
 
 The 16 px/pitch rule is a conservative envelope.  The strict
-slope-Nyquist bound comes from $|\partial \phi / \partial x| \cdot dx
-< \pi$ at the lenslet edge, which for a quadratic phase
+slope-Nyquist bound comes from $\lvert\partial \phi / \partial x\rvert \cdot dx < \pi$ at the lenslet edge, which for a quadratic phase
 $\phi = -k r^2 / (2f)$ evaluated at $r = \mathrm{pitch}/2$ gives
 $dx < \lambda f / \mathrm{pitch}$.  For 64 µm pitch, $\lambda = 1.31$
 µm, $f = 2$ mm: $dx < 41$ µm — much looser than 16 px/pitch.
@@ -955,7 +954,7 @@ series — so that $\hat{T}_n[m, m'] = c_{mm'}^{(n)}$.
 **Step 1 — forward FFT.**  Compute
 
 $$
-\hat{T}_n(m_x, m_y) = \mathrm{FFT}_{N \times N}\{T_n(x, y)\}/\sqrt{N \cdot N}.
+\hat{T}_n(m_x, m_y) = \mathrm{FFT}_{N \times N}\\{T_n(x, y)\\}/\sqrt{N \cdot N}.
 $$
 
 The $1/\sqrt{N\cdot N}$ normalisation makes the transform unitary,
@@ -984,7 +983,7 @@ annealing schedule tightens.
 the near field:
 
 $$
-T_n^{ \prime}(x, y) = \mathrm{IFFT}_{N \times N}\{\hat{T}_n^{ \prime}\}\cdot\sqrt{N \cdot N}.
+T_n^{ \prime}(x, y) = \mathrm{IFFT}_{N \times N}\\{\hat{T}_n^{ \prime}\\}\cdot\sqrt{N \cdot N}.
 $$
 
 **Step 4 — near-field constraint and phase quantisation.**

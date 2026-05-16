@@ -72,8 +72,12 @@ the grid) or move to Rayleigh-Sommerfeld.
 The discrete ASM transfer function $H(f_x, f_y; z) = \exp(i k z \sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2})$ is sampled on the FFT
 grid with pitch $\Delta f = 1/(N dx)$.  Two adjacent samples differ
 in phase by approximately
-$$\Delta\phi \;\approx\; \left|\frac{\partial \phi}{\partial f_x}\right|\Delta f
-\;=\; \frac{2\pi z \lambda f_x}{N dx \sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2}}.$$
+
+$$
+\Delta\phi \;\approx\; \left|\frac{\partial \phi}{\partial f_x}\right|\Delta f
+\;=\; \frac{2\pi z \lambda f_x}{N dx \sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2}}.
+$$
+
 At the Nyquist edge $\lambda f_x \to 1$ this blows up, but the
 *physical* support of a band-limited field at distance $z$ is the
 cone $|f_x|, |f_y| < L / (2 \lambda z)$ (Matsushima-Shimobaba's
@@ -201,11 +205,11 @@ about.
 
 ### Mathematical model
 
-Let $\tilde E(f_x, f_y) = \mathcal F\{E(x, y; 0)\}$ be the Fourier
+Let $\tilde E(f_x, f_y) = \mathcal F\\{E(x, y; 0)\\}$ be the Fourier
 transform of the input field, and define the transfer function
 $$\boxed{\;H(f_x, f_y; z) \;=\; \exp \left(i z \sqrt{k^2 - (2\pi f_x)^2 - (2\pi f_y)^2}\right)\;}$$
 The propagated field is
-$$E(x, y; z) \;=\; \mathcal F^{-1} \left\{ \tilde E(f_x, f_y) \cdot H(f_x, f_y; z) \right\}.$$
+$$E(x, y; z) \;=\; \mathcal F^{-1} \left\\{ \tilde E(f_x, f_y) \cdot H(f_x, f_y; z) \right\\}.$$
 
 Two practical details:
 
@@ -300,8 +304,7 @@ producing the field on a different output grid.
 This three-line sketch loses the Green's-function step; **the
 full derivation lives in [Appendix A](#appendix-a-deriving-fresnel-from-asm)**
 of this chapter, which expands the square root to the next order
-and traces through to the spatial-domain $h_{\text{Fresnel}}(x, y;
-z) = e^{i k z}/(i \lambda z) \cdot e^{i k(x^2+y^2)/(2z)}$ form
+and traces through to the spatial-domain $h_{\text{Fresnel}}(x, y; z) = e^{i k z}/(i \lambda z) \cdot e^{i k(x^2+y^2)/(2z)}$ form
 used throughout.  Other chapters that need the Fresnel kernel
 ([Physics IV](Physics-IV-Lenses-and-Refraction) §1 for thin-lens
 contrast, [Theory-and-Conventions](Theory-and-Conventions) §5 for
@@ -358,15 +361,7 @@ window (use `la.fresnel_propagate_mft` for that - Section 8).
 
 **Validity boundary.**  Fresnel's paraxial $k_z$ expansion drops
 the $\theta^4$ term of the radical $\sqrt{1 - \theta^2}$.  The
-half-wave phase-error bound is therefore $z \theta^4 \lesssim
-8\lambda/\pi$, i.e. for marginal-ray angle $\theta = \mathrm{NA}$
-the distance budget is $z \lesssim \lambda / \mathrm{NA}^4$ (up
-to small order-unity prefactors).  A 0.1 NA system at 1550 nm
-tolerates Fresnel out to $\sim 16$ mm before the missing
-$\theta^4$ term dominates; at 0.3 NA the budget collapses to
-$\sim 200$ um.  For higher NA, use ASM or one of the asymptotic
-methods (Chapter VII).  Note: the original $z \theta^3 \lesssim
-\lambda$ scaling that appeared in earlier wiki revisions was
+half-wave phase-error bound is therefore $z \theta^4 \lesssim 8\lambda/\pi$, i.e. for marginal-ray angle $\theta = \mathrm{NA}$ the distance budget is $z \lesssim \lambda / \mathrm{NA}^4$ (up to small order-unity prefactors).  A 0.1 NA system at 1550 nm tolerates Fresnel out to $\sim 16$ mm before the missing $\theta^4$ term dominates; at 0.3 NA the budget collapses to $\sim 200$ um.  For higher NA, use ASM or one of the asymptotic methods (Chapter VII).  Note: the original $z \theta^3 \lesssim \lambda$ scaling that appeared in earlier wiki revisions was
 incorrect — it dropped an exponent in the derivation.  The
 $\theta^4$ scaling is the correct boundary; see Appendix A for
 the full Taylor expansion.
@@ -391,7 +386,7 @@ across the input aperture.  This holds when
 $$\frac{k   a^2}{2 z} \;\ll\; 2\pi \quad\Leftrightarrow\quad \frac{a^2}{\lambda z} \;=\; F \;\ll\; 1.$$
 In that limit the input chirp drops out and we land at the
 remarkably clean identity:
-$$\boxed{\;E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)}\;\mathcal F\{E(x_1, y_1; 0)\}\Big|_{f_x = x_2/(\lambda z),\;f_y = y_2/(\lambda z)}\;}$$
+$$\boxed{\;E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)}\;\mathcal F\\{E(x_1, y_1; 0)\\}\Big|_{f_x = x_2/(\lambda z),\;f_y = y_2/(\lambda z)}\;}$$
 **The far field is the Fourier transform of the aperture, with an
 output-plane quadratic phase wrapper and a $1/(i\lambda z)$
 amplitude prefactor.**  This is the single most-cited result of
@@ -665,14 +660,14 @@ gracefully to plain Fresnel as $z$ grows further).
 ### Mathematical model
 
 The kernel is
-$$E(x_2, y_2; z) \;=\; \frac{1}{i\lambda z}\;e^{i k (x_2^2 + y_2^2)/(2z)}\;\mathcal F \left\{e^{i k (x_1^2 + y_1^2)/(2z)} \mathcal F^{-1}\{\tilde E(f_x, f_y) \Delta H(f_x, f_y; z)\}\right\}$$
+$$E(x_2, y_2; z) \;=\; \frac{1}{i\lambda z}\;e^{i k (x_2^2 + y_2^2)/(2z)}\;\mathcal F \left\\{e^{i k (x_1^2 + y_1^2)/(2z)} \mathcal F^{-1}\\{\tilde E(f_x, f_y) \Delta H(f_x, f_y; z)\\}\right\\}$$
 with the precompensation
 $$\Delta H(f_x, f_y; z) \;=\; W(f_x, f_y; z) \exp \left(i k z \left[\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2} - \left(1 - \tfrac{1}{2}(\lambda f_x)^2 - \tfrac{1}{2}(\lambda f_y)^2\right)\right]\right).$$
 The bracketed term is exactly $k_z(f_x, f_y) - k_{z,\text{paraxial}}(f_x, f_y)$
 divided by $k$ - the residual the paraxial expansion misses.  The
 mask $W$ is the region where the Matsushima-Shimobaba-style sampling
 inequalities hold for *both* the ASM and Fresnel pieces:
-$$W = \left\{ (f_x, f_y) : \frac{(\lambda f_x)^2 \left(1 + t_x^2\right)}{t_x^2} + (\lambda f_y)^2 \le 1 \;\;\text{and the } x \leftrightarrow y \text{ analogue}\right\},$$
+$$W = \left\\{ (f_x, f_y) : \frac{(\lambda f_x)^2 \left(1 + t_x^2\right)}{t_x^2} + (\lambda f_y)^2 \le 1 \;\;\text{and the } x \leftrightarrow y \text{ analogue}\right\\},$$
 with $t_x = L_{\text{pad}}/(2z) + |\lambda f_x|$ and $L_{\text{pad}} = pad \cdot N \cdot dx$ the padded grid extent.  The output grid pitch
 is
 $$\boxed{\;dx_{\text{out}} \;=\; \frac{\lambda z}{pad \cdot N \cdot dx}\;}$$
@@ -1032,7 +1027,7 @@ $$h_{\text{Fresnel}}(x, y; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x^2 + 
 Convolving the input field with $h_{\text{Fresnel}}$ and expanding
 the $(x_2 - x_1)^2$ binomial gives the single-FFT Fresnel formula in
 Section 3:
-$$E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)} \mathcal F \left\{E(x_1, y_1) e^{i k (x_1^2 + y_1^2)/(2z)}\right\} \Big|_{f_{x,y} = (x_2, y_2)/(\lambda z)}.$$
+$$E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)} \mathcal F \left\\{E(x_1, y_1) e^{i k (x_1^2 + y_1^2)/(2z)}\right\\} \Big|_{f_{x,y} = (x_2, y_2)/(\lambda z)}.$$
 Dropping the input-plane chirp (valid when $k a^2 / (2z) \ll 2\pi$)
 gives Fraunhofer.
 

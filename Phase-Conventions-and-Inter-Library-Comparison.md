@@ -289,8 +289,7 @@ $$R = \frac{1}{\mathrm{Re}(1/q)} = \frac{|q|^2}{\mathrm{Re}(q)},$$
 **not** `Re(q)` directly.  Under the standard convention
 $q(z) = (z - z_0) + i\,z_R$, the wavefront radius and waist size
 relate to $q$ via $1/q = 1/R - i\,\lambda/(\pi w^2)$, so $R$ comes
-from inverting $\mathrm{Re}(1/q)$.  The shortcut $R \approx
-\mathrm{Re}(q)$ coincides with the correct formula only at the
+from inverting $\mathrm{Re}(1/q)$.  The shortcut $R \approx \mathrm{Re}(q)$ coincides with the correct formula only at the
 waist itself (where $\mathrm{Im}(q) = 0$ and $R \to \infty$), so
 it degrades exactly where this conversion is used.  For a
 $w_0 = 0.5$ mm beam at 1:1 conjugates on a 100 mm lens the

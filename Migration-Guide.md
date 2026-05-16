@@ -38,7 +38,7 @@ the conventions-only comparison.
 | `poppy.coronagraph.LyotCoronagraph` | [`apply_lyot_focal_plane_mask`](Function-Reference-Coronagraphs#apply_lyot_focal_plane_mask) + [`apply_lyot_stop`](Function-Reference-Coronagraphs#apply_lyot_stop) | LumenAiry exposes the components, not a single class. |
 | `poppy.FresnelOpticalSystem.propagate_fresnel` | [`fresnel_propagate`](Function-Reference-Propagation#fresnel_propagate) or [`fresnel_propagate_mft`](Function-Reference-Propagation#fresnel_propagate_mft) | The MFT variant when you want non-natural output sampling. |
 | `poppy.HexagonAperture` | Build via `apply_mask` with a hand-rolled hex pattern; see [Optical-element factories: hex aperture recipe](#hex-aperture-recipe) below | Hex apertures aren't currently a LumenAiry primitive; the hand-rolled three-line recipe below is the recommended workaround. |
-| Filter, source, photon-flux setup | Not modelled directly; LumenAiry fields are unitless complex amplitudes (so $\int \|E\|^2\,dA$ is the "power" and can be rescaled by the caller to match a physical photon flux) | Use `apply_detector` to convert to photon count at the end of the pipeline; users coming from POPPy's `astropy.units`-based bookkeeping should explicitly track their physical unit choices since LumenAiry won't. |
+| Filter, source, photon-flux setup | Not modelled directly; LumenAiry fields are unitless complex amplitudes (so $\int \lvert E\rvert^2\,dA$ is the "power" and can be rescaled by the caller to match a physical photon flux) | Use `apply_detector` to convert to photon count at the end of the pipeline; users coming from POPPy's `astropy.units`-based bookkeeping should explicitly track their physical unit choices since LumenAiry won't. |
 
 #### Hex aperture recipe
 

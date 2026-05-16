@@ -43,8 +43,8 @@ scalar field.  A monochromatic plane wave propagating along $+z$
 has transverse electric-field components
 
 $$
-\mathbf{E}(\mathbf{r}, t) = \mathrm{Re} \left\{
-\begin{pmatrix} E_x \\ E_y \end{pmatrix} e^{i(k z - \omega t)} \right\},
+\mathbf{E}(\mathbf{r}, t) = \mathrm{Re} \left\\{
+\begin{pmatrix} E_x \\\\ E_y \end{pmatrix} e^{i(k z - \omega t)} \right\\},
 $$
 
 where $(E_x, E_y)$ are complex.  The two-component column
@@ -97,7 +97,7 @@ Three workhorse Jones matrices cover most of polarisation optics:
 $+x$:
 
 $$
-J_\mathrm{pol}(\theta) = \begin{pmatrix} \cos^2\theta & \cos\theta\sin\theta \\ \cos\theta\sin\theta & \sin^2\theta \end{pmatrix}.
+J_\mathrm{pol}(\theta) = \begin{pmatrix} \cos^2\theta & \cos\theta\sin\theta \\\\ \cos\theta\sin\theta & \sin^2\theta \end{pmatrix}.
 $$
 
 It projects $\mathbf{J}_\mathrm{in}$ onto the transmission axis and
@@ -110,7 +110,7 @@ axis arrives later than the fast axis, so it picks up phase
 $e^{-i\phi}$ for $\phi > 0$:
 
 $$
-J_\mathrm{ret}(\theta, \phi) = R(\theta) \begin{pmatrix} 1 & 0 \\ 0 & e^{-i\phi} \end{pmatrix} R(-\theta) = \begin{pmatrix} \cos^2\theta + e^{-i\phi}\sin^2\theta & \cos\theta\sin\theta (1 - e^{-i\phi}) \\ \cos\theta\sin\theta (1 - e^{-i\phi}) & \sin^2\theta + e^{-i\phi}\cos^2\theta \end{pmatrix}.
+J_\mathrm{ret}(\theta, \phi) = R(\theta) \begin{pmatrix} 1 & 0 \\\\ 0 & e^{-i\phi} \end{pmatrix} R(-\theta) = \begin{pmatrix} \cos^2\theta + e^{-i\phi}\sin^2\theta & \cos\theta\sin\theta (1 - e^{-i\phi}) \\\\ \cos\theta\sin\theta (1 - e^{-i\phi}) & \sin^2\theta + e^{-i\phi}\cos^2\theta \end{pmatrix}.
 $$
 
 The rotation $R(\theta)$ brings the fast axis to $+x'$ before
@@ -122,7 +122,7 @@ $\phi = \pi/2$ (converts between linear and circular).
 **Rotator** by angle $\theta$:
 
 $$
-J_\mathrm{rot}(\theta) = \begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{pmatrix}.
+J_\mathrm{rot}(\theta) = \begin{pmatrix} \cos\theta & -\sin\theta \\\\ \sin\theta & \cos\theta \end{pmatrix}.
 $$
 
 A Faraday rotator implementing a 45° non-reciprocal rotation in a
@@ -184,8 +184,7 @@ calculus:
   vector $(1, +i)/\sqrt{2}$.  Stokes-V uses the convention
   $V = -2\,\mathrm{Im}\langle E_x E_y^*\rangle$ so that $V > 0$
   for RHC.  *IEEE convention* (used in RF / antenna engineering)
-  uses the opposite-sign optical Stokes $V = +2\,\mathrm{Im}\langle
-  E_x E_y^*\rangle$ together with RCP = $(1, -i)/\sqrt{2}$ — both
+  uses the opposite-sign optical Stokes $V = +2\,\mathrm{Im}\langle E_x E_y^*\rangle$ together with RCP = $(1, -i)/\sqrt{2}$ — both
   conventions then agree on physical handedness.  If you import
   IEEE-convention Jones vectors, conjugate them ($E_y \to -E_y$),
   or equivalently flip $V \to -V$ in the Stokes vector.  See
@@ -292,7 +291,7 @@ jf_ell = la.create_elliptical_polarized(
 The elliptical factory implements the standard parameterisation
 
 $$
-\mathbf{J} = \begin{pmatrix} \cos\psi & -\sin\psi \\ \sin\psi & \cos\psi \end{pmatrix}\begin{pmatrix}\cos\chi \\ i\sin\chi\end{pmatrix},
+\mathbf{J} = \begin{pmatrix} \cos\psi & -\sin\psi \\\\ \sin\psi & \cos\psi \end{pmatrix}\begin{pmatrix}\cos\chi \\\\ i\sin\chi\end{pmatrix},
 $$
 
 so $\chi = 0$ gives linear at angle $\psi$, $|\chi| = \pi/4$ gives
@@ -633,8 +632,7 @@ print(f"On-axis I_z: {I_z[on_axis]:.2e}")
 
 At NA = 0.95, the radial-polarisation focal spot has a *transverse*
 FWHM of $\sim 0.43\lambda$, comparable to the linear-pol transverse
-FWHM of $\sim 0.5\lambda$ (Airy-like, $\sim 0.61\lambda/\mathrm{NA}
-\approx 0.64\lambda$ for the first dark ring; the FWHM is
+FWHM of $\sim 0.5\lambda$ (Airy-like, $\sim 0.61\lambda/\mathrm{NA} \approx 0.64\lambda$ for the first dark ring; the FWHM is
 narrower).  The *axial* confinement is what makes radial polarisation
 unique: FWHM along $z$ drops from $\sim 2\lambda$ (linear) to
 $\sim 0.4\lambda$, a ~5× tighter focal volume.  The longitudinal
@@ -903,7 +901,7 @@ polarisation state $(p_x, p_y)$ through the system at every pupil
 coordinate $(x, y)$ gives a function
 
 $$
-\mathbf{J}_\mathrm{pupil}(x, y) = \begin{pmatrix} J_{xx}(x, y) & J_{xy}(x, y) \\ J_{yx}(x, y) & J_{yy}(x, y) \end{pmatrix},
+\mathbf{J}_\mathrm{pupil}(x, y) = \begin{pmatrix} J_{xx}(x, y) & J_{xy}(x, y) \\\\ J_{yx}(x, y) & J_{yy}(x, y) \end{pmatrix},
 $$
 
 with each $J_{ij}$ a complex 2-D scalar map.  This is the
@@ -1046,8 +1044,7 @@ $$
 A(\theta) = \sqrt{\cos\theta}.
 $$
 
-Without it, energy would not be conserved as $\theta \to
-\theta_\mathrm{max}$.  See Wolf (1959) eq. 2.14 or Born & Wolf §8.8.
+Without it, energy would not be conserved as $\theta \to \theta_\mathrm{max}$.  See Wolf (1959) eq. 2.14 or Born & Wolf §8.8.
 
 ### A.3 Polarisation rotation on the reference sphere
 

@@ -105,8 +105,7 @@ We'll place the input plane at one focal length before the lens
 and the output at the back focal plane — the classic **f-f
 Fourier-transform configuration**.  The Gaussian at the front
 focal plane Fourier-transforms to a tightly focused Gaussian at
-the back focal plane with width $w_0' = \lambda f / (\pi w_0)
-\approx 99$ µm.  Then we propagate from the back focal plane out
+the back focal plane with width $w_0' = \lambda f / (\pi w_0) \approx 99$ µm.  Then we propagate from the back focal plane out
 to a 1 m detector to see the post-focus divergence.
 
 > Aside on "collimator": placing the waist at $f$ in front of a
@@ -173,8 +172,7 @@ print(f"OPD PV / RMS  : {opd_pv*1e9:.1f} / {opd_rms*1e9:.1f} nm")
 
 Expected ballpark for this prescription:
 
-- D4σ at target: a few mm.  The Gaussian focuses to $w_0' \approx
-  99$ µm at the back focal plane (z = 200 mm past the lens), then
+- D4σ at target: a few mm.  The Gaussian focuses to $w_0' \approx 99$ µm at the back focal plane (z = 200 mm past the lens), then
   diverges with $z_R' = \pi (w_0')^2 / \lambda \approx 19.7$ mm.
   At z = 800 mm past the focus the beam has expanded by a factor of
   $\sqrt{1 + (800/19.7)^2} \approx 40\times$, giving a 1/e² radius

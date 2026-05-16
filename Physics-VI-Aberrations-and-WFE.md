@@ -325,7 +325,7 @@ aberrations across designs.
 The Zernike polynomial $Z_n^m(\rho, \theta)$ is the product of a
 radial polynomial $R_n^{|m|}(\rho)$ and an angular factor:
 
-$$Z_n^m(\rho, \theta) = N_n^m   R_n^{|m|}(\rho) \times \begin{cases} \cos(m \theta), & m \ge 0 \\ \sin(|m| \theta), & m < 0 \end{cases}$$
+$$Z_n^m(\rho, \theta) = N_n^m   R_n^{|m|}(\rho) \times \begin{cases} \cos(m \theta), & m \ge 0 \\\\ \sin(|m| \theta), & m < 0 \end{cases}$$
 
 where the radial polynomial is
 
@@ -618,8 +618,7 @@ $$W(\rho, \theta; \sigma) = \tfrac{1}{8} S_1^\text{W} \rho^4 + \tfrac{1}{2} S_2^
 LumenAiry's `seidel_coefficients` returns the **σ-absorbed**
 form where $S_2^\text{Lum} = \sigma S_2^\text{W}$,
 $S_3^\text{Lum} = \sigma^2 S_3^\text{W}$,
-$S_5^\text{Lum} = \sigma^3 S_5^\text{W}$, and $S_4^\text{Lum} =
-S_4^\text{W}$ (Petzval has no chief-ray dependence so no
+$S_5^\text{Lum} = \sigma^3 S_5^\text{W}$, and $S_4^\text{Lum} = S_4^\text{W}$ (Petzval has no chief-ray dependence so no
 absorption).  In that absorbed form `seidel_wfe` evaluates
 
 $$W(\rho, \theta) = \tfrac{1}{8} S_1 \rho^4 + \tfrac{1}{2} S_2 \rho^3 \cos\theta + \tfrac{1}{2} S_3 \rho^2 \cos^2\theta + \tfrac{1}{4} S_4 \sigma^2 \rho^2 + \tfrac{1}{2} S_5 \rho \cos\theta,$$

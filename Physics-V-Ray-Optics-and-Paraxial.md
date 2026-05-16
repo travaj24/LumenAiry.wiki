@@ -51,7 +51,7 @@ Insert the WKB ansatz into Helmholtz and balance orders of $k_0$:
 
 | Order        | Equation                                                              | Name                                  |
 |--------------|-----------------------------------------------------------------------|---------------------------------------|
-| $k_0^2$      | $|\nabla S|^2 = n^2$                                                  | **Eikonal**                           |
+| $k_0^2$      | $\lvert\nabla S\rvert^2 = n^2$                                        | **Eikonal**                           |
 | $k_0$        | $2 \nabla S \cdot \nabla A + A \nabla^2 S = 0$                        | **Transport** (intensity)             |
 | $k_0^0$      | $\nabla^2 A / A$                                                      | The diffraction correction we discard |
 
@@ -335,17 +335,20 @@ Starting from the entrance plane with $\mathbf{r}_0 = 0$,
 $R_0 = I$, walk the prescription's combined `surf_num` schedule
 of coord-breaks and optical surfaces:
 
-* On a **coord-break** with order = 0 (decenter then tilt):
-  $$
-  \mathbf{r}_\text{new} \;=\; \mathbf{r} + R \cdot (\Delta x, \Delta y, 0)^T, \qquad
-  R_\text{new} \;=\; R \cdot R_x(\theta_x)  R_y(\theta_y)  R_z(\theta_z).
-  $$
-  Then advance along the new $+z$ axis by the coord-break's
-  thickness: $\mathbf{r} \leftarrow \mathbf{r} + t \cdot R[:, 2]$.
-* On an **optical surface**: snapshot `world_origin = r`,
-  `world_R = R`, then advance the cursor along $+z$ in the current
-  frame by the surface's `thickness` to land at the next surface's
-  vertex.
+**On a coord-break** with order = 0 (decenter then tilt):
+
+$$
+\mathbf{r}_\text{new} \;=\; \mathbf{r} + R \cdot (\Delta x, \Delta y, 0)^T, \qquad
+R_\text{new} \;=\; R \cdot R_x(\theta_x)  R_y(\theta_y)  R_z(\theta_z).
+$$
+
+Then advance along the new $+z$ axis by the coord-break's
+thickness: $\mathbf{r} \leftarrow \mathbf{r} + t \cdot R[:, 2]$.
+
+**On an optical surface**: snapshot `world_origin = r`,
+`world_R = R`, then advance the cursor along $+z$ in the current
+frame by the surface's `thickness` to land at the next surface's
+vertex.
 
 This is exactly what `la.world_surfaces_from_prescription` does
 internally, returning a list of `Surface` objects with `world_origin`
@@ -442,20 +445,28 @@ ray height and $n u$ is the angle weighted by the local refractive
 index (so it stays invariant across an unrefracting transition).
 Every paraxial element acts by a $2\times 2$ matrix:
 
-* **Translation** through distance $t$ in a medium of index $n$:
-  $$
-  T(t, n) \;=\; \begin{pmatrix} 1 & t/n \\ 0 & 1 \end{pmatrix}
-  $$
-* **Refraction** at a surface of radius $R$ between media $n_1 \to n_2$:
-  $$
-  L(R, n_1, n_2) \;=\; \begin{pmatrix} 1 & 0 \\ -(n_2 - n_1)/R & 1 \end{pmatrix}
-  $$
-  Define $\Phi = (n_2 - n_1)/R$ as the surface's **power**.
-* **Mirror** at a surface of radius $R$ in medium $n$:
-  $$
-  L_\text{mirror}(R, n) \;=\; \begin{pmatrix} 1 & 0 \\ -2n/R & 1 \end{pmatrix}
-  $$
-  This is the **unfolded** / **straight-axis** convention used by
+**Translation** through distance $t$ in a medium of index $n$:
+
+$$
+T(t, n) \;=\; \begin{pmatrix} 1 & t/n \\\\ 0 & 1 \end{pmatrix}
+$$
+
+**Refraction** at a surface of radius $R$ between media
+$n_1 \to n_2$:
+
+$$
+L(R, n_1, n_2) \;=\; \begin{pmatrix} 1 & 0 \\\\ -(n_2 - n_1)/R & 1 \end{pmatrix}
+$$
+
+Define $\Phi = (n_2 - n_1)/R$ as the surface's **power**.
+
+**Mirror** at a surface of radius $R$ in medium $n$:
+
+$$
+L_\text{mirror}(R, n) \;=\; \begin{pmatrix} 1 & 0 \\\\ -2n/R & 1 \end{pmatrix}
+$$
+
+This is the **unfolded** / **straight-axis** convention used by
   `system_abcd`: positive $z$ is preserved across the reflection,
   i.e. the mirror is treated as a refractive surface with
   $n_2 = -n_1$ so the post-mirror ray continues in $+z$.  This is
@@ -490,11 +501,7 @@ The four entries $(A, B, C, D)$ give:
 | Principal plane $H'$ | $(1 - A)/C$ behind last vertex (positive = downstream of the last surface in $+z$) |
 | Principal plane $H$  | $(D - 1)/C$ in front of first vertex (positive = upstream of the first surface in $-z$)|
 
-The **Lagrange / optical invariant** $H = y_m u_c - y_c u_m$,
-evaluated at any plane in the system (with the marginal-ray
-height/angle $(y_m, u_m)$ and chief-ray height/angle
-$(y_c, u_c)$), is conserved through any rotationally-symmetric
-paraxial system.  Evaluated at the entrance pupil
+The **Lagrange / optical invariant** $H = y_m u_c - y_c u_m$, evaluated at any plane in the system (with the marginal-ray height/angle $(y_m, u_m)$ and chief-ray height/angle $(y_c, u_c)$), is conserved through any rotationally-symmetric paraxial system.  Evaluated at the entrance pupil
 ($y_c = 0$, $y_m = D/2$, $u_c = h/f$ for an object at infinity
 producing field height $h$ on the image side), it reduces to
 

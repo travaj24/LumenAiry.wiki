@@ -757,10 +757,7 @@ shaped Köhler illuminator.
 mutual_coherence(fields, dx) -> Tuple[ndarray, ndarray]
 ```
 
-Build the $(N_x, N_x)$ mutual-coherence matrix
-$\Gamma(\mathbf{r}_1, \mathbf{r}_2) = \langle E(\mathbf{r}_1)
-E^*(\mathbf{r}_2)\rangle$ from a list of complex-field
-realisations, evaluated along the central row $y = 0$.  Returns
+Build the $(N_x, N_x)$ mutual-coherence matrix $\Gamma(\mathbf{r}_1, \mathbf{r}_2) = \langle E(\mathbf{r}_1) E^*(\mathbf{r}_2)\rangle$ from a list of complex-field realisations, evaluated along the central row $y = 0$.  Returns
 $(\Gamma, x)$.  Restricted to 1-D along the central row for
 memory reasons (the full 2-D matrix is
 $N_y N_x N_y N_x$ = up to TBs at $N = 512$); see
@@ -914,11 +911,7 @@ debye_wolf_psf(pupil, wavelength, NA, f, dx_pupil,
                 *, polarization='x', ...) -> ndarray
 ```
 
-`richards_wolf_focus` returns the full vector field $(E_x, E_y,
-E_z)$ at the focal plane of an aplanatic objective from a pupil
-$P(\rho, \phi)$ and a uniform input polarisation state.
-`debye_wolf_psf` returns the focal-plane intensity $|E_x|^2 +
-|E_y|^2 + |E_z|^2$ in one call.  Both are documented in detail
+`richards_wolf_focus` returns the full vector field $(E_x, E_y, E_z)$ at the focal plane of an aplanatic objective from a pupil $P(\rho, \phi)$ and a uniform input polarisation state.  `debye_wolf_psf` returns the focal-plane intensity $\lvert E_x\rvert^2 + \lvert E_y\rvert^2 + \lvert E_z\rvert^2$ in one call.  Both are documented in detail
 on [[Physics-IX-Polarization-and-Vector#richards-wolf]] and in
 [[Function-Reference-Polarization]].
 

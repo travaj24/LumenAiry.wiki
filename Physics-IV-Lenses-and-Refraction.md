@@ -320,10 +320,7 @@ different ways to evaluate it:
    This is `la.apply_real_lens_traced`.
 3. **Phase-space asymptotic (Maslov).**  Trace a Chebyshev-node
    grid of rays from entrance to exit, fit a 4-variable Chebyshev
-   polynomial to the canonical map $(s_1, v_1) \mapsto (s_2, v_2,
-   \text{OPD})$, then evaluate the Maslov integral
-   $E(s_2) = (i \lambda)^{-d/2} \int E_\text{in}(s_1(s_2, v_2)) e^{2\pi i \text{OPD}/\lambda}
-   |\det(\partial s_1 / \partial v_2)|^{1/2}  d^d v_2$ at every output
+   polynomial to the canonical map $(s_1, v_1) \mapsto (s_2, v_2, \text{OPD})$, then evaluate the Maslov integral $E(s_2) = (i \lambda)^{-d/2} \int E_\text{in}(s_1(s_2, v_2)) e^{2\pi i \text{OPD}/\lambda} \lvert\det(\partial s_1 / \partial v_2)\rvert^{1/2}  d^d v_2$ at every output
    pixel ($d = 2$ for a 2-D simulation; the $(i\lambda)^{-d/2}$
    prefactor is the standard Maslov / WKB amplitude normalisation,
    see [[Phase-Space Asymptotic Propagator]] for the derivation
@@ -474,8 +471,7 @@ E_out = la.apply_real_lens(
 
 The `slant_correction=True` flag is available but rarely
 worthwhile: it replaces the paraxial $(n_2-n_1)\cdot\text{sag}$ OPD
-by the obliquity-corrected $n_2  \text{sag}/\cos\theta_t -
-n_1  \text{sag}/\cos\theta_i$, but the residual ASM physics
+by the obliquity-corrected $n_2  \text{sag}/\cos\theta_t - n_1  \text{sag}/\cos\theta_i$, but the residual ASM physics
 already encodes most of that, so on typical singlets the change is
 negligible or slightly negative.  Reach for it on asymmetric
 meniscus elements and very steep aspheres (see the appendix on
@@ -499,17 +495,17 @@ and you can afford a 3-10x runtime hit.  The hybrid construction:
 4. Newton-invert the forward ray map to express OPL on the output
    grid (the ray that lands at output pixel $(x_o, y_o)$ came from
    some entrance position $(x_e, y_e)$; we need OPL there).
-5. Assemble $E_\text{out} = |E_\text{analytic}| \cdot \exp(i  
-   \delta\phi)$ where $\delta\phi = k   \text{OPL}_\text{traced} -
-   \phi_\text{analytic}$.  Preserve the input field's own phase
+5. Assemble $E_\text{out} = \lvert E_\text{analytic}\rvert \cdot \exp(i \delta\phi)$ where $\delta\phi = k \text{OPL}_\text{traced} - \phi_\text{analytic}$.  Preserve the input field's own phase
    structure (a tilted plane wave, an MLA / DOE phase pattern, a
    pre-focused beam) by adding it back at the end.
 
 **Critical sampling rule.**  Extracting OPD from a converging
 wavefront requires
+
 $$
 dx \;\leq\; \frac{\lambda f}{D}
 $$
+
 where $f$ is the back focal length and $D$ is the pupil diameter.
 Coarser sampling makes the phase unwrap lose cycles at the pupil
 edge, and the ray-trace OPD ends up wrong by integer-wave
@@ -845,8 +841,7 @@ ABCD chain when full-grid wave evolution isn't required.
 $\nu = n \theta$ (refractive-index-weighted slope), not the
 geometric slope $\theta$ alone.  Free-space translations in
 LumenAiry's `system_abcd` use the same reduced-angle convention,
-so composition is direct: $M_\text{total} = M_\text{free} \cdot
-M_\text{GRIN}$ with both expressed in reduced angles.  If you
+so composition is direct: $M_\text{total} = M_\text{free} \cdot M_\text{GRIN}$ with both expressed in reduced angles.  If you
 chain this against an external ABCD library that uses pure
 geometric slopes, convert with $\theta \to \nu/n$ at each medium
 boundary before multiplying.
@@ -962,8 +957,7 @@ A Gaussian focus has Rayleigh range
 $z_R = \pi w_0^2 / \lambda$, which scales as $w_0^2$: tighter
 spot means proportionally shorter depth of focus.  An axicon
 breaks this trade-off: the Bessel-beam central spot has
-characteristic transverse scale $w_J \sim 0.38 \lambda /
-\sin((n-1)\alpha)$ (independent of the input beam radius), while
+characteristic transverse scale $w_J \sim 0.38 \lambda / \sin((n-1)\alpha)$ (independent of the input beam radius), while
 the depth of focus $z_\text{max} \sim w_0 / ((n-1)\alpha)$ scales
 linearly with the input radius.  So expanding the input beam
 preserves the Bessel spot size but extends the focus length --

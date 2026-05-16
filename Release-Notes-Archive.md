@@ -477,8 +477,10 @@ resid = la.remove_low_order_aberrations(wfe.opd_w, wfe.px, wfe.py)
 
 Fits
 
-$$W(p_x, p_y) = c_0 + c_1 r^2 + c_2 p_x + c_3 p_y + c_4 r^4,
-\quad r^2 = p_x^2 + p_y^2$$
+$$
+W(p_x, p_y) = c_0 + c_1 r^2 + c_2 p_x + c_3 p_y + c_4 r^4,
+\quad r^2 = p_x^2 + p_y^2
+$$
 
 by least squares and returns the residual.  Removes:
 

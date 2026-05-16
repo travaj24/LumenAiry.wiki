@@ -79,7 +79,7 @@ need the full vector physics LumenAiry hands you off to
 `lumenairy.propagators.vectorial_hfpi`; everywhere else the scalar
 field $E(\mathbf{r}, t)$ is the right object.
 
-For monochromatic light, $E(\mathbf{r}, t) = \mathrm{Re}\{ E(\mathbf{r})  e^{-i \omega t} \}$.  Substituting
+For monochromatic light, $E(\mathbf{r}, t) = \mathrm{Re}\\{ E(\mathbf{r})  e^{-i \omega t} \\}$.  Substituting
 into the scalar wave equation collapses the time dependence and
 leaves the **Helmholtz equation**
 

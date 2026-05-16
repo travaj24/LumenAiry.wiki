@@ -164,7 +164,7 @@ outside, illuminated by an on-axis plane wave of unit amplitude.
 The focal-plane field is the Fourier transform of the pupil:
 
 $$
-E_{f}(u, v) = \mathcal{F}\{A\} \left( \frac{u}{\lambda f}, \frac{v}{\lambda f} \right)
+E_{f}(u, v) = \mathcal{F}\\{A\\} \left( \frac{u}{\lambda f}, \frac{v}{\lambda f} \right)
 $$
 
 For a circular pupil this is the Airy function
@@ -173,21 +173,21 @@ $E_f \propto J_1(\pi r D / \lambda f) / r$.
 The occulter $M(u, v)$ is a hard-edge mask:
 
 $$
-M(u, v) = \begin{cases} 0 & r < R_{\text{mask}} \\ 1 & r \geq R_{\text{mask}} \end{cases}
+M(u, v) = \begin{cases} 0 & r < R_{\text{mask}} \\\\ 1 & r \geq R_{\text{mask}} \end{cases}
 $$
 
 After the occulter the focal-plane field is $E_f \cdot M$.
 Fraunhofer-back-propagating to the Lyot pupil:
 
 $$
-E_{\text{Lyot}}(x, y) = \mathcal{F}^{-1}\{E_f \cdot M\}(x, y) = A(x, y) - \mathcal{F}^{-1}\{E_f \cdot (1 - M)\}(x, y).
+E_{\text{Lyot}}(x, y) = \mathcal{F}^{-1}\\{E_f \cdot M\\}(x, y) = A(x, y) - \mathcal{F}^{-1}\\{E_f \cdot (1 - M)\\}(x, y).
 $$
 
 The second term is the **inverse Fourier transform of the blocked
 core**.  Because the blocked core is compact and centred, its
 inverse transform is a smooth function that spreads across the
 entire Lyot pupil.  The key insight: the difference
-$A(x, y) - \mathcal{F}^{-1}\{E_f (1 - M)\}$ is **enriched at the
+$A(x, y) - \mathcal{F}^{-1}\\{E_f (1 - M)\\}$ is **enriched at the
 pupil edge** — the un-occulted Lyot field is dominated by rim
 diffraction.
 
@@ -331,7 +331,7 @@ Inverse-Fourier-transforming to the Lyot pupil
 ($x = r_p \cos\phi_p, y = r_p \sin\phi_p$):
 
 $$
-E_{\text{Lyot}}(r_p, \phi_p) = \mathcal{F}^{-1}\{E_f e^{i 2 \theta_f}\}(r_p, \phi_p).
+E_{\text{Lyot}}(r_p, \phi_p) = \mathcal{F}^{-1}\\{E_f e^{i 2 \theta_f}\\}(r_p, \phi_p).
 $$
 
 A standard identity for Fourier transforms in polar coordinates
@@ -343,7 +343,7 @@ $A(r_p)$ the result of charge-2 transformation is a function with
 **all of its energy outside the original pupil radius $a$**:
 
 $$
-E_{\text{Lyot}}^{\ell=2}(r_p, \phi_p) = \begin{cases} 0 & r_p \leq a \\ \text{some smooth function} & r_p > a \end{cases}
+E_{\text{Lyot}}^{\ell=2}(r_p, \phi_p) = \begin{cases} 0 & r_p \leq a \\\\ \text{some smooth function} & r_p > a \end{cases}
 $$
 
 (See the appendix for the explicit calculation.)  A Lyot stop with
@@ -594,7 +594,7 @@ centred at $r$.  Three reductions are standard:
 | Reduction | Formula | Interpretation |
 |---|---|---|
 | `'mean'` | $\frac{1}{N_{\text{ann}}} \sum_p I_p$ | Average contrast — the textbook curve.  Dominated by bright residual speckles when present. |
-| `'median'` | $\text{median}(\{I_p\})$ | Robust against bright speckles; reports the "typical" residual.  Used in survey papers. |
+| `'median'` | $\text{median}(\\{I_p\\})$ | Robust against bright speckles; reports the "typical" residual.  Used in survey papers. |
 | `'rms'` | $\sqrt{\frac{1}{N_{\text{ann}}} \sum_p I_p^2}$ | RMS speckle intensity — the 1-sigma noise floor.  Used to set detection thresholds. |
 
 The `'mean'` and `'rms'` curves differ at separations where the

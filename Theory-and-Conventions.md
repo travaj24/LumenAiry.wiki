@@ -65,7 +65,7 @@ evaluated at the wavelength you pass — do not pre-multiply.
 The wave-propagation workhorse.  Given the input field `E(x, y; z=0)`
 and propagation distance `z`, the propagated field is
 
-$$E(x, y; z) = \mathcal{F}^{-1} \big\{ \tilde{E}(k_x, k_y) \cdot H(k_x, k_y; z) \big\}$$
+$$E(x, y; z) = \mathcal{F}^{-1} \big\\{ \tilde{E}(k_x, k_y) \cdot H(k_x, k_y; z) \big\\}$$
 
 with the **exact** transfer function
 
@@ -103,8 +103,7 @@ sag-dependent OPD:
 
 $$\Delta \phi(x, y) = (n_2 - n_1)   \frac{2 \pi}{\lambda}   \mathrm{sag}(x, y)$$
 
-(or the slant-corrected `n_2 \, \mathrm{sag}/\cos\theta_t -
-n_1 \, \mathrm{sag}/\cos\theta_i` if `slant_correction=True`).
+(or the slant-corrected $n_2 \, \mathrm{sag}/\cos\theta_t - n_1 \, \mathrm{sag}/\cos\theta_i$ if `slant_correction=True`).
 Between successive surfaces the field propagates through the glass
 with ASM at the **glass index** wavelength `λ/n`.
 
