@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.11.1](#whats-new-in-4-11-1)
 - [4.11.0](#whats-new-in-4-11-0)
 - [4.10.2](#whats-new-in-4-10-2)
 - [4.10.1](#whats-new-in-4-10-1)
@@ -23,6 +24,81 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.11.1
+
+**Round-2 verification follow-up.**  An independent verification of
+the v4.10 / v4.11.0 fix wave identified five fixes that had landed
+dead-on-arrival (call-signature mistakes / wrong-API lookups), four
+new bugs the fix wave introduced, three unfixed JAX silent-failure
+paths in the trace, and one over-coarse threshold from the 4.10
+Seidel-correction sign fix.  4.11.1 closes all of these and ships
+the first round of pinning regression tests (zero new test files
+shipped in the entire v4.10 series).  **All 179 unit tests pass.**
+
+### Dead-on-arrival fixes
+
+- **MultiWavelengthMerit chromatic optimisation** runs now.  Pre-
+  4.11.1 the per-wavelength wave leg called keyword-only
+  `apply_real_lens` positionally; every call raised `TypeError`
+  silently caught by a bare except.
+- **Decentered aperture stop** is honoured.  The 4.10.2 fix used
+  `getattr` on a dict with the wrong key names; 4.11.1 reads
+  `surf.get('decenter')`.
+- **Circular-polarisation handedness** consistent across
+  `create_circular_polarized`, `apply_waveplate`,
+  `stokes_parameters`, and `vector_diffraction.py` -- all sites
+  agree on `S3 > 0 = "right"`.
+
+### New bugs the fix wave introduced
+
+- **Richards-Wolf rim mask** built before clipping `sin_theta`.
+- **`_sag_derivatives_param`** has `sign(R)` for concave conic /
+  aspheric surfaces (param-twin missed the C-RT-3 fix).
+- **`_intersect_jax_param` Newton** uses double-where (was single-
+  where, NaN-poisoned `jax.grad` at grazing rays).
+- **`subaperture.py` grid unpack** simplified to `sgx, sgy = OX, OY`
+  (was a 3-D stack then a 2-way unpack that always raised
+  `ValueError`).
+- **`MultiWavelength` / `MultiField`** use `np.nanargmax` and
+  honour `get_default_complex_dtype()`.
+
+### Still-unfixed-despite-release-notes paths
+
+- **`_intersect_jax`** propagates `disc<0`, `~isfinite(t)`, Newton-
+  stuck into `state.alive`.
+- **JAX intersect sqrt(disc)** uses double-where (the disc=0
+  gradient singularity at tangent rays no longer NaN-poisons).
+- **`_refract` / `_reflect`** clear `rays.alive` (not only
+  `error_code`) on direction-vector collapse.
+- **`create_point_source`** central pixel bounded by `amplitude /
+  dx` (was `1e30` from a `1e-30` floor on `r`).
+
+### Dormant fix activated
+
+- **GBD through-prescription** populates `axial_opl` so
+  reconstruction carries the system's axial phase reference.
+
+### Threshold / docstring follow-ups
+
+- Seidel-correction RMS gate dropped from 50 nm to 5 nm.
+- RS docstring shows `(1/r - ik)` (was the pre-4.10 negated form).
+- `seidel_wfe` docstring uses `H²·ρ²` (matches code).
+- `_transfer_jax` accuracy bound updated to "~0.5% per surface,
+  accumulates".
+
+### Regression-test coverage
+
+- `tests/unit/test_audit_fixes_v4_11_1.py` adds 9 pinning tests
+  covering MultiWavelengthMerit, decentered stop, circular-pol
+  handedness, point-source central pixel, subaperture import,
+  mirror Seidel S4, tilted-ASM bandlimit, and `trace_jax`
+  NotImplementedError on a mirror.
+
+See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
+for the full per-finding breakdown.
 
 ---
 
