@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.11.2](#whats-new-in-4-11-2)
 - [4.11.1](#whats-new-in-4-11-1)
 - [4.11.0](#whats-new-in-4-11-0)
 - [4.10.2](#whats-new-in-4-10-2)
@@ -24,6 +25,95 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.11.2
+
+**Round-3 fresh-eyes audit response.**  An 11-agent fresh-eyes audit
+of v4.11.1 surfaced ~120 new substantive findings.  v4.11.2 closes
+~70 of the highest-impact findings across seven parallel work
+tracks plus a reconciliation sweep, and ships ~55 new pinning
+regression tests.  All 243 unit tests pass; full validation suite
+(34 files, 314 tests) passes.
+
+### Headline meta-finding
+
+**The v4.10 "C-LR-1 fix" was itself wrong.**  The pre-v4.10 sign on
+the Seidel-correction OPL inside `apply_real_lens` was correct; the
+round-1 audit's physics reasoning was inverted.  v4.11.1's threshold
+tweak didn't help because the resulting bogus correction was mm-
+scale, not nm-scale.  v4.11.2 restores the original sign with a
+ground-truth regression test against `apply_real_lens_traced`.  The
+first case in the audit series where the audit **introduced** a bug
+rather than catching one -- cautionary for the "every fix needs a
+regression test against ground truth" discipline.
+
+### Critical-tier reversals and corrections
+
+- **C-LR-1 reverted**: `opl_wave_rel = -(opl_analytic - opl_analytic
+  [i_ax])` restored at `_lens_real.py:867`.
+- **GBD `axial_opl` activated**: was calling `.get()` on `Surface`
+  dataclass -- AttributeError swallowed silently.  Switched to
+  `getattr`; bare-except narrowed to emit `RuntimeWarning`.
+- **S-LAH64 / S-LAH79 Sellmeier coefficients removed**: in-code
+  values gave `n_d` off by 5-6% vs Ohara catalog.  Now route through
+  refractiveindex.info via `__sellmeier__` sentinel.
+
+### Critical-tier physics fixes
+
+- Chained-mirror Seidel parity tracked through `system_abcd` and
+  `seidel_coefficients` (Cassegrain / Schwarzschild correct now).
+- `system_abcd` ↔ `seidel_coefficients` mirror sign agreement on
+  Welford convention.
+- `seidel_wfe` field-curvature DC term `(1/4)·S₃·ρ²` added.
+- EVENASPH PARM off-by-one in Zemax loader (every Zemax-authored
+  EVENASPH file previously lost its α₄ on load).
+- Quadoa aspheric serializer was writing powers, not coefficients.
+- `normalize_prescription` mirror filter was a no-op.
+- `propagate_hfpi_through_prescription` was killing all paths for
+  finite-conjugate.
+- `init_paths_stratified` was enumerating 2 of 16 strata.
+- Richards-Wolf prefactor `1/f²` + `exp(+ikf)` sign restored.
+- `compute_psf` Parseval test was passing for the wrong reason.
+
+### High-tier sibling / dead-on-arrival fixes
+
+- `propagate_huygens_fresnel_with_opl_callable` `-1j` Maslov sibling.
+- `propagate_huygens_fresnel_through_prescription(method='asymptotic')`
+  silently discarded `E_in`; now decomposes via `decompose_lg`.
+- HFPI Kirchhoff `1/(iλ)·dΩ` added; HFPI RNG per-aperture; Maslov
+  branch tracking hoisted; `maslov_tracking` kwarg.
+- Subaperture per-patch fit via `source_centre` kwarg.
+- EP-aiming siblings (`relative_illumination`, `field_aberration_
+  sweep`, `ray_fan_data`, `opd_fan_data`).
+- Phase-retrieval `seed=` / `dtype=` parity actually wired.
+- `apply_real_lens_traced` M_x / M_y indices fixed.
+- AO rim Zernike FD extended to all four rim quadrants.
+- Coating 'avg' mode `eta_s` / `eta_p` per polarization.
+- `apply_waveplate` docstring synced.
+- Many more (see `CHANGELOG.md` for the full list).
+
+### dtype hygiene
+
+Remaining hard-coded `np.complex128` allocations replaced with
+`get_default_complex_dtype()` in `vector_diffraction`,
+`optimize/core.py` (`design_optimize.E0`), and
+`JonesField.__init__`.  `precision='single'` propagates further now.
+
+### Test + harness improvements
+
+- ~55 new pinning tests across all domains.
+- Strengthened 3 v4.11.1 tests that were passing for the wrong reason.
+- New RS-vs-ASM phase pinning test (largest test-coverage gap).
+- Validation harness `warnings.simplefilter('ignore')` scoped to
+  deprecation/resource/import categories only; RuntimeWarning /
+  UserWarning / numerical now propagate.
+- Removed bare `except: return True, 'skipped'` patterns that were
+  hiding real failures in 3 validation tests.
+
+See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
+and `AUDIT_ROUND3_2026_05_16.md` for the full per-finding breakdown.
 
 ---
 
