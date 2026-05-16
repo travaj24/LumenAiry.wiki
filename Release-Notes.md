@@ -10,6 +10,11 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.11.0](#whats-new-in-4-11-0)
+- [4.10.2](#whats-new-in-4-10-2)
+- [4.10.1](#whats-new-in-4-10-1)
+- [4.10.0](#whats-new-in-4-10-0)
+- [4.9.0](#whats-new-in-4-9-0)
 - [4.8.0](#whats-new-in-4-8-0)
 - [4.7.0](#whats-new-in-4-7-0)
 - [4.6.0](#whats-new-in-4-6-0)
@@ -18,6 +23,122 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.11.0
+
+**Multi-agent physics audit response — full series.**  4.11.0 closes
+the converged findings from three independent audit runs (one
+external 8-agent audit, two internal multi-agent audits) of the
+v4.9.0 codebase.  Across five releases (4.10.0 → 4.10.1 → 4.10.2 →
+4.10.3 → 4.11.0) **~100 audit findings** were addressed.  All 34
+validation files (314 tests) pass throughout.
+
+### Most user-visible fixes
+
+- **Mirror Seidel coefficients no longer zero.**  Pre-4.11 the
+  ``seidel_coefficients`` mirror branch updated ray heights but
+  never wrote S1..S5.  Every reflective / catadioptric system
+  silently reported "diffraction-limited" Seidel sums.  Fixed via
+  the Welford form with n2 = -n1.
+- **Exit-pupil radius** uses the transverse magnification 1/D (was
+  D, the angular mag).  Off by 1/D² for non-trivial post-stop systems.
+- **Tilted-ASM band-limit** centred on the original-frame spectrum
+  (FX + fx0) — pre-4.11 the mask on plain ``|FX|`` killed the
+  baseband DC and zeroed the propagated field for any non-trivial
+  tilt with the default ``bandlimit=True``.
+- **Rayleigh-Sommerfeld kernel sign flipped** to the Goodman 3-43
+  form (1/r − ik).  Pre-4.11 coherent superposition of RS with ASM
+  or Fresnel was 180° out of phase.
+- **Richards-Wolf**: adds the missing 1/√(cos θ) Jacobian and the
+  −ikf/(2π)·exp(−ikf) prefactor.  High-NA focal-plane intensities
+  and absolute amplitudes are now physical.
+- **Coord-break order** swapped to match Zemax PARM 6 default
+  (decenter-then-tilt).  Every imported folded design with the
+  Zemax default now gets the correct frame transform.
+- **``MultiWavelengthMerit`` actually evaluates the wave leg per
+  wavelength**.  Pre-4.11 it averaged the same single-wavelength
+  field N times so chromatic merits were a no-op.
+- **``create_circular_polarized('right')``** now returns the RHC
+  Jones vector (1, −i)/√2 under the library's exp(−iωt) convention.
+- **JAX trace correctness floor**: ``_sag_derivatives_jax`` carries
+  sign(R), Snell uses a double-where pattern at the TIR boundary
+  so jax.grad stays finite, and ``trace_jax`` raises
+  ``NotImplementedError`` on mirror / coord-break / biconic /
+  freeform surfaces (was silently treating them as flat refractive).
+- **HFPI** ships proper Kirchhoff weighting now (1/(iλ) prefactor
+  + solid-angle Monte-Carlo weight).  Absolute amplitudes were
+  unphysical by ~10⁶ per re-emission pre-4.11.
+- **Shack-Hartmann wavefront units** dropped the spurious
+  wavelength/(2π) factor (cumsum of slopes is already in metres);
+  reference-centroid calibration pass added.
+- **``through_focus_scan_jax``** now does a real ``jax.vmap`` over z
+  values instead of a Python for-loop.  ~5-15× speedup for typical
+  30-point scans, larger on GPU.
+- **``aberration_tensor`` ℓ=0 closed-form** now evaluates the
+  output LG polynomial at the saddle's σ_image, distinguishing
+  defocus from higher-order spherical for any off-axis saddle.
+  On-axis multi-p is a saddle-point limit and emits a warning.
+- **Polychromatic + multi-field merits** evaluate the full wave
+  leg at each wavelength / field (no more no-op constraints).
+- **Detector pixel integration** uses ``np.add.reduceat``
+  (integer ratios) or uniform-filter + centred sample (non-integer),
+  properly area-preserving.  Photon conservation now holds.
+
+### New / improved API
+
+- ``ChromaticFocalShiftMerit(wavelengths=[...])`` is now self-contained
+  (no longer requires a ``MultiWavelengthMerit`` to populate
+  ``ctx.efls_per_wavelength`` as a side effect).
+- ``check_sampling_conditions(NA=...)`` relaxes the Nyquist criterion
+  from λ/2 to λ/(2·NA).
+- ``apply_jones_matrix`` validates callable-returned matrix shape.
+- ``register_fixed_glass`` works without ``refractiveindex`` installed.
+- All phase-retrieval functions accept ``seed=`` for reproducibility
+  and ``dtype=`` for backend parity.
+- Source factories (``create_top_hat_beam``, ``create_annular_beam``,
+  ``create_bessel_beam``) accept ``dy`` for anamorphic grids.
+
+### Known limitations (documented)
+
+- ``_transfer_jax`` retains the paraxial form ``x += L·thickness``.
+  The math-correct form ``t = (thickness − z)/N`` introduces a
+  gradient instability through ``fit_canonical_polynomials_jax``
+  whose root cause needs deeper investigation.  Paraxial form is
+  accurate to ~1 % for NA ≤ 0.1.
+- ``aberration_tensor`` axial multi-p ℓ=0 case emits a warning;
+  saddle-point closed-form genuinely can't distinguish on-axis
+  modes that all peak at the origin.  Use off-axis saddle or
+  include ℓ ≠ 0 modes.
+
+### Methodology
+
+This release was driven by three concurrent audit passes (95 LOC
+audit reports total).  Each finding has a file:line citation; full
+fix-by-fix details and the explicit list of items not addressed
+(with rationale) live in [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md).
+
+---
+
+## What's new in 4.10.2
+
+Wave 5 of the v4.10 audit response.  Closes the last 11 residual
+Critical / High / Medium items.  See CHANGELOG.md for the full list.
+
+## What's new in 4.10.1
+
+Wave 4 of the v4.10 audit response.  Tier 1 / 2 / 3 cleanups (HFPI
+solid-angle norm, detector reduceat, image-plane WFE aim-at-EP,
+compute_psf Parseval, optimize FD step scaling, AO docstring fixes,
+etc).  See CHANGELOG.md.
+
+## What's new in 4.10.0
+
+Initial v4.10 audit-response wave.  Mirror Seidel, Richards-Wolf
+Jacobian + prefactor, RS sign flip, Tilted-ASM bandlimit, JAX trace
+correctness floor, MultiWavelengthMerit fix, circular-polarization
+handedness.  See CHANGELOG.md.
 
 > **About the gap between 4.0.1 and 4.3.0:** there were no 4.1.x
 > or 4.2.x releases.  4.0 (Mar 2026) shipped the first prescription-
