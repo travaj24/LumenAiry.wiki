@@ -124,9 +124,9 @@ A kinoform is a multi-level quantised version of the continuous diffractive lens
 
 ```python
 # 8-level kinoform at 1.31 um, f = 50 mm
-T_kino = la.create_kinoform(N=256, dx_m=10e-6,
-                             focal_length_m=50e-3,
-                             wavelength_m=1.31e-6,
+T_kino = la.create_kinoform(N=256, dx=10e-6,
+                             focal_length=50e-3,
+                             wavelength=1.31e-6,
                              n_levels=8)
 ```
 
@@ -152,9 +152,9 @@ The remaining power appears in higher diffraction orders.  For comparison the bi
 `n_levels=2` is mathematically identical to the binary-phase Fresnel zone plate (`create_fresnel_zone_plate(binary=False)`), and the two match to numerical precision.  `n_levels -> inf` recovers the continuous limit, also available directly as `la.create_diffractive_lens`:
 
 ```python
-T_continuous = la.create_diffractive_lens(N=256, dx_m=10e-6,
-                                           focal_length_m=50e-3,
-                                           wavelength_m=1.31e-6)
+T_continuous = la.create_diffractive_lens(N=256, dx=10e-6,
+                                           focal_length=50e-3,
+                                           wavelength=1.31e-6)
 # Equivalent to the limit n_levels -> inf
 ```
 
@@ -237,9 +237,9 @@ gap_doe_to_post = float(all_th[doe_idx])
 
 # --- Build the DOE phase profile -------------------------------------
 wl, dx = 1.31e-6, 2.1e-6
-T_doe = la.create_kinoform(N=2048, dx_m=dx,
-                            focal_length_m=80e-3,
-                            wavelength_m=wl,
+T_doe = la.create_kinoform(N=2048, dx=dx,
+                            focal_length=80e-3,
+                            wavelength=wl,
                             n_levels=8)
 
 # --- Forward propagation through the system --------------------------

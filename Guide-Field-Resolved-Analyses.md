@@ -275,6 +275,6 @@ For a flat-field photographic objective, the design goal is `R_p -> inf` AND `as
 * [[Physics-VI-Aberrations-and-WFE]] -- third-order aberrations, the Seidel coefficients S1-S5, field-curvature interpretation, real-ray vs paraxial differences.
 * [[Function-Reference-Analysis]] -- full signatures for `distortion_vs_field`, `distortion_grid`, `footprint_per_surface`, `spot_diagram_vs_field`, `sensitivity_ranking`, `relative_illumination`, `field_aberration_sweep`, `petzval_radius`, and the related Strehl helpers (`strehl_marechal`, `strehl_phase_integral`).
 * [[Function-Reference-Raytrace]] -- ray-bundle constructors (`make_rings`, `make_fan`, `make_grid`), spot helpers (`spot_rms`, `spot_geo_radius`), through-focus tools (`through_focus_rms`, `find_best_focus`).
-* [[Function-Reference-Prescriptions]] -- `make_singlet`, `load_zmx_prescription`, and other prescription builders.
+* [[Function-Reference-Prescriptions]] -- `make_singlet`, `load_zemax_zmx`, and other prescription builders.
 * [[Guide-Folded-Designs]] -- when the system has a bent axis, build the surface list with `la.world_surfaces_from_prescription` and pass it as the `system` argument; every analysis in this guide auto-detects world frames and dispatches to `trace_world`.
 * [[Theory-and-Conventions]] -- sign and unit conventions used throughout.

@@ -5,10 +5,8 @@ module is the closed-loop adaptive-optics layer for LumenAiry.
 
 > **Module path.**  AO primitives live in `lumenairy.analysis.ao`
 > -- they are an analysis / control layer, not a top-level element
-> family.  The legacy import path `from lumenairy.ao import
-> DeformableMirror` still works via a back-compat shim.  The
-> top-level `import lumenairy as la; la.DeformableMirror` form is
-> preferred.
+> family.  Import them via the top-level package:
+> `import lumenairy as la; la.DeformableMirror`.
 
 It ships minimum-viable primitives that compose with the existing
 wavefront-sensing
@@ -104,9 +102,9 @@ for t in range(50):
                        for k in range(n_modes)},
         aperture_radius=semi)
     target_phase = np.angle(target_phase)
-    # Modal-to-zonal projection.  fit_phase (4.8+) is the public
-    # helper; it streams design-matrix columns so the projection
-    # works regardless of whether _IF_basis is cached eagerly or
+    # Modal-to-zonal projection via the public fit_phase helper;
+    # streams design-matrix columns so the projection works
+    # regardless of whether _IF_basis is cached eagerly or
     # computed on demand.
     dm.fit_phase(target_phase)
 ```
@@ -141,7 +139,7 @@ per-actuator Gaussian bumps:
 | `dx` | Wavefront-grid spacing [m] -- must match the pupil grid. |
 | `N` | Pupil grid size (``N × N``). |
 | `inter_actuator_coupling` | Cross-talk between neighbouring actuators (0 = perfectly localised, 1 = unlocalised).  Default 0.15 reproduces typical MEMS / piezoelectric DM behaviour. |
-| `cache_basis` | (4.8+) ``'auto'``, ``True``, or ``False``.  Controls whether the ``(n_act, n_act, N, N)`` influence-function stack is pre-computed at init.  ``'auto'`` caches when the stack fits under 512 MB, otherwise computes per-actuator on demand.  Set ``True`` to force eager caching (fast `phase()` at the cost of memory — 8 GB for a 32×32 DM on a 1024² grid); ``False`` to force the lazy path. |
+| `cache_basis` | ``'auto'``, ``True``, or ``False``.  Controls whether the ``(n_act, n_act, N, N)`` influence-function stack is pre-computed at init.  ``'auto'`` caches when the stack fits under 512 MB, otherwise computes per-actuator on demand.  Set ``True`` to force eager caching (fast `phase()` at the cost of memory — 8 GB for a 32×32 DM on a 1024² grid); ``False`` to force the lazy path. |
 
 **Attributes**
 
@@ -161,7 +159,7 @@ dm.apply(E_in, scale=1.0)        # -> E_in * exp(i · scale · dm.phase())
 dm.reset()                       # zero the command vector
 ```
 
-`fit_phase(target_phase) -> command` (4.8+) projects an arbitrary
+`fit_phase(target_phase) -> command` projects an arbitrary
 ``(N, N)`` target phase map onto the DM influence-function basis via
 least squares and stores the resulting command vector on the DM.
 This is the public replacement for reaching into the private

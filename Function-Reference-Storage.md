@@ -392,18 +392,19 @@ replay_run(filepath, *, label_prefix=None,
 Reconstruct a complete `PropagationResult` from a saved
 multi-plane archive in one call.  Reads every plane from the
 archive, resolves the embedded prescription (saved by
-`append_plane` from 3.7.x onward), and returns a populated
-result object ready for re-analysis.
+`append_plane`), and returns a populated result object ready for
+re-analysis.
 
-> **Archives written by Lumenairy ≤ 3.6.x do not carry the
-> embedded prescription** — `replay_run` will issue a
-> `RuntimeWarning` and return a `PropagationResult` with
-> `prescription=None`.  Downstream analyses that consult the
-> prescription (e.g. `eval_image_plane_wfe` called on the
-> result) will then either re-derive what they need from the
-> field data or raise a clear error.  To upgrade a pre-3.7.x
-> archive in place, open it, attach `prescription` to the file's
-> root group metadata via `write_sim_metadata`, and re-save.
+> **Archives without an embedded prescription** (e.g. produced by
+> third-party tools or pre-existing files that never went through
+> `append_plane`) trigger a `RuntimeWarning` from `replay_run` and
+> return a `PropagationResult` with `prescription=None`.
+> Downstream analyses that consult the prescription (e.g.
+> `eval_image_plane_wfe` on the result) will then either re-derive
+> what they need from the field data or raise a clear error.  To
+> add a prescription to an existing archive in place, open it,
+> attach `prescription` to the file's root group metadata via
+> `write_sim_metadata`, and re-save.
 
 * `label_prefix` — filter planes by an optional prefix
   (e.g., `'tx_'` to load only the TX-leg planes).

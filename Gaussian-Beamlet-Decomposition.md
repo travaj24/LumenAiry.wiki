@@ -66,8 +66,8 @@ E_out = la.propagate_gbd(
 )
 ```
 
-The legacy `propagate_gbd_freespace(E_in, dx, *, z=..., wavelength=...)`
-order is preserved — but new code should use the canonical-order
+`propagate_gbd_freespace(E_in, dx, *, z=..., wavelength=...)` is
+also available with kwarg-only ordering; prefer the canonical
 `propagate_gbd` shown above.
 
 ## Algorithm in three steps
@@ -135,7 +135,7 @@ walks the steps for you.
 | Function | Purpose |
 |---|---|
 | `propagate_gbd(E, z, wavelength, dx, **kwargs)` | Canonical-order free-space GBD (recommended). |
-| `propagate_gbd_freespace(E, dx, *, z, wavelength, ...)` | Legacy signature; same physics. |
+| `propagate_gbd_freespace(E, dx, *, z, wavelength, ...)` | Alternate kwarg-only signature; same physics. |
 | `propagate_gbd_thin_lens(E, dx, ...)` | Through a thin lens. |
 | `propagate_gbd_through_prescription(E, prescription, ...)` | Walk the prescription elementwise. |
 | `decompose_field_to_beamlets`, `propagate_beamlets_freespace`, `apply_thin_lens_to_beamlets`, `apply_abcd_to_beamlets`, `reconstruct_field_from_beamlets` | Lower-level building blocks. |
@@ -174,5 +174,5 @@ walks the steps for you.
   parametric amplifiers. *Rev. Sci. Instrum.* **74**, 1.  GBD-style
   beamlet decompositions in nonlinear optics.
 
-The legacy `propagate_gbd_freespace` signature is kept indefinitely
-as a back-compat shim — no removal scheduled.
+The `propagate_gbd_freespace` kwarg-only signature is supported
+indefinitely alongside the canonical-order `propagate_gbd`.

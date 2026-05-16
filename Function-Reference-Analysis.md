@@ -30,8 +30,8 @@ real intensity map) and returns scalars or 1-D / 2-D summaries.
 | Verify OPD extraction won't alias | [`check_opd_sampling`](#check_opd_sampling) |
 | 1-D / 2-D OPD from a complex field | [`wave_opd_1d`](#wave_opd_1d), [`wave_opd_2d`](#wave_opd_2d) |
 | OPD peak-valley and RMS | [`opd_pv_rms`](#opd_pv_rms) |
-| Subtract low-order modes from an OPD | [`remove_wavefront_modes`](#remove_wavefront_modes), [`remove_low_order_aberrations`](#remove_low_order_aberrations) (3.8) |
-| Image-plane reference-sphere wavefront error from a prescription | [`eval_image_plane_wfe`](#eval_image_plane_wfe) (3.8) |
+| Subtract low-order modes from an OPD | [`remove_wavefront_modes`](#remove_wavefront_modes), [`remove_low_order_aberrations`](#remove_low_order_aberrations) |
+| Image-plane reference-sphere wavefront error from a prescription | [`eval_image_plane_wfe`](#eval_image_plane_wfe) |
 | One-shot Seidel + LG aberration tensor summary | [`aberration_summary`](#aberration_summary), [`format_aberration_summary`](#format_aberration_summary) |
 | Locate caustic / focal crossings + Maslov index | [`caustic_diagnostic`](#caustic_diagnostic), [`plot_caustic_diagnostic`](#plot_caustic_diagnostic) |
 | Decompose / reconstruct OPD onto Zernikes | [`zernike_decompose`](#zernike_decompose), [`zernike_reconstruct`](#zernike_reconstruct) |
@@ -964,9 +964,9 @@ ready for plotting.
 
 ## Plotting helpers
 
-`lumenairy.analysis.plotting`.  Added in 4.7 — GUI-equivalent
-matplotlib helpers for script / notebook use.  All require
-`matplotlib`; no other extras.
+`lumenairy.analysis.plotting`.  GUI-equivalent matplotlib helpers
+for script / notebook use.  All require `matplotlib`; no other
+extras.
 
 ### `plot_lens_layout`
 

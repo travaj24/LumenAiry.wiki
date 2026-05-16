@@ -121,10 +121,9 @@ PropagationResult(field, dx, wavelength, z=None, method=None,
 ```
 
 Dataclass returned by `propagate(..., return_result=True)` and by
-`Source.propagate()` (the bare `propagate(...)` and legacy
-`angular_spectrum_propagate(...)` default to a raw ndarray for
-backward compatibility — pass `return_result=True` to get this
-container instead).
+`Source.propagate()`.  The bare `propagate(...)` and
+`angular_spectrum_propagate(...)` default to a raw ndarray; pass
+`return_result=True` to get this container instead.
 
 **Attributes**
 
@@ -141,8 +140,9 @@ container instead).
 **Properties / methods**
 
 - `result.shape` — `(Ny, Nx)`.
-- `iter(result)` returns `(field, intermediates)` for the legacy
-  `E, intermediates = propagate_through_system(...)` unpack.
+- `iter(result)` returns `(field, intermediates)` so the
+  `E, intermediates = propagate_through_system(...)` two-tuple unpack
+  keeps working.
 - `intermediates` — shorthand for `[h[1] for h in history]`.
 - `np.asarray(result)` returns `field` (via `__array__`).
 - `result.to_source()` — drop back into a fresh `Source` for
@@ -170,46 +170,61 @@ print(res.method, res.dx, res.shape)   # 'fresnel_mft' 1e-06 (512, 512)
 src2 = res.to_source()                  # ready for next propagate
 ```
 
-**Note on this page as the consolidated home.**  Earlier wiki
-revisions described `Source` and `PropagationResult` separately in
-[Physics I §6](Physics-I-Foundations#6-data-contracts-field-and-result)
-and [Physics II Appendix A](Physics-II-Sources#appendix-a-the-source-dataclass),
-sometimes with subtly different field tables.  This page is the
-single source of truth — the physics chapters now cross-link here
-rather than re-declaring the schema.
+**This page is the source of truth for the `Source` and
+`PropagationResult` schemas.**  The physics chapters cross-link
+here rather than re-declaring the field tables.
 
 ---
 
 ## `create_gaussian_beam`
 
 ```python
-create_gaussian_beam(N, dx, sigma, wavelength=None, x0=0, y0=0,
-                     use_gpu=False)
+create_gaussian_beam(N, dx, wavelength, *, sigma,
+                     x0=0, y0=0, use_gpu=False, dy=None,
+                     normalize='peak', dtype=None)
 ```
 
 Fundamental Gaussian beam (TEM₀₀) at the waist with flat phase.
 
 - **`N`** *(int or `(Ny, Nx)`)* — grid size.
-- **`sigma`** *(float, m)* — field standard deviation.  Note this
-  is `σ`, not the more common `w₀` — relate them via
+- **`dx`** *(float, m)* — grid pitch along x.
+- **`wavelength`** *(float, m)* — vacuum wavelength.
+- **`sigma`** *(float, m, keyword-only)* — field standard deviation.
+  Note this is `σ`, not the more common `w₀` — relate them via
   `w₀ = σ · √2`.
-- **`wavelength`** *(float, optional, m)* — currently unused
-  (the field is returned at the waist with flat phase); reserved
-  for future-curvature support.
 - **`x0`, `y0`** *(float, m)* — beam centre offset.
-- **`use_gpu`** *(bool)* — return a CuPy array.
+- **`dy`** *(float, optional)* — grid pitch along y; defaults to `dx`.
+- **`use_gpu`** *(bool)* — allocate on CuPy if available.
+- **`normalize`** *(`'peak'` / `'power'` / `'none'`)* — output
+  scaling.  `'peak'` returns a unit-peak-amplitude field;
+  `'power'` returns a unit-integrated-power field matching
+  `create_hermite_gauss` / `create_laguerre_gauss` defaults.
+- **`dtype`** *(`np.complex64` / `np.complex128` / `None`)* —
+  output complex precision.  `None` (default) inherits from
+  `DEFAULT_COMPLEX_DTYPE` (set via `set_default_complex_dtype` or
+  scoped with `lumenairy_context(complex_dtype=...)`).  Explicit
+  `dtype=np.complex64` halves the RAM footprint and ~doubles FFT
+  throughput at the cost of ~6 nm OPD precision floor.
 
 **Returns** `(E, x, y)` — the complex field, plus the 1-D `x`
 and `y` coordinate arrays for convenience.  Like the rest of the
 source helpers in this module, you can ignore the coordinate
 arrays with `E, _, _ = lm.create_gaussian_beam(...)`.
 
+All other `create_*` factories in this module follow the same
+`dtype=None` convention.  See the [global precision
+control](#global-precision-and-the-lumenairy_context-manager) section
+near the bottom of this page for the relationship between the
+factory-level kwarg and `lumenairy_context(complex_dtype=...)`.
+
 ---
 
 ## `create_hermite_gauss`
 
 ```python
-create_hermite_gauss(N, dx, w0, wavelength, m=0, n=0, x0=0, y0=0)
+create_hermite_gauss(N, dx, w0, wavelength, m=0, n=0,
+                     x0=0, y0=0, dy=None,
+                     normalize='power', dtype=None)
 ```
 
 Hermite-Gaussian mode `HG_mn` at the waist:
@@ -234,7 +249,9 @@ Returns `(E, x, y)`.
 ## `create_laguerre_gauss`
 
 ```python
-create_laguerre_gauss(N, dx, w0, wavelength, p=0, l=0, x0=0, y0=0)
+create_laguerre_gauss(N, dx, w0, wavelength, p=0, l=0,
+                      x0=0, y0=0, dy=None,
+                      normalize='power', dtype=None)
 ```
 
 Laguerre-Gaussian mode `LG_pl`, complex-valued (carries OAM):
@@ -262,8 +279,9 @@ Returns `(E, x, y)`.
 ```python
 create_tilted_plane_wave(N, dx, wavelength,
                          angle_x=0.0, angle_y=0.0,
+                         amplitude=1.0, dy=None,
                          *, angle_x_deg=None, angle_y_deg=None,
-                         amplitude=1.0, dy=None)
+                         dtype=None)
 ```
 
 Collimated beam arriving at field angles `(angle_x, angle_y)` from
@@ -274,10 +292,10 @@ E(x, y) = A · exp(i k₀ (sin(angle_x)·x + sin(angle_y)·y))
 ```
 
 `angle_x` / `angle_y` are radians; pass `angle_x_deg` /
-`angle_y_deg` (4.7+) for degree input (mutually exclusive with
-the radian forms).  The standard input for off-axis imaging
-studies — feed it through `apply_real_lens` and compare
-exit-pupil OPD or PSF to the on-axis case.  Returns `(E, x, y)`.
+`angle_y_deg` for degree input (mutually exclusive with the
+radian forms).  The standard input for off-axis imaging studies —
+feed it through `apply_real_lens` and compare exit-pupil OPD or
+PSF to the on-axis case.  Returns `(E, x, y)`.
 
 ---
 
@@ -285,13 +303,12 @@ exit-pupil OPD or PSF to the on-axis case.  Returns `(E, x, y)`.
 
 ```python
 create_point_source(N, dx, wavelength, x0=0.0, y0=0.0, z0=0.0,
-                    amplitude=1.0, dy=None)
+                    amplitude=1.0, dy=None, dtype=None)
 ```
 
-
-
 Spherical wave evaluated on the grid plane at `z = 0` from a point
-at `(x0, y0, z0)`.  The sign of `z0` selects diverging vs converging:
+at `(x0, y0, z0)`.  The sign of `z0` selects diverging vs converging
+under LumenAiry's `exp(-iωt)` time convention:
 
 ```
 r = √((x-x0)² + (y-y0)² + z0²)
@@ -299,19 +316,15 @@ E(x, y) = A · exp(+i k₀ r) / r       if z0 ≤ 0   (diverging)
 E(x, y) = A · exp(-i k₀ r) / r       if z0 >  0  (converging)
 ```
 
-- `z0 < 0` — source **before** the grid; wavefront at `z = 0` is
-  *diverging* (positive curvature), the classical outgoing spherical
-  wave under LumenAiry's `exp(-iωt)` time convention.
-- `z0 > 0` — focus **after** the grid; wavefront at `z = 0` is
-  *converging* (negative curvature), with sign flip to give an
-  incoming wave that focuses at `z = z0` after free-space propagation.
-- `z0 = 0` — `1/r` in-plane profile (the central pixel is clamped to
-  a finite floor); rarely the right tool — prefer a non-zero `z0`.
-
-> Before 4.8 (this fix) the formula used `exp(+i k₀ r)` for both
-> signs of `z0` and produced a diverging wave even when the caller
-> requested converging.  Code that relied on the broken `z0 > 0`
-> branch will now actually converge — review downstream tests.
+- `z0 < 0` — source **before** the grid; the wavefront at `z = 0`
+  is *diverging* (positive curvature), the classical outgoing
+  spherical wave.
+- `z0 > 0` — focus **after** the grid; the wavefront at `z = 0` is
+  *converging* (negative curvature), the incoming wave that
+  focuses at `z = z0` after free-space propagation.
+- `z0 = 0` — `1/r` in-plane profile (the central pixel is clamped
+  to a finite floor); rarely the right tool — prefer a non-zero
+  `z0` for a well-defined spherical wavefront.
 
 Returns `(E, x, y)`.
 
@@ -321,7 +334,7 @@ Returns `(E, x, y)`.
 
 ```python
 create_multi_field_sources(N, dx, wavelength, field_angles,
-                           amplitude=1.0, dy=None)
+                           amplitude=1.0, dy=None, dtype=None)
 ```
 
 Convenience batch wrapper around `create_tilted_plane_wave`.
@@ -338,7 +351,8 @@ the scalar source helpers.
 ## `create_top_hat_beam`
 
 ```python
-create_top_hat_beam(N, dx, diameter, wavelength=None, x0=0, y0=0)
+create_top_hat_beam(N, dx, wavelength, *, diameter,
+                    x0=0, y0=0, dtype=None)
 ```
 
 Uniform-intensity circular beam (flat-top); zero outside the
@@ -356,8 +370,9 @@ Returns `(E, x, y)`.
 ## `create_annular_beam`
 
 ```python
-create_annular_beam(N, dx, outer_diameter, inner_diameter,
-                    wavelength=None, x0=0, y0=0)
+create_annular_beam(N, dx, wavelength, *,
+                    outer_diameter, inner_diameter,
+                    x0=0, y0=0, dtype=None)
 ```
 
 Donut / annulus — uniform between the inner and outer diameters,
@@ -369,8 +384,8 @@ caveat as `create_top_hat_beam`.  Returns `(E, x, y)`.
 ## `create_fiber_mode`
 
 ```python
-create_fiber_mode(N, dx, mode_field_diameter, wavelength,
-                  x0=0, y0=0, na=0.12)
+create_fiber_mode(N, dx, wavelength, *, mode_field_diameter,
+                  x0=0, y0=0, na=0.12, dtype=None)
 ```
 
 Single-mode-fiber output, modelled as a Gaussian with
@@ -389,7 +404,7 @@ Returns `(E, x, y)`.
 
 ```python
 create_led_source(N, dx, diameter, divergence_angle, wavelength,
-                  x0=0, y0=0)
+                  x0=0, y0=0, dtype=None)
 ```
 
 Lambertian LED with both spatial and angular extent.
@@ -414,7 +429,8 @@ partially-coherent field at a target plane.  Destructure with
 ## `create_bessel_beam`
 
 ```python
-create_bessel_beam(N, dx, wavelength, cone_angle, x0=0, y0=0)
+create_bessel_beam(N, dx, wavelength, cone_angle,
+                   x0=0, y0=0, dtype=None)
 ```
 
 Idealised Bessel beam: `E ∝ J₀(k·sin(cone_angle)·r)`.  In practice
@@ -461,10 +477,59 @@ L_k^l(x) = ((2k-1+l-x) L_{k-1}^l - (k-1+l) L_{k-2}^l) / k
 
 ---
 
+## Global precision and the `lumenairy_context` manager
+
+Every `create_*` factory takes a `dtype=None` kwarg.  The
+resolution rules are uniform across the module:
+
+| `dtype=` argument | Resulting field dtype |
+|---|---|
+| omitted / `None` | follows `DEFAULT_COMPLEX_DTYPE` (currently `np.complex128` by default) |
+| `np.complex64` | `complex64`, regardless of the library default |
+| `np.complex128` | `complex128`, regardless of the library default |
+| anything else | `ValueError` |
+
+For a single explicit call, the per-call kwarg is the cleanest way
+to ask for a specific precision:
+
+```python
+E, x, y = la.create_gaussian_beam(
+    N=4096, dx=2e-6, wavelength=1.55e-6, sigma=1e-3,
+    dtype=np.complex64,
+)
+```
+
+For a block of code that allocates many fields and runs propagation
+at the same precision throughout, use the `lumenairy_context`
+manager so the library's internal scratch buffers and the FFT
+plan / ASM kernel caches also follow the chosen precision:
+
+```python
+with la.lumenairy_context(complex_dtype=np.complex64):
+    E   = la.create_gaussian_beam(N=4096, dx=2e-6,
+                                  wavelength=1.55e-6, sigma=1e-3)
+    E_out = la.angular_spectrum_propagate(E, z=0.1,
+                                          wavelength=1.55e-6, dx=2e-6)
+# Outside the with: default complex128 restored automatically.
+```
+
+The context manager also restores on exception, and a process-wide
+atexit hook (installed at first `import lumenairy`) restores the
+import-time defaults on shutdown — so even a bare
+`set_default_complex_dtype(np.complex64)` at the top of a
+shell-launched script doesn't leak state into anything that runs
+after it.  See [[Function-Reference-Memory#lumenairy_context]] for
+the full set of knobs the context manager scopes (precision,
+pyFFTW planner, FFT thread count, RAM budget, ASM cache caps).
+
+---
+
 ## See also
 
 - [[Function Reference Lenses]] — what to do with a generated
   field once it hits a lens.
+- [[Function Reference Memory]] — `lumenairy_context`, RAM and FFT
+  helpers that interact with the precision knob above.
 - `validation/test_sources.py` in the repo — round-trip tests
   for every source above (orthogonality of HG/LG modes, far-field
   consistency of fiber/Gaussian, etc.).

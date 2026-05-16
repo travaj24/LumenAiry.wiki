@@ -49,9 +49,9 @@ import numpy as np
 import lumenairy as la
 
 # 50 mm focal-length 8-level kinoform at 1.31 µm on a 256x256 / 10 µm grid
-T = la.create_kinoform(N=256, dx_m=10e-6,
-                          focal_length_m=50e-3,
-                          wavelength_m=1.31e-6,
+T = la.create_kinoform(N=256, dx=10e-6,
+                          focal_length=50e-3,
+                          wavelength=1.31e-6,
                           n_levels=8)
 
 # Apply to a clipped plane wave and focus
@@ -142,7 +142,7 @@ import numpy as np
 import lumenairy as lm
 
 # --- Load and split the prescription -----------------------------------
-rx = lm.load_zmx_prescription('my_system.zmx')
+rx = lm.load_zemax_zmx('my_system.zmx')
 
 # Find the index of the Diffractive element
 doe_idx = next(i for i, e in enumerate(rx['elements'])

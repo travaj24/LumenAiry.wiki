@@ -161,7 +161,7 @@ analysis.
 |---|---|
 | `coating_reflectance(stack, wavelength, angle, polarization)` | Multilayer transfer-matrix reflectance / transmittance. |
 | `quarter_wave_ar(n_substrate, wavelength)` | Single-layer quarter-wave AR film (designed by index). |
-| `broadband_ar_v_coat(n_substrate, wavelength_range)` | The legacy name confusingly combines two coating types: a true **V-coat** is a narrow-band 2-3-layer AR with a V-shaped reflectance notch at a design wavelength, while a **broadband AR (BBAR)** uses 4+ layers for ~3% reflectance across hundreds of nm.  The current function implements the BBAR variant — the "v_coat" suffix is a misnomer kept for back-compat.  Use `bbar_coating()` (4.7+ alias) in new code; `broadband_ar_v_coat` will be deprecated in 5.0. |
+| `bbar_coating(n_substrate, wavelength_range)` | Broadband-AR (BBAR) multi-layer coating design: 4+ layers giving ~3% reflectance across hundreds of nm.  Distinct from a narrow-band **V-coat** (a 2-3-layer AR with a V-shaped reflectance notch at one design wavelength — not implemented here).  The older alias `broadband_ar_v_coat` resolves to the same function. |
 
 ## Interferometry (`lumenairy.interferometry`)
 
@@ -199,7 +199,7 @@ analysis.
 
 | Function | What it does |
 |---|---|
-| `thin_grating_efficiency_1d(phase_levels, *, wavelength, period, orders, ...)` | **Scalar thin-grating approximation** of per-order diffraction efficiency (no S-matrix interface matching).  Renamed from `rcwa_1d` in 4.4 because the implementation has always been the scalar approximation, not genuine RCWA.  For 1-D rigorous coupled-wave analysis, use an external tool (S4, inkstone, grcwa). |
+| `thin_grating_efficiency_1d(phase_levels, *, wavelength, period, orders, ...)` | **Scalar thin-grating approximation** of per-order diffraction efficiency — no S-matrix interface matching, so reflection is assumed zero and the result is exact only in the lossless thin-phase-grating limit.  For genuine 1-D rigorous coupled-wave analysis, use an external solver (S4, inkstone, grcwa). |
 | `grating_efficiency_vs_wavelength(phase_levels, *, period, wavelengths, orders, ...)` | Sweep `thin_grating_efficiency_1d` across a wavelength array; returns per-order × per-wavelength efficiency. |
 
 ## Multi-configuration / afocal (`lumenairy.multiconfig`)
@@ -231,7 +231,7 @@ See **[[Function Reference Optimization]]** for the deep page.
 | `make_biconic(R1_x, R1_y, R2_x, R2_y, d, glass, ..., aperture, name=None)` | Biconic / toric lens. |
 | `thorlabs_lens(part_number, wavelength)` | Look up a Thorlabs catalog part by part number. |
 | `THORLABS_CATALOG` | Dict of all bundled parts. |
-| `load_zmx_prescription(path)`, `load_zemax_prescription_txt(path)` | Import Zemax `.zmx` and `.txt`. |
+| `load_zemax_zmx(path)`, `load_zemax_prescription_data_txt(path)` | Import Zemax `.zmx` and Prescription-Data `.txt`. |
 | `export_zemax_lens_data(prescription, path)`, `export_zemax_zmx(prescription, path)` | Export to Zemax. |
 | `load_codev_seq(path)`, `export_codev_seq(prescription, path)` | CodeV `.seq` round-trip. |
 | `load_quadoa_qos(path)`, `export_quadoa_qos(prescription, path)` | Quadoa `.qos` round-trip; export currently writes the geometry-only subset (no aspheric / freeform fields). |
@@ -246,9 +246,9 @@ dict format, full parameter detail, and round-trip examples.
 |---|---|
 | `create_periodic_phase_mask(N, dx, phase_cell, cell_pixel_size)` | Tile a user-supplied complex `phase_cell` (NxN, radians) at its native `cell_pixel_size` onto the simulation grid. |
 | `create_microlens_array(N, dx, pitch, focal_length, ...)` | MLA built from `apply_thin_lens(local_only)`. |
-| `create_diffractive_lens(N, dx_m, focal_length_m, wavelength_m)` | Continuous-phase $\exp(-ikr^2/2f)$ thin-lens equivalent — the kinoform $n \to \infty$ limit. |
-| `create_kinoform(N, dx_m, focal_length_m, wavelength_m, n_levels=8)` | Multi-level quantized phase profile (etched DOE / SLM). First-order efficiency = $\mathrm{sinc}^2(1/n_\mathrm{levels})$. |
-| `create_fresnel_zone_plate(N, dx_m, focal_length_m, wavelength_m, binary=True, n_zones=None)` | Classical amplitude FZP (`binary=True`, ~10% efficiency) or Rayleigh-Wood phase FZP (`binary=False`, ~40%). |
+| `create_diffractive_lens(N, dx, focal_length, wavelength)` | Continuous-phase $\exp(-ikr^2/2f)$ thin-lens equivalent — the kinoform $n \to \infty$ limit. |
+| `create_kinoform(N, dx, focal_length, wavelength, n_levels=8)` | Multi-level quantized phase profile (etched DOE / SLM). First-order efficiency = $\mathrm{sinc}^2(1/n_\mathrm{levels})$. |
+| `create_fresnel_zone_plate(N, dx, focal_length, wavelength, binary=True, n_zones=None)` | Classical amplitude FZP (`binary=True`, ~10% efficiency) or Rayleigh-Wood phase FZP (`binary=False`, ~40%). |
 | `makedammann2d(N, dx, beam_count, period, ...)` | Generate a 2-D Dammann grating phase. |
 | `load_phase_file(path)`, `save_phase_file(path, phase)` | Plain-text or NumPy phase round-trip. |
 | `load_fits_field(path)`, `save_fits_field(path, E)` | FITS round-trip (requires `[fits]` extra). |

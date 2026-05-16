@@ -73,8 +73,8 @@ omit them (or set to `None`) for a rotationally-symmetric surface.
 | Build an anamorphic / biconic / toroidal element | [`make_biconic`](#make_biconic) |
 | Look up a Thorlabs catalog part | [`thorlabs_lens`](#thorlabs_lens) |
 | List all bundled Thorlabs parts | [`THORLABS_CATALOG`](#thorlabs_catalog) |
-| Import a Zemax `.zmx` file | [`load_zmx_prescription`](#load_zmx_prescription) |
-| Import a Zemax "Prescription Data" `.txt` export | [`load_zemax_prescription_txt`](#load_zemax_prescription_txt) |
+| Import a Zemax `.zmx` file | [`load_zemax_zmx`](#load_zemax_zmx) |
+| Import a Zemax "Prescription Data" `.txt` export | [`load_zemax_prescription_data_txt`](#load_zemax_prescription_data_txt) |
 | Import a CodeV `.seq` file | [`load_codev_seq`](#load_codev_seq) |
 | Import a Quadoa Optikos `.qos` file (best-effort) | [`load_quadoa_qos`](#load_quadoa_qos) |
 | Export to Zemax `.zmx` | [`export_zemax_zmx`](#export_zemax_zmx) |
@@ -83,9 +83,9 @@ omit them (or set to `None`) for a rotationally-symmetric surface.
 | Export to Quadoa Optikos `.qos` (best-effort) | [`export_quadoa_qos`](#export_quadoa_qos) |
 | Geometric self-similar scaling (unit conversion / fast fits) | [`scale_prescription`](#scale_prescription) |
 | Fill in canonical-superset schema keys | [`normalize_prescription`](#normalize_prescription) |
-| Validate a prescription dict ahead of an `apply_real_lens*` call | [`validate_prescription`](#validate_prescription) (4.7+) |
-| Split a folded prescription at fold mirrors (4.8+) | [`split_prescription_at_mirrors`](#split_prescription_at_mirrors) |
-| Quick predicate for "does this prescription contain mirrors?" (4.8+) | [`has_mirrors`](#has_mirrors) |
+| Validate a prescription dict ahead of an `apply_real_lens*` call | [`validate_prescription`](#validate_prescription) |
+| Split a folded prescription at fold mirrors | [`split_prescription_at_mirrors`](#split_prescription_at_mirrors) |
+| Quick predicate for "does this prescription contain mirrors?" | [`has_mirrors`](#has_mirrors) |
 | Pretty-print a prescription | `lumenairy.prescription_summary` (in [[Function Reference Raytrace]]) |
 
 ---
@@ -225,10 +225,10 @@ dimensions) are welcome.
 
 ## Importers
 
-### `load_zmx_prescription`
+### `load_zemax_zmx`
 
 ```python
-load_zmx_prescription(filepath, surface_range=None, name=None) -> dict
+load_zemax_zmx(filepath, surface_range=None, name=None) -> dict
 ```
 
 Parse a Zemax `.zmx` sequential lens file.  Handles standard
@@ -242,10 +242,10 @@ common cases.
   (inclusive).  Useful for extracting a single element from a
   larger system.
 
-### `load_zemax_prescription_txt`
+### `load_zemax_prescription_data_txt`
 
 ```python
-load_zemax_prescription_txt(filepath, surface_range=None, name=None) -> dict
+load_zemax_prescription_data_txt(filepath, surface_range=None, name=None) -> dict
 ```
 
 Parse a Zemax **Prescription Data** text export — the
@@ -266,7 +266,7 @@ The parser:
   `apply_real_lens`.
 - Reads the `Conic` column directly.
 
-Returns a richer dict than `load_zmx_prescription`:
+Returns a richer dict than `load_zemax_zmx`:
 
 ```python
 {
@@ -285,7 +285,7 @@ load_codev_seq(filepath, name=None) -> dict
 ```
 
 Parse a CodeV `.seq` sequential lens file.  Same output structure
-as `load_zmx_prescription`.
+as `load_zemax_zmx`.
 
 ### `load_quadoa_qos`
 
@@ -430,7 +430,7 @@ to the original up to the chosen scale.
 validate_prescription(prescription, *, strict=True) -> None
 ```
 
-(4.7+) Validate that a prescription dict carries the keys
+Validate that a prescription dict carries the keys
 `surfaces_from_prescription` will consume.  Called internally by
 `surfaces_from_prescription` and the `apply_real_lens*` family;
 also publicly callable when you want to catch schema errors
@@ -471,7 +471,7 @@ silently skip mirrors without this normalisation pass.
 split_prescription_at_mirrors(prescription) -> list[dict]
 ```
 
-(4.8+) Split a folded-design prescription into per-segment legs at
+Split a folded-design prescription into per-segment legs at
 every fold mirror.  Returns a list of dicts in propagation order;
 each entry is either:
 
@@ -492,7 +492,7 @@ list, so the helper is safe to call unconditionally.
 has_mirrors(prescription) -> bool
 ```
 
-(4.8+) Quick predicate -- True iff `prescription['elements']`
+Quick predicate -- True iff `prescription['elements']`
 contains any entry with `element_type == 'mirror'`.  Useful as a
 guard before deciding whether to call
 `split_prescription_at_mirrors` or just pass the prescription
@@ -508,7 +508,7 @@ The typical workflow:
 import lumenairy as lm
 
 # 1. Import an existing design
-pres = lm.load_zemax_prescription_txt('vendor_design.txt')
+pres = lm.load_zemax_prescription_data_txt('vendor_design.txt')
 
 # 2. Free up the parameters you want to tune
 param = lm.DesignParameterization(
@@ -527,7 +527,7 @@ lm.export_zemax_zmx(result.prescription, 'optimized.zmx',
 
 The exporter preserves enough metadata that re-importing
 `optimized.zmx` round-trips bit-for-bit through
-`load_zmx_prescription` (modulo glass-name capitalisation
+`load_zemax_zmx` (modulo glass-name capitalisation
 differences, which both import paths normalise).
 
 ---

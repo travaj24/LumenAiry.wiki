@@ -304,9 +304,9 @@ numbers.
 * Cross-library validation -> `paraxial` + `exit_pupil`.
 * Published Strehl, lab-bench checks -> `best_rms` + `vertex`.
 * Damage-threshold / sharp-tolerance specs -> `best_pv` + `vertex`.
-* The legacy `conv_a_to_rs_opd` helper assumes
-  `paraxial` + `vertex`; switch the modern path if you need
-  anything else.
+* The `conv_a_to_rs_opd` shorthand assumes `paraxial` + `vertex`;
+  call `eval_image_plane_wfe` directly when you need any other
+  combination.
 
 ## 3. Zernike decomposition: orthonormality on the unit disk
 

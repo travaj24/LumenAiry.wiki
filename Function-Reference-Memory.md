@@ -1,20 +1,24 @@
-# Function Reference — Memory and FFT thread control
+# Function Reference — Memory, FFT, and scoped runtime context
 
 LumenAiry ships a small set of helpers in `lumenairy.memory` (RAM
-budgeting, batch-size selection, memory-info reporting) and
-`lumenairy.propagators.propagation` (FFT-backend tuning) for users
-who need to:
+budgeting, batch-size selection, memory-info reporting),
+`lumenairy.propagators.propagation` (FFT-backend tuning), and
+`lumenairy._context` (the `lumenairy_context` block manager) for
+users who need to:
 
 - Cap the library's memory consumption on a shared machine.
 - Batch a large per-source workflow without spilling to disk.
 - Pre-build pyFFTW plans so the first propagation in a script is
   fast instead of paying the planner cost mid-loop.
 - Tune the FFT thread count or planner effort for production runs.
+- Scope the library's process-global runtime state (default
+  complex dtype, pyFFTW planner, FFT threads, RAM budget, ASM
+  cache caps) to a single `with` block.
 
 For most workflows you don't need to touch any of these — the
 library's defaults (auto-detected available RAM via psutil,
 `FFTW_ESTIMATE` planner, FFT-thread count matching the process's
-CPU affinity) are right.
+CPU affinity, `np.complex128` precision) are right.
 
 [← back to Function Reference](Function-Reference)
 
@@ -22,16 +26,118 @@ CPU affinity) are right.
 
 | You want… | Use |
 |---|---|
-| Cap LumenAiry's RAM use on a shared machine | [`set_max_ram`](#set_max_ram) |
+| Scope a block of code with isolated runtime settings | [`lumenairy_context`](#lumenairy_context) |
+| Cap LumenAiry's RAM use on a shared machine | [`set_max_ram`](#set_max_ram) / [`get_max_ram`](#get_max_ram) |
 | Inspect available RAM | [`memory_info`](#memory_info), [`available_memory_bytes`](#available_memory_bytes) |
 | Estimate how much RAM one propagation will take | [`estimate_op_memory`](#estimate_op_memory) |
 | Pick a batch size that fits | [`pick_batch_size`](#pick_batch_size) |
 | Decide whether to chunk an op | [`should_split`](#should_split) |
 | Print a one-line memory status | [`print_memory_report`](#print_memory_report) |
-| Configure pyFFTW planning effort | [`set_pyfftw_planner`](#set_pyfftw_planner) |
+| Configure pyFFTW planning effort | [`set_pyfftw_planner`](#set_pyfftw_planner) / [`get_pyfftw_planner`](#get_pyfftw_planner) |
 | Pre-build pyFFTW plans for known shapes | [`warmup_fft_plans`](#warmup_fft_plans) |
-| Set the FFT thread count | [`set_fft_threads`](#set_fft_threads) |
+| Set the FFT thread count | [`set_fft_threads`](#set_fft_threads) / [`get_fft_threads`](#get_fft_threads) |
+| Configure / inspect the ASM kernel cache caps | `set_asm_cache_size` / `get_asm_cache_size` — see [[Function-Reference-Propagation#asm-kernel-cache]] |
 | Flush FFT plan cache after a memory crunch | [`reset_fft_backend`](#reset_fft_backend) |
+
+---
+
+## Scoped runtime context
+
+### `lumenairy_context`
+
+```python
+@contextmanager
+lumenairy_context(*, complex_dtype=None, pyfftw_planner=None,
+                  fft_threads=None, max_ram=None,
+                  asm_cache_max_total_bytes=None,
+                  asm_cache_max_bytes_per_entry=None,
+                  clear_caches_on_exit=False)
+```
+
+Scope a block of code with isolated library runtime settings.
+Every kwarg defaults to `None` meaning "leave that knob alone".  On
+exit (normal or exception) the prior values are restored.
+
+```python
+import numpy as np
+import lumenairy as la
+
+with la.lumenairy_context(
+    complex_dtype=np.complex64,
+    pyfftw_planner='FFTW_MEASURE',
+    fft_threads=8,
+):
+    E = la.create_gaussian_beam(
+        N=4096, dx=2e-6, wavelength=1.55e-6, sigma=1e-3,
+    )
+    E_out = la.angular_spectrum_propagate(
+        E, z=0.2, wavelength=1.55e-6, dx=2e-6,
+    )
+# Outside the with: defaults restored automatically.
+```
+
+Knobs the manager scopes:
+
+- **`complex_dtype`** — library default complex dtype
+  (`np.complex64` or `np.complex128`).  Controls internal scratch
+  allocations and the dtype source factories use when `dtype=None`
+  is passed in their per-call kwarg.
+- **`pyfftw_planner`** — one of `'FFTW_ESTIMATE'`,
+  `'FFTW_MEASURE'`, `'FFTW_PATIENT'`, `'FFTW_EXHAUSTIVE'`.
+- **`fft_threads`** — pin pyFFTW + scipy.fft to this thread count.
+- **`max_ram`** — manual RAM-budget override.  `< 1024` is
+  interpreted as gigabytes; `>= 1024` as bytes.
+- **`asm_cache_max_total_bytes`**, **`asm_cache_max_bytes_per_entry`** —
+  ASM H-cache total / per-entry byte caps.
+- **`clear_caches_on_exit`** — if True, drops the H,
+  freq-grid, and band-limit caches on exit (useful for hard
+  experiment isolation; off by default to preserve the cache
+  speedup for subsequent calls).
+
+Nests cleanly — inner contexts override outer values for their
+scope, then the outer's state restores on inner exit:
+
+```python
+with la.lumenairy_context(complex_dtype=np.complex64):
+    # complex64 active
+    with la.lumenairy_context(pyfftw_planner='FFTW_MEASURE'):
+        # complex64 AND FFTW_MEASURE
+        ...
+    # complex64 still active; planner restored
+```
+
+> **`atexit` auto-restore.**  On first `import lumenairy` the
+> library snapshots the import-time defaults and registers an
+> atexit handler that restores them on process shutdown.  This
+> catches the foot-gun where `set_default_complex_dtype` /
+> `set_pyfftw_planner` etc. called at module scope in a
+> long-running session would otherwise permanently leak state.
+
+### `snapshot_globals` / `apply_globals`
+
+```python
+snapshot_globals() -> dict
+apply_globals(state: dict) -> None
+```
+
+Lower-level building blocks used by `lumenairy_context`.
+`snapshot_globals` returns a dict of every knob the context manager
+covers; `apply_globals` applies a snapshot back.  The round-trip
+`apply_globals(snapshot_globals())` is a no-op (the implementation
+short-circuits each setter call when the value hasn't changed, so
+caches are not invalidated unnecessarily).
+
+```python
+# Manual save / restore around a code block that needs the
+# control flow of a context manager but is laid out as imperative
+# code (e.g. inside an async callback).
+prior = la.snapshot_globals()
+try:
+    la.set_default_complex_dtype(np.complex64)
+    ...
+finally:
+    la.apply_globals(prior)
+```
 
 ---
 
@@ -70,6 +176,18 @@ get_ram_budget() -> int
 
 Return the effective RAM budget in bytes (the override from
 `set_max_ram` if set, otherwise auto-detected).
+
+### `get_max_ram`
+
+```python
+get_max_ram() -> int | None
+```
+
+Return the current manual RAM-budget override in bytes, or `None`
+if no override is in effect (psutil auto-detection applies).
+Round-trips through `set_max_ram(get_max_ram())` as a no-op.  Use
+`get_ram_budget` instead when you want the *effective* budget
+(override or auto-detected value).
 
 ### `available_memory_bytes` / `total_memory_bytes`
 
@@ -226,6 +344,16 @@ the higher-effort planners actually run FFTs on the supplied
 buffer during planning, so plan rebuilds may clobber whatever
 was in the buffer — use this at script start, not mid-loop.
 
+### `get_pyfftw_planner`
+
+```python
+get_pyfftw_planner() -> str
+```
+
+Return the current pyFFTW planner flag (one of `'FFTW_ESTIMATE'`,
+`'FFTW_MEASURE'`, `'FFTW_PATIENT'`, `'FFTW_EXHAUSTIVE'`).
+Round-trips through `set_pyfftw_planner(get_pyfftw_planner())`.
+
 ### `warmup_fft_plans`
 
 ```python
@@ -262,6 +390,17 @@ Override the thread count used by the pyFFTW / scipy.fft path.
 auto-detected).  Pass a smaller value on shared machines where
 you want to leave room for other processes.
 
+### `get_fft_threads`
+
+```python
+get_fft_threads() -> int
+```
+
+Return the current pyFFTW thread count (the effective integer
+being passed to pyFFTW, either the affinity-aware default or the
+user override).  Round-trips through
+`set_fft_threads(get_fft_threads())`.
+
 ### `set_fft_plan_cache_size`
 
 ```python
@@ -269,7 +408,7 @@ set_fft_plan_cache_size(n: int) -> None
 ```
 
 Set the maximum number of pyFFTW plans kept resident.  Default
-is 8.  Pass `1` to mimic the legacy single-slot behaviour (smaller
+is 8.  Pass `1` to use a single-slot cache (smaller
 memory footprint but every shape change re-plans).
 
 ### `reset_fft_backend`

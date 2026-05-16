@@ -492,11 +492,9 @@ belongs in a sibling object, not on the `Source`.
 ### The `PropagationResult` (what was actually done)
 
 The bare `create_*` source helpers, the `propagate(...)` dispatcher,
-and the legacy `angular_spectrum_propagate` return a *plain
-ndarray* by default for backward compatibility with all the
-notebooks anyone has ever written.  Pass `return_result=True` (or
-call from inside `Source.propagate`) and you get a
-`PropagationResult` instead:
+and `angular_spectrum_propagate` return a *plain ndarray* by
+default.  Pass `return_result=True` (or call from inside
+`Source.propagate`) and you get a `PropagationResult` instead:
 
 | Field | Meaning |
 |---|---|
@@ -506,7 +504,7 @@ call from inside `Source.propagate`) and you get a
 | `z`       | Exit-plane z-coordinate (when meaningful). |
 | `method`  | Method label (`'asm'`, `'gbd'`, `'mhs:gbd'`, ...). |
 | `history` | List of `(label, field, dx)` for multi-stage propagators. |
-| `intermediates` | Legacy shorthand: `[h[1] for h in history]`. |
+| `intermediates` | Shorthand: `[h[1] for h in history]`. |
 | `metadata` | Free-form dict for propagator-specific outputs. |
 
 `PropagationResult` has the property `shape`, defines `__iter__`

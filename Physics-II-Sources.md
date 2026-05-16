@@ -102,14 +102,6 @@ finite floor) — rarely the right tool; for an impulse, set a
 single grid pixel to unit amplitude directly, or use a non-zero
 $z_0$ for a well-defined spherical wavefront.
 
-> **Behaviour change.**  Before 4.8 (this fix) the formula was
-> $E = A\,e^{+ikr}/r$ for *both* signs of $z_0$, which always
-> produced a diverging wave even when the caller wanted converging.
-> Code that relied on `z0 > 0` to model an incoming wave needs no
-> change — it now does what the docs always promised.  Code that
-> intentionally used `z0 > 0` to model a diverging source ahead of
-> the grid needs to flip to `z0 < 0`.
-
 The Nyquist constraint near the source axis is more severe than
 for a plane wave because the local tilt
 $\sin\theta \approx r_\perp / |z_0|$ grows linearly with off-axis

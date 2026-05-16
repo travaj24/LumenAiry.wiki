@@ -148,11 +148,11 @@ With `k1=k2=0` and `A1=A2=None` this reduces to
 ## `apply_real_lens`
 
 ```python
-apply_real_lens(E_in, lens_prescription, wavelength, dx,
+apply_real_lens(E_in, *, prescription, wavelength, dx,
                 bandlimit=True, fresnel=False, slant_correction=False,
                 absorption=False, seidel_correction=False,
                 seidel_poly_order=6, progress=None, use_gpu=False,
-                wave_propagator='asm')
+                wave_propagator='asm', dy=None)
 ```
 
 The flagship real-lens function.  Models a lens as a sequence of
@@ -270,7 +270,7 @@ returned array is on the same device as the input.
 ## `apply_real_lens_traced`
 
 ```python
-apply_real_lens_traced(E_in, lens_prescription, wavelength, dx,
+apply_real_lens_traced(E_in, *, prescription, wavelength, dx,
                        bandlimit=True, ray_subsample=8,
                        n_workers=None, progress=None,
                        min_coarse_samples_per_aperture=32,
@@ -286,7 +286,7 @@ apply_real_lens_traced(E_in, lens_prescription, wavelength, dx,
                        newton_fit='polynomial',
                        newton_poly_order=6,
                        use_gpu=False, amp_use_gpu=False,
-                       wave_propagator='asm')
+                       wave_propagator='asm', dy=None)
 ```
 
 The "no shortcuts" lens function.  For every pixel of the
@@ -351,8 +351,9 @@ call to verify.  If you cannot afford the grid, fall back to
   retains the input field's phase structure (source tilts, MLA /
   DOE phase modulation, off-axis wavefronts) and combines it with
   the ray-traced OPL correction.  This is the physically-correct
-  default.  Set to False for legacy "lens-only OPL on a synthetic
-  plane wave" behaviour.  Cost: ~20% extra at large N because
+  default.  Set to False to substitute a synthetic plane-wave
+  reference (lens-only OPL, no input-phase contribution).  Cost:
+  ~20% extra at large N because
   `apply_real_lens` is run twice (once on input, once on a unit
   plane-wave reference).
 - **`tilt_aware_rays`** *(bool, default False)* — derive each
@@ -427,7 +428,7 @@ call to verify.  If you cannot afford the grid, fall back to
 
 ```python
 apply_real_lens_maslov(
-    E_in, lens_prescription, wavelength, dx, *,
+    E_in, *, prescription, wavelength, dx,
     ray_field_samples=16, ray_pupil_samples=16,
     poly_order=4, n_v2=32, output_subsample=1,
     extract_linear_phase=True, chunk_v2=64,

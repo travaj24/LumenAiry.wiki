@@ -468,7 +468,7 @@ collide:
 
 | Propagator | Tag | What's cached |
 |---|---|---|
-| `angular_spectrum_propagate` | (none, legacy) | `H = exp(i·kz·z)` |
+| `angular_spectrum_propagate` | (untagged) | `H = exp(i·kz·z)` |
 | `angular_spectrum_propagate_tilted` | `'ASM_TILTED'` | shifted-carrier `H(fx + fx0, fy + fy0)` |
 | `angular_spectrum_propagate_mft` | `'ASM_MFT'` | input-grid H (Bluestein step is per-call) |
 | `rayleigh_sommerfeld_propagate` | `'RS'` | `H = FFT(h)` on the padded grid |
@@ -495,9 +495,8 @@ package for runtime backend introspection.
 ## Input validation
 
 Every public propagator entry routes through an internal
-`_validate_propagator_inputs` helper (4.7+) that surfaces
-silent-garbage configurations as descriptive errors before the
-FFT runs:
+`_validate_propagator_inputs` helper that surfaces silent-garbage
+configurations as descriptive errors before the FFT runs:
 
 | Garbage | What happens |
 |---|---|

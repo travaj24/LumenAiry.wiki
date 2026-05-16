@@ -20,7 +20,7 @@ In Zemax these are represented by special `COORDBRK` surfaces that rotate and/or
 
 **Two coordinate paradigms in LumenAiry:**
 
-* **Local-frame tracing** (`la.trace`) -- the legacy path.  Each surface advances rays by `thickness` along its own local +z.  Works for any straight-axis design, fails for folds because there's no way to express the tilt of one surface relative to another.
+* **Local-frame tracing** (`la.trace`) -- each surface advances rays by `thickness` along its own local +z.  Works for any straight-axis design, fails for folds because there's no way to express the tilt of one surface relative to another.
 * **World-frame tracing** (`la.trace_world`) -- 4.5+.  Each surface carries `world_origin` (a 3-vector in metres) and `world_R` (a 3x3 local-to-world rotation matrix).  Rays propagate between surfaces in world coordinates; the surface's own intersection / refraction / reflection step is computed in its local frame, then transformed back.
 
 The math behind both is identical -- they agree to numerical precision on un-folded designs -- but only `trace_world` handles bent axes.  See [[Physics-V-Ray-Optics-and-Paraxial]] for the underlying ray-transfer math and how reflections are handled at an oblique mirror.
@@ -29,12 +29,12 @@ The math behind both is identical -- they agree to numerical precision on un-fol
 
 ## 2. Loading a folded `.zmx`
 
-Use `la.load_zmx_prescription` exactly as you would for a straight design.  It auto-detects `COORDBRK` surfaces, extracts the decenter/tilt PARM values, and populates a `coord_breaks` list.  Mirrors (`GLAS MIRROR` in Zemax) are tagged with `is_mirror=True` and their post-mirror thicknesses are preserved with the Zemax sign convention (negative thickness after a mirror means "the next gap is travelled in the reversed-z direction in the local frame", which world-frame tracing handles correctly).
+Use `la.load_zemax_zmx` exactly as you would for a straight design.  It auto-detects `COORDBRK` surfaces, extracts the decenter/tilt PARM values, and populates a `coord_breaks` list.  Mirrors (`GLAS MIRROR` in Zemax) are tagged with `is_mirror=True` and their post-mirror thicknesses are preserved with the Zemax sign convention (negative thickness after a mirror means "the next gap is travelled in the reversed-z direction in the local frame", which world-frame tracing handles correctly).
 
 ```python
 import lumenairy as la
 
-presc = la.load_zmx_prescription('my_periscope.zmx')
+presc = la.load_zemax_zmx('my_periscope.zmx')
 
 # What you get back:
 print(list(presc.keys()))
@@ -261,7 +261,7 @@ mirror's curvature phase (if any) along with the world-frame
 axis change.  Starting in 4.8 the library raises a `ValueError`
 in that case unless the caller opts in to the unfolded equivalent.
 
-The right pattern is `split_prescription_at_mirrors` (4.8+):
+The right pattern is `split_prescription_at_mirrors`:
 
 ```python
 rx = la.load_zemax_zmx('periscope.zmx')
@@ -320,7 +320,7 @@ handling, where the unfolded equivalent breaks down.
 
 1. **Forgetting Zemax-signed post-mirror thicknesses.**  After a mirror in Zemax, the surface-table thickness is encoded as **negative** to express that the +z direction has flipped.  If you build a folded prescription by hand and omit the negative sign, the next coord-break will translate the cursor in the wrong direction.  `world_surfaces_from_prescription` respects the sign correctly; the bug is on the prescription-build side.
 2. **Mismatched `surf_num` ordering.**  The world-frame builder sorts events by `surf_num` before walking them.  If you give your coord-breaks higher `surf_num` than the surfaces they're supposed to modify, the break is applied after the wrong surface.  Use the surface-number gaps in the periscope example as a template: optical surfaces at 1, 2, 15, 25; coord-breaks at 10 and 20 (in between).  If you load from a `.zmx` the numbering is already correct -- Zemax assigns surface numbers in order.
-3. **Mirrors emitted as refractive in pre-4.5 versions.**  Prior to 4.5, `surfaces_from_prescription` only set `is_mirror=True` when `ps.get('is_mirror', False)` was explicitly set.  A `.zmx` with `GLAS MIRROR` would round-trip through the loader correctly (the loader sets the flag) but a hand-built dict with `glass_after='MIRROR'` would silently be treated as an air-air refraction (zero phase, no fold).  4.5 added the auto-inference from the `'MIRROR'` marker string -- both forms now work.
+3. **Mirror flag from `glass_after`.**  `surfaces_from_prescription` sets `is_mirror=True` either when `ps.get('is_mirror', False)` is set explicitly or when `glass_after` is the marker string `'MIRROR'`.  Both forms work; the `.zmx` loader uses the explicit flag, while hand-built dicts can use either.
 4. **Trying to use `la.trace` on world-frame surfaces.**  `trace` advances rays along each surface's `thickness` in the local frame and ignores `world_origin` / `world_R`.  On a folded prescription this gives wrong answers because the local frames aren't consistent across the fold.  Always use `trace_world` for surfaces produced by `world_surfaces_from_prescription`.
 5. **Forgetting to map local -> world** when consuming `image_rays`.  The image-plane ray bundle is in the detector's local frame.  If you compare positions to a target in world coordinates, apply `world_origin + world_R @ local` first.
 
@@ -330,6 +330,6 @@ handling, where the unfolded equivalent breaks down.
 
 * [[Physics-V-Ray-Optics-and-Paraxial]] -- ray-transfer math, reflection at oblique mirrors, paraxial-focus convergence.
 * [[Function-Reference-Raytrace]] -- full signatures for `trace_world`, `world_surfaces_from_prescription`, `paraxial_focus_world`, `make_rings`, `make_fan`, `apply_doe_phase_traced`.
-* [[Function-Reference-Prescriptions]] -- `load_zmx_prescription`, `make_singlet`, and other prescription builders.
+* [[Function-Reference-Prescriptions]] -- `load_zemax_zmx`, `make_singlet`, and other prescription builders.
 * [[Diffractive-Optical-Elements]] -- for systems that include a diffractive surface alongside the fold, see the split-and-inject pattern.
 * [[Theory-and-Conventions]] -- sign and unit conventions (SI, `exp(-i*omega*t)`).

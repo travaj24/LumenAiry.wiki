@@ -195,10 +195,7 @@ calculus:
   $e^{-i\omega t}$ (positive $\phi$ is a positive *retardance*
   that delays the slow component).  This is the textbook
   convention (Born & Wolf §1.4.2) and is what LumenAiry's
-  `apply_waveplate` implements.  Note: pre-4.7 the library used
-  the opposite sign $e^{+i\phi}$, which produced the wrong
-  handedness on QWP @ 45° — the 4.7 fix flips that sign so the
-  QWP example below behaves textbook-standard.
+  `apply_waveplate` implements.
 - A quarter-wave plate at 45° converts $\mathbf{J} = (1, 0)$ into
   RHCP $(1, +i)/\sqrt{2}$ after global-phase normalisation, as
   expected from the textbook chain

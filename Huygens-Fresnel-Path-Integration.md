@@ -95,9 +95,9 @@ E_out = la.propagate_hfpi(
 )
 ```
 
-A legacy form
+An alternate kwarg-only signature
 `propagate_hfpi_freespace_aperture(E_in, dx, *, z_to_aperture=...,
-wavelength=..., ...)` is still available for older code.
+wavelength=..., ...)` is also available.
 
 ## Convergence with `n_paths`
 
@@ -142,7 +142,7 @@ expensive propagator in the package; budget accordingly.
 | Function | Purpose |
 |---|---|
 | `propagate_hfpi(E, z, wavelength, dx, *, aperture_radius, z_aperture_to_output, n_paths, **kwargs)` | Canonical-order three-leg HFPI (recommended). |
-| `propagate_hfpi_freespace_aperture(E, dx, *, z_to_aperture, ...)` | Legacy three-leg HFPI signature; same physics. |
+| `propagate_hfpi_freespace_aperture(E, dx, *, z_to_aperture, ...)` | Alternate three-leg HFPI signature; same physics, kwarg-only ordering. |
 | `propagate_hfpi_through_prescription` | Walk an arbitrary prescription dict path-by-path. |
 | `init_paths_from_field` | Sample `n_paths` source rays from `E_in`'s intensity. |
 | `propagate_paths_freespace` | Free-space leg; updates each path's amplitude/phase. |

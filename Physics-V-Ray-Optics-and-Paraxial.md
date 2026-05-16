@@ -180,7 +180,7 @@ converges in ~3-8 iterations from a paraxial initial guess
 flat part).  LumenAiry caps the surface-intersection Newton at
 10 iterations inside `_intersect_surface`.  The separate
 entrance-to-exit-map Newton inside `apply_real_lens_traced` has
-its own cap (12 since 3.5.6, configurable via the function's
+its own cap of 12 (configurable via the function's
 `newton_max_iters` kwarg) — the two share no state and have
 no reason to use the same cap.
 
@@ -379,7 +379,7 @@ import lumenairy as la
 
 # Load a folded design (offner relay, dichroic-folded laser system,
 # off-axis paraboloid plus a tilted detector, ...):
-presc = la.load_zmx_prescription('folded_design.zmx')
+presc = la.load_zemax_zmx('folded_design.zmx')
 
 # Build world-frame surfaces (interleaves COORDBRK entries):
 wsurfs = la.world_surfaces_from_prescription(presc)
@@ -627,7 +627,7 @@ surfaces = la.surfaces_from_prescription(presc)
 
 # Locate the aperture stop.  Dispatch order:
 #   1. First surface flagged is_stop=True.
-#   2. First surface with finite semi_diameter (legacy fallback).
+#   2. First surface with finite semi_diameter (heuristic fallback).
 #   3. Surface 0 with a UserWarning.
 stop_index = la.find_stop(surfaces)
 print(f"Stop is surface {stop_index}")
@@ -648,7 +648,7 @@ print(f"XP at z = {pupils.xp_z*1e3:.2f} mm,  r = {pupils.xp_radius*1e3:.2f} mm")
 safe to call inside hot loops.  Declare the stop explicitly via
 `is_stop=True` on the intended surface to remove ambiguity (the
 function emits a `UserWarning` if no flag is set and falls back
-to legacy semi-diameter heuristics).
+to the semi-diameter heuristic).
 
 The result of `la.compute_pupils` is a `PupilInfo` namedtuple-like
 object carrying `ep_z`, `ep_radius`, `xp_z`, `xp_radius`, plus the

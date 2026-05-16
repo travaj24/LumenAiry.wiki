@@ -46,15 +46,15 @@ Status flags returned in `TraceResult.status`:
 | Convert a prescription to `Surface` objects | [`surfaces_from_prescription`](#surfaces_from_prescription) |
 | Find the aperture stop in a surface list | [`find_stop`](#find_stop) |
 | Find the entrance / exit pupil | [`compute_pupils`](#compute_pupils) |
-| Single-call paraxial summary (EFL, BFL, EP, XP, H, H') | [`first_order_data`](#first_order_data) (3.8) |
+| Single-call paraxial summary (EFL, BFL, EP, XP, H, H') | [`first_order_data`](#first_order_data) |
 | Detect lens elements in a surface list | [`find_lenses`](#find_lenses) |
 | ABCD matrix of a system or one lens | [`system_abcd`](#system_abcd), [`lens_abcd`](#lens_abcd) |
 | Seidel coefficients (S1–S5), on-axis | [`seidel_coefficients`](#seidel_coefficients) |
-| Seidel coefficients at multiple field heights (4.3) | [`seidel_field_sweep`](#seidel_field_sweep) |
-| Reconstruct W(rho, theta) from Seidel sums (4.3) | [`seidel_wfe`](#seidel_wfe) |
-| World-frame surfaces from a folded prescription (4.4) | [`world_surfaces_from_prescription`](#world_surfaces_from_prescription) |
-| Trace through world-frame surfaces (folded designs) | `trace_world` (top-level since 4.4) |
-| Paraxial focus position + direction in world coords (4.5) | [`paraxial_focus_world`](#paraxial_focus_world) |
+| Seidel coefficients at multiple field heights | [`seidel_field_sweep`](#seidel_field_sweep) |
+| Reconstruct W(rho, theta) from Seidel sums | [`seidel_wfe`](#seidel_wfe) |
+| World-frame surfaces from a folded prescription | [`world_surfaces_from_prescription`](#world_surfaces_from_prescription) |
+| Trace through world-frame surfaces (folded designs) | `trace_world` (top-level) |
+| Paraxial focus position + direction in world coords | [`paraxial_focus_world`](#paraxial_focus_world) |
 | Spot diagram metrics | [`spot_rms`](#spot_rms), [`spot_geo_radius`](#spot_geo_radius), [`spot_diagram`](#spot_diagram) |
 | Ray-fan / OPD-fan plots | [`ray_fan_data`](#ray_fan_data), [`ray_fan_plot`](#ray_fan_plot), [`opd_fan_data`](#opd_fan_data) |
 | Best-focus refocus / through-focus RMS | [`refocus`](#refocus), [`through_focus_rms`](#through_focus_rms), [`find_paraxial_focus`](#find_paraxial_focus) |
@@ -499,7 +499,7 @@ world_surfaces_from_prescription(prescription) -> list of Surface
 
 Build world-frame surfaces from a prescription that may contain
 coordinate breaks (e.g. a folded ``.zmx`` loaded via
-``load_zmx_prescription``).  Walks the combined ``coord_breaks`` +
+``load_zemax_zmx``).  Walks the combined ``coord_breaks`` +
 ``surfaces`` sequence in ``surf_num`` order, applies Zemax-style
 tilts and decenters (PARM 6: ``0`` = decenter then tilt, ``1`` =
 tilt then decenter), and emits ``Surface`` objects with
@@ -509,7 +509,7 @@ Pair with ``trace_world`` for folded-design ray tracing without
 needing to instantiate the GUI's ``SystemModel``:
 
 ```python
-presc = la.load_zmx_prescription('folded_design.zmx')
+presc = la.load_zemax_zmx('folded_design.zmx')
 wsurfs = la.world_surfaces_from_prescription(presc)
 result = la.trace_world(rays, wsurfs, 1.31e-6)
 ```
@@ -538,7 +538,7 @@ direct "BFL along last-surface +z" walk has on folded designs.
 ```python
 import lumenairy as la
 
-presc = la.load_zmx_prescription('folded.zmx')
+presc = la.load_zemax_zmx('folded.zmx')
 wsurfs = la.world_surfaces_from_prescription(presc)
 focus, normal = la.paraxial_focus_world(wsurfs, 1.31e-6)
 # focus[0..2] is the world (x, y, z) of the paraxial image-plane vertex

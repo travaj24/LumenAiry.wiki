@@ -52,27 +52,27 @@ else is physics-accuracy.
 | Talbot self-imaging at 2d²/λ | input grating | correlation > 0.93 (limited by FFT-edge truncation at this test's grid; tightens to > 0.99 with periodic padding) | `test_propagation.py` |
 | ASM vs Fresnel (high Fresnel #) | Fresnel | rel < 4 % at Fresnel = 800 | `test_propagation.py` |
 | Rayleigh-Sommerfeld vs ASM (near-field) | each other | rel < 1e-4 | `test_propagation.py` |
-| RS H-cache idempotent (3.5.8) | bytewise repeat call | max diff = 0 | `test_propagation.py` |
-| RS `bandlimit=True` agreement at well-sampled z (3.5.8) | RS `bandlimit=False` | rel < 1e-6 | `test_propagation.py` |
-| Tilted-ASM H-cache idempotent (3.5.8) | bytewise repeat call | max diff = 0 | `test_propagation.py` |
-| SAS kernel-bundle cache idempotent (3.5.8) | bytewise repeat call | max diff = 0 (both branches) | `test_propagation.py` |
-| ASM-MFT input-H cache idempotent + reuse (3.5.8) | reference ASM | rel < 2e-14 (typical 1.5e-14) | `test_propagation.py` |
+| RS H-cache idempotent | bytewise repeat call | max diff = 0 | `test_propagation.py` |
+| RS `bandlimit=True` agreement at well-sampled z | RS `bandlimit=False` | rel < 1e-6 | `test_propagation.py` |
+| Tilted-ASM H-cache idempotent | bytewise repeat call | max diff = 0 | `test_propagation.py` |
+| SAS kernel-bundle cache idempotent | bytewise repeat call | max diff = 0 (both branches) | `test_propagation.py` |
+| ASM-MFT input-H cache idempotent + reuse | reference ASM | rel < 2e-14 (typical 1.5e-14) | `test_propagation.py` |
 | `apply_real_lens_traced` low-NA | `apply_real_lens` (analytic) | rel peak diff < 2 % | `test_lenses.py` |
-| `apply_real_lens_traced_jax` (3.5.2) | NumPy `apply_real_lens_traced` | OPD diff < 10 nm RMS on a moderate singlet (target: < 6 nm typical) | `test_lenses.py` |
-| `jax.grad` through `apply_real_lens_traced_jax` (3.5.2) | finite differences | rel < 1e-3 | `test_lenses.py` |
-| `apply_real_lens_maslov_jax` non-caustic (3.5.2) | `apply_real_lens_traced_jax` | < 1e-12 max diff | `test_lenses.py` |
-| `fit_canonical_polynomials_jax` (3.5.2) | NumPy fit | rel coef < 1e-5 | `test_asymptotic.py` |
-| `solve_envelope_stationary_jax_ift` forward (3.5.1) | NumPy solver | < 4.6e-12 max | `test_asymptotic.py` |
+| `apply_real_lens_traced_jax` | NumPy `apply_real_lens_traced` | OPD diff < 10 nm RMS on a moderate singlet (target: < 6 nm typical) | `test_lenses.py` |
+| `jax.grad` through `apply_real_lens_traced_jax` | finite differences | rel < 1e-3 | `test_lenses.py` |
+| `apply_real_lens_maslov_jax` non-caustic | `apply_real_lens_traced_jax` | < 1e-12 max diff | `test_lenses.py` |
+| `fit_canonical_polynomials_jax` | NumPy fit | rel coef < 1e-5 | `test_asymptotic.py` |
+| `solve_envelope_stationary_jax_ift` forward | NumPy solver | < 4.6e-12 max | `test_asymptotic.py` |
 | `solve_envelope_stationary_jax_ift` backward (3.5.1, IFT) | finite differences | rel < 1e-3 (single-prec floor) | `test_asymptotic.py` |
-| `aberration_tensor_lg00_jax` forward (3.5.0) | NumPy aberration_tensor | matches (0,0) element exactly | `test_asymptotic.py` |
-| `monte_carlo_tolerancing_jax` (3.5.2) | NumPy MC same RNG | Strehl array diff < 1e-3 | `test_analysis.py` |
-| `coupling_efficiency` Gaussian-to-Gaussian (3.5.3) | analytic 2-D overlap (4/5)² | < 5e-3 | `test_analysis.py` |
-| `M2` fundamental Gaussian (3.5.3) | unity | < 0.01 | `test_analysis.py` |
-| `M2` invariant under spherical phase curvature (3.5.3) | unity | < 0.05 (CI floor; analytic invariance gives O(1/N²) numerical residual, typically < 0.005) | `test_analysis.py` |
+| `aberration_tensor_lg00_jax` forward | NumPy aberration_tensor | matches (0,0) element exactly | `test_asymptotic.py` |
+| `monte_carlo_tolerancing_jax` | NumPy MC same RNG | Strehl array diff < 1e-3 | `test_analysis.py` |
+| `coupling_efficiency` Gaussian-to-Gaussian | analytic 2-D overlap (4/5)² | < 5e-3 | `test_analysis.py` |
+| `M2` fundamental Gaussian | unity | < 0.01 | `test_analysis.py` |
+| `M2` invariant under spherical phase curvature | unity | < 0.05 (CI floor; analytic invariance gives O(1/N²) numerical residual, typically < 0.005) | `test_analysis.py` |
 | `trace_jax` aspheric singlet | NumPy `trace` | position < 1 nm, OPD < 1 nm | `test_raytrace.py` |
 | Achromat ABCD EFL (monochromatic) | paraxial focus | rel < 0.4 % | `test_lenses.py` |
 | Achromat ABCD EFL (broadband centroid) | paraxial focus | rel < 4 % (dominated by glass-dispersion residual across the d-, F-, C-band evaluation set) | `test_lenses.py` |
-| `jax.grad` through `apply_real_lens_traced_jax`, double-precision (3.5.2) | finite differences | rel < 1e-7 typical (with `jax.config.update('jax_enable_x64', True)`) | `test_lenses.py` |
+| `jax.grad` through `apply_real_lens_traced_jax`, double-precision | finite differences | rel < 1e-7 typical (with `jax.config.update('jax_enable_x64', True)`) | `test_lenses.py` |
 | Lyot focal-plane occulter on circular pupil (Physics XII) | analytical on-axis null | < 1e-3 fractional on-axis intensity | `test_coronagraph.py` |
 | Vortex phase mask charge-2 / charge-4 (Physics XII) | analytic null-depth | < 5e-3 fractional on-axis at oversampled grid | `test_coronagraph.py` |
 | `coronagraph_contrast_curve` shape on a known PSF | analytic Airy envelope | rel < 5 % across $r \in [1, 20]\lambda/D$ | `test_coronagraph.py` |

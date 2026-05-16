@@ -255,18 +255,18 @@ import lumenairy as la
 
 # Binary amplitude FZP — Soret zone plate
 T_amp = la.create_fresnel_zone_plate(
-    N=512, dx_m=2e-6,
-    focal_length_m=50e-3,
-    wavelength_m=1.31e-6,
+    N=512, dx=2e-6,
+    focal_length=50e-3,
+    wavelength=1.31e-6,
     binary=True,            # alternating zones blocked
     n_zones=None,           # extend to grid edge
 )
 
 # Binary phase FZP — Rayleigh-Wood
 T_phase = la.create_fresnel_zone_plate(
-    N=512, dx_m=2e-6,
-    focal_length_m=50e-3,
-    wavelength_m=1.31e-6,
+    N=512, dx=2e-6,
+    focal_length=50e-3,
+    wavelength=1.31e-6,
     binary=False,           # alternating zones phase-flipped
     n_zones=64,             # finite outer aperture
 )
@@ -334,9 +334,9 @@ all of its light into the first order:
 
 ```python
 T_continuous = la.create_diffractive_lens(
-    N=512, dx_m=2e-6,
-    focal_length_m=50e-3,
-    wavelength_m=1.31e-6)
+    N=512, dx=2e-6,
+    focal_length=50e-3,
+    wavelength=1.31e-6)
 ```
 
 Mathematically `create_diffractive_lens` produces the same phase
@@ -346,9 +346,9 @@ The quantised version, at user-selectable level count, is
 
 ```python
 T_kinoform = la.create_kinoform(
-    N=512, dx_m=2e-6,
-    focal_length_m=50e-3,
-    wavelength_m=1.31e-6,
+    N=512, dx=2e-6,
+    focal_length=50e-3,
+    wavelength=1.31e-6,
     n_levels=8)
 ```
 
@@ -706,13 +706,10 @@ Reflection is assumed zero (valid for a lossless thin phase
 grating), accurate in the scalar regime but wrong for the deep /
 high-contrast regimes above.
 
-The rename to `thin_grating_efficiency_1d` in v4.4 was a deliberate
-**naming honesty** correction.  The previous name promised a
-capability the function did not have; users picking it up from
-autocomplete were likely to assume "RCWA" implied vector physics.
-The new name advertises exactly what the function is: an analytical
-scalar thin-grating formula.  Existing code that calls `rcwa_1d` is
-still supported through a deprecation alias.
+The function is named `thin_grating_efficiency_1d` to advertise
+exactly what it is: an analytical scalar thin-grating formula, not
+a rigorous-coupled-wave analysis.  When you hit the limits below,
+escalate to a real RCWA solver.
 
 ### When to escalate
 

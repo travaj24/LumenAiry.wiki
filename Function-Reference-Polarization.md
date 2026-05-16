@@ -162,9 +162,9 @@ apply_polarizer(field, angle=0.0, *, angle_deg=None) -> JonesField
 
 Ideal linear polarizer with transmission axis at `angle` (rad,
 from `+x`).  Implements the projection matrix
-`[[c², cs], [cs, s²]]`.  Pass `angle_deg=...` for degree input
-(4.7+); `angle` and `angle_deg` are mutually exclusive — exactly
-one must be set.
+`[[c², cs], [cs, s²]]`.  Pass `angle_deg=...` for degree input;
+`angle` and `angle_deg` are mutually exclusive — exactly one must
+be set.
 
 ### `apply_waveplate`
 
@@ -178,10 +178,9 @@ Linear retarder with arbitrary phase retardance between fast and
 slow axes.
 
 - **`retardance`** *(float, rad)* — `π/2` = QWP, `π` = HWP.  Or
-  pass `retardance_deg` (4.7+) in degrees (`90` = QWP, `180` =
-  HWP).
+  pass `retardance_deg` in degrees (`90` = QWP, `180` = HWP).
 - **`angle`** *(float, rad)* — fast-axis angle from `+x`.  Or
-  `angle_deg` (4.7+) for degree input.
+  `angle_deg` for degree input.
 
 The Jones matrix is `R(θ) · diag(1, exp(-i φ)) · R(-θ)` under
 LumenAiry's $e^{-i\omega t}$ convention (the slow axis is delayed
