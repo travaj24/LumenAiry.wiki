@@ -10,6 +10,8 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.12.0](#whats-new-in-4-12-0)
+- [4.12.0](#whats-new-in-4-12-0)
 - [4.11.2](#whats-new-in-4-11-2)
 - [4.11.1](#whats-new-in-4-11-1)
 - [4.11.0](#whats-new-in-4-11-0)
@@ -25,6 +27,153 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.12.0
+
+**Tier-1 performance pass.**  A 5-agent perf audit identified
+~30 optimization opportunities; v4.12.0 ships the Tier-1 set
+with each optimization paired with a correctness-pinning test
+and a pytest-benchmark.
+
+### Measured speedups (vs v4.11.2 baseline)
+
+| Workload | v4.11.2 | v4.12.0 | Speedup |
+|---|---|---|---|
+| ASM propagate 1024² | 165 ms | 39 ms | **4.3×** |
+| `apply_real_lens` 4-surf 512² | 140 ms | 61 ms | **2.3×** |
+| `through_focus_scan` 7-pt N=256 | 162 ms | 35 ms | **4.7×** |
+| `propagate_through_system_jax` warm | 148 ms | 0.91 ms | **163×** |
+| `gerchberg_saxton_jax` 50-iter warm | 454 ms | 12.5 ms | **36×** |
+| `propagate_hf_chebyshev_quadrature` | 5575 ms | 255 ms | **22×** |
+| `zernike_basis_matrix` warm hit | 22 ms | 1.8 µs | **~12 000×** |
+
+The 4.7× `through_focus_scan` speedup propagates through MC
+tolerancing: **100-trial MC at 31-pt N=256: 71 s → 15 s**.
+
+### Implementation
+
+- pyFFTW double-buffer plan cache + auto-promote
+  ESTIMATE → MEASURE at 5th call.
+- `through_focus_scan` (NumPy) H-hoist outside the z-loop.
+- `zernike_basis_matrix` content-fingerprint LRU cache.
+- Module-scope jit caches at `propagate_through_system_jax`,
+  `gerchberg_saxton_jax` / `error_reduction_jax` /
+  `hybrid_input_output_jax`, and inner ASM kernel inside
+  `through_focus_scan_jax`.
+- `propagate_modal_asymptotic` `lg_polynomial` hoist + lru_cache.
+- `propagate_hf_chebyshev_quadrature` chunk vectorisation via
+  `np.einsum`.
+
+### Reverted before shipping (deferred to v4.12.1)
+
+Two Tier-1 items had their isolated correctness pins pass but
+the cross-suite validation caught cross-backend regressions:
+- **Raytrace Newton spherical fast-path + analytic-normal
+  stash** caused a 1.17e-3 NumPy↔JAX drift in
+  `aberration_tensor_lg00_jax`.
+- **`trace_jax` jit cache via flat-tuple signature** broke
+  `jax.grad(fit_canonical_polynomials_jax)` (returned NaN).
+
+v4.12.1 will revisit both with proper cross-backend parity
+pins and a pytree-registered prescription wrapper.
+
+### Tooling
+
+New `benchmarks/` directory with `pytest-benchmark` per-area
+tests; `pytest-benchmark` added as a dev dependency.  Each
+optimization ships with a paired correctness-pinning test
+under `tests/unit/test_perf_v4_12_0_*.py`.
+
+See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
+for the full per-finding breakdown.
+
+---
+
+## What's new in 4.12.0
+
+**Combined performance pass + round-4 pre-PyPI audit.**  v4.12.0
+bundles ~10x speedups on hot paths with ~20 release blockers from
+the round-4 pre-PyPI audit.  All 390 unit tests pass; full
+validation suite (34 files / 314 tests) passes.
+
+### Performance — measured speedups (vs v4.11.2)
+
+| Workload | v4.11.2 | v4.12.0 | Speedup |
+|---|---|---|---|
+| ASM propagate 1024^2 | 165 ms | 39 ms | **4.3x** |
+| `apply_real_lens` 4-surf 512^2 | 140 ms | 61 ms | **2.3x** |
+| `through_focus_scan` 7-pt N=256 | 162 ms | 35 ms | **4.7x** |
+| `propagate_through_system_jax` warm | 148 ms | 0.91 ms | **163x** |
+| `gerchberg_saxton_jax` 50-iter warm | 454 ms | 12.5 ms | **36x** |
+| `error_reduction_jax` 50-iter warm | 256 ms | 5.6 ms | **46x** |
+| `propagate_hf_chebyshev_quadrature` | 5575 ms | 255 ms | **22x** |
+| `zernike_basis_matrix` warm hit | 22 ms | 1.8 us | **~12000x** |
+| `zernike_decompose` 10-call loop | 298 ms | 80 ms | **3.7x** |
+
+The 4.7x `through_focus_scan` speedup propagates through MC
+tolerancing: **100-trial MC at 31-pt N=256: 71 s -> 15 s**.
+
+### Implementation highlights
+
+- **pyFFTW double-buffer plan cache** + auto-promote
+  ESTIMATE -> MEASURE at the 5th call per cache key.  Saves
+  256 MB-1 GB allocation per call on large complex128 grids.
+- **`through_focus_scan` (NumPy) H-hoist** outside the z-loop.
+- **`zernike_basis_matrix` content-fingerprint cache** — every
+  Zernike merit in a CompositeMerit eval hits the cache.
+- **JAX jit caches** at `propagate_through_system_jax`,
+  `gerchberg_saxton_jax` / `error_reduction_jax` /
+  `hybrid_input_output_jax`, and the inner ASM kernel inside
+  `through_focus_scan_jax`.
+- **`propagate_modal_asymptotic` `lg_polynomial` hoist** +
+  `lru_cache` — per-pixel work drops from `N_pixels*N_modes`
+  to `N_modes`.
+- **`propagate_hf_chebyshev_quadrature` chunk vectorisation**
+  via `np.einsum`; new `max_chunk_memory_mb` cap.
+
+### Round-4 audit — ~20 PyPI release blockers fixed
+
+**Tier 0 (showstoppers)**: README cookbook examples now runnable;
+`_deprecation.py` shims wired for `load_zmx_prescription` /
+`load_zemax_prescription_txt`; `gerchberg_saxton(backend='jax')`
+forwards `seed`/`dtype`/`initial_phase`.
+
+**Tier 1 (silently-wrong physics in default paths)**: JAX/NumPy
+aperture schema unified; `propagate_through_system_jax` fail-fast
+NotImplementedError on non-traceable elements; RS `z<=0` guard;
+ASM-MFT NumPy `<` to match JAX; SAS pad>2 centring; dispatcher
+negative-z routing; `propagate(return_result=True)` tuple
+unpacking; dispatcher `output_grid` auto-promote to MFT;
+`_apply_doe_kick_jax` gradient flow; `makedammann2d` no longer
+mutates global RNG.
+
+**Tier 2 (silently-wrong physics in non-default paths)**:
+`image_plane_wfe` reference-sphere `1/N_chief`; `distortion_grid`
+N=0 guard; `apply_real_lens_traced` mirror guard; `ghost.py`
+docstring caveats.
+
+### Deferred to v4.12.1
+
+- Raytrace Newton spherical fast-path (caused 1.17e-3 NumPy<->JAX
+  drift in `aberration_tensor_lg00_jax`).
+- `trace_jax` jit cache (broke `jax.grad(fit_canonical_polynomials
+  _jax)`).
+- B1-10 half-pixel grid convention drift between propagator
+  families (documented Tier-2 finding).
+
+### Tooling
+
+- New `benchmarks/` directory with `pytest-benchmark` per-area
+  perf tests.  `pytest-benchmark` added as a dev dependency.
+- Each perf opt + each round-4 fix ships with a paired pinning
+  test under `tests/unit/test_perf_v4_12_0_*.py` /
+  `test_audit_fixes_v4_12_0_round4_*.py`.
+
+See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
+and `AUDIT_ROUND4_2026_05_16.md` for the full per-finding
+breakdown.
 
 ---
 
