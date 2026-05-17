@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.14.0](#whats-new-in-4-14-0)
 - [4.13.2](#whats-new-in-4-13-2)
 - [4.13.1](#whats-new-in-4-13-1)
 - [4.13.0](#whats-new-in-4-13-0)
@@ -31,6 +32,112 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.14.0
+
+**Phase B of the v4.13.1 audit (`AUDIT_V4_13_1_2026_05_17.md`).**
+v4.13.2 closed Tier-0; v4.14.0 closes Tier-1: 7 perf wins, 6 new
+user-facing API functions, and 80 dispatcher pins closing the
+recurring sibling-gap audit-meta-finding.  All 858 unit tests pass;
+34/34 validation files pass.
+
+### Performance wins
+
+| Hot path | Speedup |
+|---|---|
+| `coating_reflectance` wavelength batch (50 layers x 200 wv) | **24.6x** |
+| `decompose_lg` / `decompose_hg` cache (warm, 256^2) | **77x** |
+| `MultiWavelengthMerit` meshgrid cache (N=512, 5 wl, 20 FD) | **6.17x** |
+| `_evaluate_polynomial_4d_and_grad34` (typical configs) | **4.6x** |
+| `MultiWavelengthMerit` meshgrid cache (N=128, 3 wl, 5 FD) | **4.16x** |
+| `ToleranceAwareMerit` meshgrid cache | **3.17x** |
+| Shack-Hartmann scatter-gather loop | **2.27x** |
+| Phase-retrieval `angle`/`exp` round-trip (GS) | **2.26x** |
+| Phase-retrieval (ER / HIO) | 1.85x / 1.59x |
+
+`Multi*Merit` meshgrid build count drops from `O(n_wl * n_field *
+FD)` to **1 per `(N, dx, aperture)` signature** for the entire
+optimisation run.  LG/HG mode-stack cache wired into
+`clear_asm_caches()` and `lumenairy_context()`.
+
+Coating Snell-chain hoist (made wavelength-independent via the
+documented `n.imag-dropped-at-Snell-step` approximation) unlocks
+the 24x batched speedup.
+
+### Modal asymptotic vectorisation (NOT shipped publicly)
+
+Audit opportunity #1 (target 20-100x) was investigated but kept
+private.  The cold-start batched Newton finds the physical saddle
+uniformly across pixels; the pre-v4.14 warm-started Newton lands
+in **wrong-saddle basins** at grid edges that the overflow guard
+zeros.  The existing test pin bit-equals the (subtly wrong-at-
+edges) warm-start.  This is a real physics finding worth a
+coordinated v4.15+ release that updates the test pin alongside
+the algorithm change.
+
+Six new private vectorised helpers (`_solve_envelope_stationary
+_batch`, `_compute_M_b_batch`, etc.) ship in v4.14 and are
+consumed by the `decompose_lg`/`decompose_hg` cache (the 77x
+warm win).
+
+### New public API (cross-library survey gaps)
+
+Six new functions exposed at `lumenairy.*`:
+
+* `encircled_energy_curve` / `encircled_energy_radius` -- spec-
+  sheet "84% encircled radius" metric.
+* `mtf_cutoff(mtf_profile, freq, *, threshold=0.5)` -- spatial
+  frequency at which a 1D MTF drops below threshold.
+* `beam_diameter(E, dx, *, threshold='1/e^2', ...)` -- diameter
+  at intensity threshold; string thresholds `'1/e^2'`, `'1/e'`,
+  `'FWHM'`, `'D4sigma'`.
+* `depth_of_focus(wavelength, f_number, *, formula='rayleigh')`
+  -- Rayleigh / Marechal depth of focus.
+* `plot_wavefront(opd, dx, *, dy=None, aperture=None,
+  units='waves', ...)` -- Zemax-style wavefront map.
+
+All six honour `dy` from the start.
+
+### Sibling-gap parametrized dispatcher pins
+
+80 new pins across 3 test files closing out the "fix swept N
+sites, missed N+1" pattern:
+
+* `(scalar, vectorial) HFPI` -- 29 pins.
+* `(NumPy, JAX) apply_real_lens` family -- 35 pins (covers all 5
+  variants).
+* Welford-mirror convention across 7 analysis functions -- 16
+  pins.
+
+**Sibling-gaps DISCOVERED and fixed in this release**: complex64
+dtype preservation was broken on `apply_real_lens_maslov` (3 sites
+in `lenses_maslov.py`: `_integrate_quadrature`, `_integrate_local
+_quadrature`, `_integrate_stationary_phase`) and both JAX twins
+(`_lens_jax.py:573, 819`).  Fixed by threading `out_dtype=E_in
+.dtype` through the maslov helpers and routing
+`_resolve_jax_complex_dtype(E_in.dtype)` in the JAX path.  A
+final post-normalisation `.astype(E_in.dtype)` catches the python-
+float multiply that would otherwise promote complex64 ->
+complex128.
+
+### Test counts
+
+* Pre-v4.14.0 baseline (v4.13.2): 710 unit tests.
+* v4.14.0 additions: 148 new tests across 9 new files (6 agent-fix
+  files + 3 dispatcher-pin files).
+* **Final: 858 unit tests passing, 34/34 validation files
+  passing.**
+
+### Deferred to v4.15+ / v5.0
+
+Modal asymptotic per-pixel vectorisation (with the test-pin update
+the physics finding requires); Source factory signature
+normalisation; `system.evaluate(prescription, source, ...)`
+ergonomic entry.  Tier-2/3/4 structural items (file splits, CI
+gates, back-compat shim removal, glass catalogues, off-axis conics,
+Q-type freeform) remain deferred to v5.0.
 
 ---
 
