@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.13.1](#whats-new-in-4-14-0)
 - [4.13.0](#whats-new-in-4-13-0)
 - [4.12.2](#whats-new-in-4-12-2)
 - [4.12.1](#whats-new-in-4-12-1)
@@ -29,6 +30,130 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.13.1
+
+**Closes the v4.13.0 audit (`AUDIT_V4_13_0_2026_05_17.md`) plus an
+additional perf-survey pass.**  v4.13.0 was tagged in git but never
+published to PyPI; the audit identified 7 P1 (latent bug), 9 P2
+(code smell), and 6 P3 (cleanup) findings -- most importantly 3
+"sibling-gap" recurrences (the `apply_real_lens` mirror guard
+missed its parent function; the L2 JAX dtype routing missed
+`error_reduction_jax` / `hybrid_input_output_jax`; the L3 `dy`
+threading missed `Source.propagate` + 5 classmethod factories).
+All 654 unit tests pass; 34/34 validation files pass.
+
+### Sibling-gap P1 closures
+
+* **P1-A** -- `apply_real_lens` mirror guard.  The v4.13.0 L4a
+  sweep hardened 4 sibling `apply_real_lens_*` variants but missed
+  the parent function.  Guard ported; parametrized dispatcher pin
+  added over all 5 variants.
+* **P1-B** -- `error_reduction_jax` / `hybrid_input_output_jax`
+  routed through `_resolve_jax_complex_dtype` (matching `gerchberg
+  _saxton_jax`).  Cache keys pinned on resolved complex dtype.
+* **P1-C** -- `Source.propagate()` and the 5 factories thread `dy`
+  through to the returned `cls(...)` call.  `Source.propagate`
+  gained an optional `output_dy` kwarg for symmetry with the
+  existing `output_dx` override.
+
+### UI + infrastructure P1 closures
+
+* **P1-D** -- `ThinGratingDock._run` rewritten with correct kwargs
+  (was non-functional; every click raised `TypeError` silently
+  swallowed into the summary box).  Math path extracted into a
+  pure helper so it's unit-testable without Qt.
+* **P1-E** -- `_context.py` cache-clear import moved inside the
+  guarded try-block (previously a single bad import bypassed all
+  6 subsequent cache-clears).
+* **P1-F** -- `RandomState.choice` honours `replace=False` on JAX
+  by dispatching to `jax.random.choice(..., replace=False)`.
+* **L7** -- `test_bench_through_focus_scan_jax_first_vs_warm`
+  clears `_THROUGH_FOCUS_SCAN_JAX_CACHE` before timing, matching
+  the 4 sibling benchmarks.
+
+### Tier-2 follow-ups (P2 code smells)
+
+* **`_RestoreDtype` try/finally** -- explicit idempotent
+  `restore()`; call sites wrapped in `try/finally`.  More robust
+  under `KeyboardInterrupt` / exception unwinding.
+* **`_merit_jac_auto` forward-FD + cached `f0`** -- FD eval count
+  drops from `2N` to `N + 2` per gradient (~30% saving for N=10
+  free vars).
+* **Cancellation protocol** -- new `CancellableProgress` class
+  (`lumenairy.CancellableProgress`) wired into all 4 scipy
+  callbacks in `design_optimize`.  `cancel()` halts scipy
+  gracefully; the post-loop final eval + `DesignResult` return
+  still executes.
+* **Merit propagator inconsistency warning** -- `UserWarning` at
+  `design_optimize` entry when `wave_propagator != 'real_lens'`
+  AND any of `MultiWavelengthMerit` / `MultiFieldMerit` /
+  `ToleranceAwareMerit` is in use (off-nominal legs always use
+  `apply_real_lens`).
+* **Shared `_build_asm_H_square` helper** -- consolidates the
+  v4.13.0 Shack-Hartmann local helper into `propagators/propagation
+  .py`.  Pinned at 1e-14 against a hand-built reference.
+* **`_fd_grad_pure` `validate_f0` parameter** -- opt-in
+  validation gate catches stale `f0` on the forward path.
+* **BSDF TIS shape assertion** -- `np.broadcast_to` mask replaced
+  with `ValueError` listing expected vs actual shape.
+
+### Tier-3 cleanups
+
+* `memory.set_max_ram` validates non-negative input; `get_max_ram`
+  added to `__all__`.
+* `MultiPrescriptionParameterization` raises `ValueError` on
+  duplicate `(prescription_index, *path)` entries.
+* `_is_jax_prng_key` recognises JAX 0.4.20+ opaque PRNG keys.
+* Dtype-aware zero in `apply_mirror` + `apply_aperture` replaces
+  the `0.0+0.0j` literal (could upcast on JAX x32).
+* `apply_mirror` aperture docstring corrected (said "ellipse";
+  code computes a circle).
+
+### New performance wins (beyond audit scope)
+
+Perf survey across `propagators/` and `raytrace/` (the modules not
+already optimised in v4.12.0 or v4.13.0) turned up three wins
+preserved at bit-exact or bit-near-exact precision:
+
+* **`vectorial_hfpi.accumulate_vector_to_grid`: 1.65 - 1.75x**
+  (1M paths, 256^2 grid).  Shares `ix` / `iy` / `inside` /
+  `flat_idx` index arrays between the Ex and Ey scatter-adds
+  (previously each call routed through `accumulate_to_grid`
+  twice, recomputing the indices).  Bit-exact (`np.array_equal`).
+* **`analysis/detector.py:shack_hartmann` scatter-back: 9.5 -
+  25x** (K=4096 lenslets).  Vectorised fancy indexing replaces
+  the `for k in range(K)` Python loop.  Bit-exact.
+* **`gbd.reconstruct_field_from_beamlets`: 1.2 - 1.5x typical,
+  up to 2.3x cache-warm** (1024 beamlets, 96^2 grid).  Fuses
+  two `xp.exp` calls into one; replaces the `sum(a_b * phase,
+  axis=-1)` reduction with `einsum`; switches accumulator to
+  in-place `out +=`.  Rel_err ~4e-16 vs the scalar reference.
+
+**Deferred candidates** catalogued for v4.14+: HF callable per-
+pixel loop (5-20x potential), fused sag + dz_dh helper for Newton
+iters (1.5-2x on aspherics), analytic pure-conic intersection
+(5-10x on pure conics).
+
+### v4.13.0 CHANGELOG hygiene
+
+11 of 12 doc-vs-code mismatches catalogued in the audit have been
+retroactively corrected in the v4.13.0 CHANGELOG entry.  The
+"Breaking changes" subsection now explicitly enumerates the two
+breaking changes from v4.13.0 (`rcwa.py` rename without back-
+compat shim; `wavelength` sentinel raising `ValueError`).  The
+12th mismatch (v4.12.2's "6 clear-functions" should be 7) is
+acknowledged in the v4.13.1 CHANGELOG entry rather than
+retroactively edited because v4.12.2 is already on PyPI.
+
+### Test counts
+
+* Pre-v4.13.1 baseline (v4.13.0 state): 573 unit tests.
+* v4.13.1 audit-response additions: 72 new tests across 8 new files.
+* **Final: 654 unit tests passing; 34/34 validation files
+  passing.**
 
 ---
 
