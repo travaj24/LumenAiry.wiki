@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.12.1](#whats-new-in-4-12-1)
 - [4.12.0](#whats-new-in-4-12-0)
 - [4.12.0](#whats-new-in-4-12-0)
 - [4.11.2](#whats-new-in-4-11-2)
@@ -85,6 +86,62 @@ New `benchmarks/` directory with `pytest-benchmark` per-area
 tests; `pytest-benchmark` added as a dev dependency.  Each
 optimization ships with a paired correctness-pinning test
 under `tests/unit/test_perf_v4_12_0_*.py`.
+
+See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
+for the full per-finding breakdown.
+
+---
+
+## What's new in 4.12.1
+
+**Closes the three perf items deferred from v4.12.0** plus the
+14 missing regression tests from the round-4 audit.  All 453
+unit tests pass; full validation suite (34 files / 314 tests)
+passes.
+
+### Performance recovered
+
+- **`trace_jax` warm-call: 878x** via `JaxPrescription` pytree
+  wrapper + tracer-detection bypass.  v4.12.0 reverted this
+  because `jax.grad` returned NaN; root cause turned out to be
+  a JAX lstsq backward bug, not the cache key.  Fix: bypass
+  the jit-cache when any leaf is a tracer.
+- **Raytrace Newton spherical fast-path: 1.50x** -- v4.12.0
+  attempted 1.64x by skipping Newton AND switching to the
+  analytic normal; the normal change compounded a 1.17e-3
+  NumPy<->JAX drift.  v4.12.1 ships only the Newton skip;
+  normals stay bit-identical to v4.11.2.
+- **B1-10 half-pixel grid drift unified** -- 5 propagator-
+  family files (gbd, mhs x2, subaperture, optimize/core)
+  switched from cell-centred to pixel-centred convention.
+  GBD self-roundtrip walk-off eliminated.
+
+### Critical cross-backend pins both pass
+
+The two tests that caught the v4.12.0 reverts now pass cleanly:
+
+- `aberration_tensor_lg00_jax matches NumPy` -- rel_err = 4.53e-04
+  (was 1.17e-3 broken; 4.83e-4 v4.11.2 baseline).
+- `jax.grad through fit_canonical_polynomials_jax is finite` --
+  grad = 1.0274e+04 (was NaN in v4.12.0).
+
+### 14 round-4 coverage-gap tests added
+
+Each v4.11.2 fix that landed in code but lacked a pin now has
+one: `compute_psf` non-square pupil, `apply_detector` ratio,
+`find_best_focus` NaN, MC linearized `a_k>=0`, `load_material`
+dispersion warn, `Source.* **factory_kwargs`, M_x/M_y transpose,
+NaN sentinel, `stop_index` warns, freeform RuntimeWarning,
+Zemax coord-break STOP, JAX<->NumPy GS parity, Cassegrain
+S1/S2/S3/S5 hand-derived, Richards-Wolf at low NA.
+
+### Other
+
+- 2 weak v4.11.2 tests strengthened (behavioural pins replace
+  source-string scanning).
+- Residual bare-except removed from `validation/io/test_io.py:196`.
+- `JaxPrescription` exported -- users can build it once and
+  pass to `trace_jax` for warm-cache hits.
 
 See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
 for the full per-finding breakdown.
