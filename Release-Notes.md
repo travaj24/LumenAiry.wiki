@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.14.1](#whats-new-in-4-14-1)
 - [4.14.0](#whats-new-in-4-14-0)
 - [4.13.2](#whats-new-in-4-13-2)
 - [4.13.1](#whats-new-in-4-13-1)
@@ -32,6 +33,96 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.14.1
+
+**Closes the v4.14.0 audit (`AUDIT_V4_14_0_2026_05_17.md`).**
+v4.14.0 shipped 7 perf wins + 6 new public functions + 80
+parametrized dispatcher pins, but the audit found 1 P0 silent-
+wrong-physics bug in the 77x LG/HG mode-stack cache key plus 6
+P1s.  v4.14.1 closes the P0 + 5 of 6 P1s + the top-priority P2s.
+911 unit tests pass (up from 858); 34/34 validation files pass.
+
+### P0 closure: LG/HG mode-stack cache key
+
+The 77x perf win in v4.14.0 had a silent-wrong-physics bug.  The
+cache key omitted `dx, dy`.  Two calls with the same shape but
+different physical pitch (e.g. `dx=1e-6` then `dx=2e-6`, both at
+N=256) collided -- returning the FIRST grid's modes evaluated
+against the second call's field.  Silently wrong on multi-
+resolution analysis, wavelength-adaptive grid sweeps, and
+optimisation loops where `dx` is a free variable.  v4.14.1 adds
+`dx, dy` to both keys with a regression pin.
+
+### P1 closures
+
+* **Aperture=0 semantics regression fixed.**  v4.14.0's wrapper-
+  merit cache mapped `aperture <= 0` to `mask=None`, which
+  downstream interpreted as "no clipping, full grid plane wave."
+  v4.14.1 adds a `_ZeroApertureMaskSentinel` so callers
+  distinguish "no aperture specified" from "aperture explicitly
+  zero (block all light)."  Pre-v4.14 semantics restored.
+* **Brewster-angle phase aggregation bug** in `coatings.py` (the
+  v4.13.1 audit flagged it; v4.14.0's wavelength-batch rewrite
+  inherited the bug).  `0.5 * (angle(r_s) + angle(r_p))` is wrong
+  by pi/2 or pi at Brewster.  v4.14.1 changes to
+  `np.angle(0.5 * (r_s + r_p))`.
+* **`_solve_envelope_stationary_batch` contract violation** --
+  promised `converged=False` for failed pixels but set `True`.
+  Separate `finished` mask added; `converged` now matches the
+  docstring.
+* **`clear_lg_mode_stack_cache` now in top-level `__all__`** --
+  v4.14.0's CHANGELOG claimed this was "Public" but the import
+  was missing from `lumenairy/__init__.py`.  Audit-meta-finding
+  recurring on the very release that shipped 80 dispatcher pins.
+  v4.14.1 closes the gap AND adds a structural counter-measure:
+  a **cache-clear dispatcher pin** that walks every submodule's
+  `__all__` for `clear_*` names and asserts each is re-exported
+  at top level.
+* **`encircled_energy_radius` docstring corrected** -- claim
+  `ee[0] = 0 always` is false; `ee[0]` equals the centre-pixel
+  intensity contribution.
+
+**Deferred to v4.15+ (P1-NEW-5)** -- `row_reset` Newton warm-start
+coordinated update.  Option (a) (also reset `v_star`) would break
+the existing v4.14.0 bit-equal pin by ~2.9e-9 rel.
+
+### Tier-2 follow-ups
+
+* **Thread-safety locks** on the three new v4.14.0 caches
+  (`_LG_MODE_STACK_CACHE`, `_HG_MODE_STACK_CACHE`,
+  `_WRAPPER_MERIT_CACHE`).
+* **Monkey-patch removed** in `optimize/core.py` --
+  `clear_asm_caches()` now lazy-imports + calls
+  `_clear_wrapper_merit_cache` and `clear_lg_mode_stack_cache`
+  directly.  Eliminates re-import recursion risk.
+* **LG/HG mode-stack cache now wired into `clear_asm_caches()`**
+  (v4.14.0 only wired it into `lumenairy_context()`).
+* **Final `0+0j` / `1+0j` literal sweep** -- 2 missed sites
+  (`lenses_maslov.py:448`, `_lens_thin.py:173` actually
+  `1.0+0.0j`).
+* **`fiber_mode` added** to `TestP1CSourceFactoryDispatcherPin`
+  parametrize list.
+
+### Doc-trust hygiene
+
+4 confirmed doc-drift items from the audit retroactively
+corrected in the v4.14.0 CHANGELOG entry: "16 tests at 1e-10 rel"
+(actually 3 in cited class), "6 batched helpers consumed by 77x
+win" (helpers actually have zero production consumers), HG cache
+key documented as `w[s]` shorthand (actually has both `wx` and
+`wy`), `lenses_maslov.py` line drift (4-10 lines off after the
+v4.14.0 landing).
+
+### Test counts
+
+* Pre-v4.14.1 baseline (v4.14.0): 858 unit tests.
+* v4.14.1 additions: 53 new tests across 4 new audit-fix files +
+  1 new dispatcher-pin meta-test + 1 parametrize entry.
+* **Final: 911 unit tests passing, 34/34 validation files
+  passing.**
 
 ---
 
