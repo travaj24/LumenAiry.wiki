@@ -10,8 +10,8 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.12.2](#whats-new-in-4-12-2)
 - [4.12.1](#whats-new-in-4-12-1)
-- [4.12.0](#whats-new-in-4-12-0)
 - [4.12.0](#whats-new-in-4-12-0)
 - [4.11.2](#whats-new-in-4-11-2)
 - [4.11.1](#whats-new-in-4-11-1)
@@ -28,6 +28,74 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.12.2
+
+**Closes the round-5 / v4.12.1 pre-PyPI audit blockers.**  Three
+documentation-drift items become true (NumPy `through_focus_scan`
+H-hoist actually implemented, `through_focus_scan_jax` JIT cache
+actually implemented, 878× benchmark headline reconciled to ~300×).
+Cache hygiene infrastructure landed.  Two test pins strengthened.
+All 482 unit tests pass; full validation suite (34 files / 314
+tests) passes.
+
+### Pre-PyPI release blockers fixed
+
+* **`pytest-benchmark` added to `dev` extra** -- the release-notes
+  claim since v4.12.0 is now true.
+* **`bench` pytest marker registered** so `pytest benchmarks/
+  --benchmark-only` collects under `--strict-markers`.
+* **Cache-clear / FFT-toggle helpers exposed at the top level** --
+  `la.set_fft_auto_promote`, `la.get_fft_auto_promote`, plus six
+  `la.clear_*_cache()` helpers.
+
+### Documentation drift made true
+
+* **NumPy `through_focus_scan` H-hoist actually implemented**.
+  Input FFT, kx/ky, propagating mask, target dtype all hoisted
+  outside the z-loop.  v4.12.0's 4.7x speedup came from the
+  underlying pyFFTW MEASURE auto-promote; the H-hoist now stacks
+  on top.
+* **`through_focus_scan_jax` JIT cache actually implemented**.
+  Module-scope OrderedDict + LRU(32) caches the compiled vmapped
+  kernel per shape + dtype + bandlimit signature.  ~77x speedup
+  at N=64.
+
+### Cache hygiene infrastructure
+
+* `clear_asm_caches()` extended to also drop `_PYFFTW_PLAN_CACHE`
+  + `_PYFFTW_BAD_SHAPES`.
+* `_PROPAGATE_SYSTEM_JAX_CACHE`, `_TRACE_JAX_CACHE`, and the three
+  phase-retrieval kernel caches converted from unbounded
+  `Dict[Any, Any]` to `OrderedDict` + LRU(32).
+* `lumenairy_context(clear_caches_on_exit=True)` now calls all
+  six `clear_*` helpers.
+
+### 878x -> ~300x benchmark reconciliation
+
+v4.12.1 release notes claimed `trace_jax` warm-call 878x at
+127 ms -> 0.40 ms.  Those don't reconcile (`127/0.40 = 317x`).
+Fresh measurement: first **140 ms**, warm **0.47 ms**, speedup
+**~300x**.  Corrected everywhere.  Regression-pin threshold
+tightened from `>= 100x` to `>= 200x`.
+
+### Coverage test strengthened
+
+Zemax coord-break STOP-marker test now actually places the
+coord-break BEFORE the stop (exercises the pre-v4.11.2 off-by-one
+bug); the v4.12.1 version placed it after.
+
+### Known limitations
+
+CHANGELOG documents the silent-data-loss class (S1-S3) and the
+structural/latent items (L2, L3, L4, L5, L6, L8) as carryovers
+for v4.13/v4.14.  L1 (unbounded jit caches) and L7
+(through_focus_scan_jax cold-call) are now resolved in v4.12.2.
+
+See [CHANGELOG.md](https://github.com/travaj24/LumenAiry/blob/main/CHANGELOG.md)
+for the full per-finding breakdown.
 
 ---
 
@@ -101,11 +169,15 @@ passes.
 
 ### Performance recovered
 
-- **`trace_jax` warm-call: 878x** via `JaxPrescription` pytree
-  wrapper + tracer-detection bypass.  v4.12.0 reverted this
-  because `jax.grad` returned NaN; root cause turned out to be
-  a JAX lstsq backward bug, not the cache key.  Fix: bypass
-  the jit-cache when any leaf is a tracer.
+- **`trace_jax` warm-call: ~300x** (140 ms cold -> 0.47 ms
+  warm, median of 20 warm calls on a 1001-ray AC254-100-C
+  doublet) via `JaxPrescription` pytree wrapper +
+  tracer-detection bypass.  v4.12.0 reverted this because
+  `jax.grad` returned NaN; root cause turned out to be a JAX
+  lstsq backward bug, not the cache key.  Fix: bypass the
+  jit-cache when any leaf is a tracer.  (Pre-release notes
+  quoted 878x with inconsistent absolute timings; v4.12.2
+  reconciled this after re-running on a stable system state.)
 - **Raytrace Newton spherical fast-path: 1.50x** -- v4.12.0
   attempted 1.64x by skipping Newton AND switching to the
   analytic normal; the normal change compounded a 1.17e-3
