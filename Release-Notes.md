@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.14.3](#whats-new-in-4-14-3)
 - [4.14.2](#whats-new-in-4-14-2)
 - [4.14.1](#whats-new-in-4-14-1)
 - [4.14.0](#whats-new-in-4-14-0)
@@ -34,6 +35,67 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.14.3
+
+**Closes the v4.14.2 audit (`docs/audits/AUDIT_V4_14_2_2026_05_17.md`).**
+The audit found 2 new P0s + 21 new P1s + 18 P2 + 12 P3.  The
+"fix N, miss N+1" sibling-gap meta-finding recurred 5 ways on
+v4.14.2 itself.  **v4.14.3 closes both P0s + the 5 sibling-gap
+recurrences + 11 latent-bug P1s (including 1 real physics
+error in `multiconfig.py`) + all 3 doc-drift P1s.**  1265
+unit tests pass (up from 1190); 34/34 validation files pass.
+
+### P0 closures
+
+* `storage.py` `n_planes` atomicity: append_plane_h5 and
+  _zarr_append_plane now write `n_planes` BEFORE
+  `create_dataset` with try/except rollback.  Zarr path drops
+  `overwrite=True` so an orphan dataset now raises instead of
+  silently destroying data.  Multi-process locking deferred to
+  v4.15+ (single-process atomicity documented).
+* `makedammann2d` >1m upper-bound + explicit
+  `_legacy_units='auto'|'um'|'SI'` opt-in kwarg.  Real-world
+  mm-scale SI Dammann gratings (THz/MMW, coarse industrial)
+  that v4.14.2 silently rescaled by 1e-6 now either pass
+  through via `_legacy_units='SI'` or raise `ValueError` in
+  `'auto'`/`'SI'` mode if > 1 m.
+
+### P1 closures: sibling-gap recurrences (5)
+
+* `clear_asm_caches()` LG-polynomial chain (8th cache —
+  `_lg_polynomial_items` — added).
+* `apply_rotator` conflict-resolution symmetrised across all 5
+  polarization helpers via `_AngleUnsetSentinel` +
+  `_resolve_angle`.
+* `create_led_source` legacy-shim scale-inversion check
+  (canonical-order positional mistake now raises `TypeError`).
+* `_validate_grid_params` `support_tuple_N: bool` gating (3
+  factories opt in for tuple-N; other 7 reject at validation
+  time).
+
+### P1 closures: under-examined modules (6)
+
+* `multiconfig.py` hardcoded `n=1.5` (real physics error) →
+  routed through `glass.get_glass_index()` lookup.
+* `create_bessel_beam` `cone_angle` constraint
+  (`0 < a < pi/2`).
+* `create_fiber_mode` `mode_field_diameter > 0` constraint.
+* `surface_sag_xy_polynomial` / `surface_sag_chebyshev`
+  negative-norm rejection.
+* `ghost.py` IndexError on `elements`-key prescriptions
+  (new `_ghost_surfaces` adapter).
+* `register_fixed_glass` input validation (non-empty string
+  name, finite `n` in `[1.0, 4.0]`, `UserWarning` on
+  overwrite).
+
+### P1 closures: doc-drift (retroactive to v4.14.2)
+
+3 retroactive corrections + 11 audit-path references updated
++ cache-locks meta-pin count corrected 38 → 39 (38 pass + 1
+documented `_ZARR_MKDIR_PATCH_LOCK` skip).
 
 ---
 
