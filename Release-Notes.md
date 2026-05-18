@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.15.1](#whats-new-in-4-15-1)
 - [4.15.0](#whats-new-in-4-15-0)
 - [4.14.3](#whats-new-in-4-14-3)
 - [4.14.2](#whats-new-in-4-14-2)
@@ -36,6 +37,64 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.15.1
+
+**Closes the v4.15.0 audit through P3 + ships 2 additive CLUSTER_B
+features.**  Highest-yield audit in the series (2 P0s + 12 P1s on
+the +13 kLOC v4.15.0 release).  1625 unit tests pass (was 1425);
+34/34 validation pass.
+
+### P0 closures
+
+* `make_off_axis_parabola` doubly broken — decenter `f*tan(alpha) ->
+  2*f*tan(alpha)`, tilt 3-tuple pinned to `apply_real_lens_traced`,
+  new end-to-end raytrace test pins focal-point location.
+* Schell-family redesign — hybrid ensemble + MCF.  Default returns
+  `(n_realizations, Ny, Nx)` ensemble for physically-correct partial
+  coherence; opt-in `return_kind='mcf'` returns `PartialCoherenceMCF`
+  with Wolf 1982 coherent-mode decomposition.  RMS-normalisation bug
+  fixed so `sigma_g` actually controls coherence length.
+
+### P1 closures (10)
+
+Canonical Sparrow root-finding (was 15% low on Airy); 7 UI
+deprecation migrations; Forbes Q raytrace flat-keys allowlist +
+Zemax QBFS/QCON parsing + wave-optics path + radial r_max clip +
+required-r_max validation; `strehl_vector` default-reference
+removed (breaking — explicit reference required);
+`rayleigh_resolution` Gaussian NaN guard; astigmatism docstring
+range fix; `system.evaluate` mixed-shape ValueError.
+
+### P2 closures
+
+`__all__` symmetry (Q-bfs / Q-con / OAP submodule re-exports);
+sentinel consolidation with pickle-safe `__reduce__`;
+`system.evaluate` Zemax-shape test.
+
+### P3 closures
+
+`n=1.0` glass-bound consistency; codegen major-version warning;
+BSDF frame warning; coatings TIR always-emit; Forbes Q
+orthonormalizer docstring formula correction; line-citation drift.
+
+### CLUSTER_B Item 6 — `rays_from_field`
+
+New `lumenairy.rays_from_field(E, *, dx, wavelength, ...) ->
+RayBundle`.  Bridges coherent fields to geometric ray bundles for
+hybrid wave/ray analysis.  3 placement modes + 2 angle methods.
+
+### CLUSTER_B Item 2 — Operator algebra
+
+New `lumenairy/algebra/` subpackage (Nazarathy/Shamir JOSA 1980).
+9 top-level symbols (`Operator`, `CompositeOperator`, `FreeSpace`,
+`ThinLens`, `CylindricalLens`, `Magnify`, `FourierTransform`,
+`Aperture`, `GaussianAperture`).  Build optical systems
+symbolically with `*` composition; ABCD readable without
+field application.  `Operator.from_prescription(...)` factory
+matches `system_abcd` to 1e-12.  Paraxial-only.
 
 ---
 
