@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.14.2](#whats-new-in-4-14-2)
 - [4.14.1](#whats-new-in-4-14-1)
 - [4.14.0](#whats-new-in-4-14-0)
 - [4.13.2](#whats-new-in-4-13-2)
@@ -33,6 +34,94 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.14.2
+
+**Closes the v4.14.1 audit (`docs/audits/AUDIT_V4_14_1_2026_05_17.md`).**
+The audit found 1 new P0 (a 3-release carryover: `glass.py`
+S-LAH64/S-LAH79 dispatch broken since v4.11.2) + 10 new P1s
+(4 are "fix N, miss N+1" recurrences on v4.14.1 itself; 6 are in
+under-examined modules).  **v4.14.2 closes the P0 + all 10 P1s + a
+follow-up cache-lock gap discovered by the new meta-pin.**  1190
+unit tests pass; 34/34 validation files pass.
+
+### Documentation reorganisation
+
+* `docs/audits/` -- all audit reports + `CORRECTION_PLAN.md` moved
+  from repo root.
+* `docs/release_notes/` -- all `.release_notes_v*.md` per-release
+  drafts moved from repo root.
+
+### P0 closure: `glass.py` S-LAH64 / S-LAH79 dispatch
+
+3-release carryover regression.  v4.11.2 removed both glasses from
+`SELLMEIER_COEFFICIENTS` after discovering the in-code coefficients
+were off by 5.8% vs the Ohara catalog -- but never updated
+`GLASS_REGISTRY`, leaving both flagged `'__sellmeier__'`.  The
+dispatcher raised `ValueError` on every call.  UI's "known-good
+preset" path broken for 3 releases.
+
+v4.14.2 routes both to `('specs', 'OHARA-optical', '<name>')` tuple
+form.  Numerical agreement vs Ohara catalog: 5e-5.  **Module-load
+consistency check** added that fails fast on any future
+`GLASS_REGISTRY` <-> `SELLMEIER_COEFFICIENTS` drift.
+
+### P1 closures: sibling-gap recurrences on v4.14.1
+
+* **Aperture=0 sentinel finish** -- v4.14.1 missed
+  `ToleranceAwareMerit._evaluate_perturbed` and
+  `MatchIdealSystem._make_source`.  Both now use the canonical
+  `is _ZERO_APERTURE_MASK` branch.
+* **7 older caches now locked** following the v4.14.1 pattern.
+* **`clear_asm_caches()` chain expanded** to 5 sibling caches via
+  lazy-import + call.
+* **2 P1-severity residual `0+0j` literal sites swept**.
+
+### P1 closures: under-examined modules
+
+* `surface_sag_xy_polynomial` domain guard (matches Chebyshev
+  precedent).
+* `makedammann2d` SI metres with per-parameter deprecation
+  heuristic.
+* `apply_rotator` accepts `angle_deg=` (matches v4.7 polarization
+  family).
+* `JonesField.__init__` input validation (2-D + positive-finite
+  `dx, dy`).
+* `create_led_source` signature normalised to v4.7-canonical with
+  legacy-positional deprecation shim.
+* `_validate_grid_params` helper applied to all 10 `create_*`
+  factories.
+
+### Follow-up cache-lock gap closed
+
+The new cache<->lock meta-pin discovered `_JAX_IFT_SOLVER_CACHE` in
+`propagators/asymptotic.py` was unlocked.  v4.14.2 closes the gap
+via double-check locking pattern.
+
+### Two new structural meta-pins
+
+* `test_v4_14_2_dispatcher_pin_cache_locks.py` (38 tests) -- every
+  `_<NAME>_CACHE` must have a corresponding lock.
+* `test_v4_14_2_dispatcher_pin_zero_plus_zeroj.py` (123 tests) --
+  walks all `lumenairy/*.py` for `np.where(.*, 0+0j)` literals.
+
+### Test counts
+
+* Pre-v4.14.2 baseline (v4.14.1): 911 unit tests.
+* v4.14.2 additions: 279 new tests across 4 agents + 1 cache-lock
+  closure.
+* **Final: 1190 unit tests passing, 1 skipped (documented zarr
+  exemption), 34/34 validation files passing.**
+
+### Deferred to v4.15+
+
+Row_reset physics pin against direct quadrature.  Backend dispatch
+on the 6 new v4.14.0 analysis functions.  Modal asymptotic
+per-pixel vectorisation public switch.  Source factory signature
+normalisation across the remaining 9 factories.  `system.evaluate
+(prescription, source, ...)` ergonomic entry.
 
 ---
 
