@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.15.0](#whats-new-in-4-15-0)
 - [4.14.3](#whats-new-in-4-14-3)
 - [4.14.2](#whats-new-in-4-14-2)
 - [4.14.1](#whats-new-in-4-14-1)
@@ -35,6 +36,74 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.15.0
+
+**Major minor release** rolling together carryover P1s from the
+v4.14.2 audit + ROADMAP v4.15 + ROADMAP v4.16.  1425 unit tests
+pass (up from 1265); 34/34 validation files pass.
+
+### Headline: modal-asymptotic 19.4x perf + wrong-saddle physics fix
+
+`propagate_modal_asymptotic` switches from per-pixel warm-started
+Newton to a single batched cold-start
+`_solve_envelope_stationary_batch` path.  Closes the v4.14.0
+audit's "wrong-saddle basin" finding (warm-start chain entered
+wrong-saddle basins at grid edges, silently zeroing pixels via
+the `|b_quad| > 700` overflow guard).  **Output is bit-different
+from v4.14.x at grid edges** — strictly more non-zero pixels
+because the cold-start finds the physical saddle uniformly.
+Four bit-equal pins migrated to property pins (1e-8 abs + 5%
+energy + nz-count >= warm-start).  Measured 19.4x speedup at
+N=128 LG_(0,0).
+
+### 10 new public-API functions
+
+Analysis: `ee_polychromatic`, `strehl_vector`,
+`coupling_efficiency_vector`, `rayleigh_resolution`,
+`sparrow_resolution`, `fwhm_resolution`, `astigmatism_mag_angle`.
+Sources: `create_gaussian_schell_source`,
+`create_schell_model_source`, `create_annular_incoherent_source`
+(partial-coherence random-phase ensembles).  System entry:
+`lumenairy.system.evaluate(prescription, source, ...)`.
+Freeform: `surface_sag_q_bfs` and `surface_sag_q_con` (Forbes
+2007 / 2010); `make_off_axis_parabola` prescription factory.
+
+### Source factory signature normalisation
+
+5 `Source.*` classmethods migrated to
+`Source.method(*, N, dx, wavelength, <size_kwargs>)`.  Legacy
+positional form works one release with a `DeprecationWarning`
+(`version_removed='5.0'`).
+
+### v4.14.2 carryover P1s
+
+7 UI fixes (glass table, coordinate-mode nudge, undo capture,
+back-vertex consolidation, shiboken guard, OPD mean
+accumulation, in-bounds masking); codegen runtime version pin
++ `lumenairy_version` stamp; ghost MC seed kwarg; bundled
+Sellmeier for SiO2 / fused silica / S-LAH64 / S-LAH79; glass
+registry reverse-direction consistency check.
+
+### Exhaustive P2/P3 sweep + new meta-pin
+
+User-requested exhaustive sweep of the v4.14.2 audit's 18 P2 +
+12 P3.  7-8 P2 + 4 P3 closed; 10-11 P2 + 8 P3 deferred to
+v4.16+ / v5.0.  New input-validation entry-point meta-pin
+(V2 candidate #3 from v4.14.2 audit).
+
+### Version-stamping on HDF5 / Zarr writes
+
+Every `create_dataset` / `create_array` / `create_group` site
+stamps `lumenairy_version` (7 locations).
+
+### ROADMAP refresh
+
+`ROADMAP.md` updated to v4.15.0 baseline.  v4.14.1 / v4.14.2 /
+v4.14.3 / v4.15.0 added to Shipped highlights; closed items
+moved out of v4.15 / v4.16 lists.
 
 ---
 
