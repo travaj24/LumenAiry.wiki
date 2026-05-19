@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.15.5](#whats-new-in-4-15-5)
 - [4.15.4](#whats-new-in-4-15-4)
 - [4.15.3](#whats-new-in-4-15-3)
 - [4.15.2](#whats-new-in-4-15-2)
@@ -40,6 +41,71 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.15.5
+
+**Closes the v4.15.4 audit through P3.**  0 P0 + 4 P1 + 6 P2 + 5
+P3.  Three of the 4 P1s closed via a **V6 dispatcher meta-pin
+walker refactor** — discovery keys off the function's first-
+positional-parameter name (via AST inspection) rather than a
+hand-curated name-prefix list, plus the walker now descends into
+class bodies.  1922 unit pass (was 1858); 34/34 validation.
+
+### Headline: V6 walker (first-positional-param-name discovery)
+
+v4.15.3/4 used name-prefix matching (`apply_*` / `propagate_*` /
+`richards_wolf_*` / `debye_wolf_*`); 30+ public `__all__`
+functions taking 2-D `E`/`field`/`pupil` fell outside the filter.
+v4.15.5 walks `__all__` and inspects each function's
+`ast.arguments.args[0].arg` — if in `{'E', 'E_in', 'field',
+'pupil', 'object_field', 'psf'}`, requires `_check_2d_scalar_field`
+OR documented exemption.  Plus class-body descent guards
+non-delegating class methods like `DeformableMirror.apply`.
+`_file_to_ast` cached → walker ~30× faster warm.
+
+Walker stats: **96 top-level + 3 class methods** (was 72); 39
+guarded (was 25); legacy name-prefix retained as fallback for
+back-compat.
+
+### P1 closures (4)
+
+* `DeformableMirror.apply` 1-line guard + walker class-body
+  descent with `_DELEGATING_CLASS_METHODS` exemption set
+* 13 newly-guarded analyzers (`wave_opd_2d`, `M2`, `strehl_ratio`,
+  `beam_d4sigma`, `coupling_efficiency`, `compute_psf/otf/mtf`,
+  `encircled_energy_curve`, `koehler_image`,
+  `extended_source_image`, `shack_hartmann`, `rays_from_field`,
+  `resample_field`)
+* `plot_opd_fan` `fan_units='m'|'waves'` kwarg — closes the
+  silent ~6e5 double-conversion trap when `opd_fan_data` (waves)
+  feeds into `plot_opd_fan` (expected metres)
+* `_radial_rms_profile` centered RMS — same OPD on 4-panel
+  summary now produces reconcilable numbers between the radial
+  curve and the heatmap annotation
+
+### P2 closures
+
+`_check_2d_scalar_field` gains `input_kind: str = 'field'`
+parameter for accurate "pupil"/"psf"/"field" error messages;
+`plot_opd_summary` docstring corrected to state metres input;
+even-N central-row/col fallback aligned via `(N - 1) // 2`;
+CHANGELOG walker count refreshed (43→49 → actual 72).
+
+### P3 closures
+
+`_file_to_ast` `@lru_cache` (~30× walker speedup);
+`plot_opd_fan` docstring specifies "centered RMS"; `n_bins`
+exposed as `radial_rms_n_bins='auto'` with auto-clamp;
+CHANGELOG arithmetic + wavelength annotation drift fixes.
+
+### ROADMAP cleanup
+
+6 items that shipped in v4.15.0/v4.15.1 moved from "v4.16
+residual" to "Shipped highlights".  True v4.16 residual:
+V4 meta-pin candidates + multi-process atomic-append for
+`storage.py`.
 
 ---
 
