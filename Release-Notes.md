@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.15.4](#whats-new-in-4-15-4)
 - [4.15.3](#whats-new-in-4-15-3)
 - [4.15.2](#whats-new-in-4-15-2)
 - [4.15.1](#whats-new-in-4-15-1)
@@ -39,6 +40,52 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.15.4
+
+**Closes the v4.15.3 audit through P3 + adds OPD plotting
+functions.**  0 P0 + 1 P1 + 6 P2 + 5 P3 — cleanest audit yield in
+the v4.15.x series.  1858 unit pass (was 1822); 34/34 validation.
+
+### Headline: dispatcher meta-pin walker scope refactor
+
+v4.15.3 shipped the `_check_2d_scalar_field` helper + dispatcher
+meta-pin to retire the recurring sibling-gap meta-pattern.  But
+the walker scoped to only 2 of the 4 packages with at-risk entry
+points.  v4.15.4 refactors discovery to walk `lumenairy.__all__`
+membership (survives future refactors that move functions between
+subpackages) and broadens the name filter.  Walker now discovers
+**49 entry points (was 43)**; 6 newly-found siblings guarded:
+`propagate_through_system_jax`, `apply_dm`, `apply_detector`,
+`richards_wolf_focus`, `debye_wolf_psf`; plus `apply_perturbations`
+documented exempt (prescription-dict input).  **Fake-violation
+counter-pin** added — walker correctness now pinned on a positive
+signal.
+
+### New OPD plotting functions
+
+* `plot_opd_fan(py, opd_y, px, opd_x, ...)` — 2-panel tangential
+  + sagittal OPD fans (matches `raytrace.opd_fan_data` return
+  tuple).
+* `plot_opd_summary(opd_2d, dx, ...)` — 4-panel: heatmap, radial
+  RMS profile, tangential fan, sagittal fan.
+
+Runnable example at `examples/plot_opd_summary_singlet.py`.
+
+### Hygiene + corrections
+
+`_validation.py` lazy import hoisted to module scope (audit found
+the cited circular dep was hypothetical; ~1 µs/call saved in
+optimization loops).  Dead `_PerturbedABCDFallbackSentinel`
+deleted.  63 v4.15.3 tests previously failing under
+`-W error::DeprecationWarning` now pass via per-module
+`pytestmark` filters for the documented Schell `return_kind`
+warning.  Multiple v4.15.3 CHANGELOG entries corrected in-place
+(SAS-anamorphic wording, classmethod-vs-factory wording,
+dispatcher meta-pin count, test-count arithmetic).  ROADMAP
+refreshed (test count, audits list, meta-pin coverage 4 of 5).
 
 ---
 
