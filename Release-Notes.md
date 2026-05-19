@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.16.0](#whats-new-in-4-16-0)
 - [4.15.5](#whats-new-in-4-15-5)
 - [4.15.4](#whats-new-in-4-15-4)
 - [4.15.3](#whats-new-in-4-15-3)
@@ -41,6 +42,75 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.16.0
+
+**Major minor release** rolling up the entire v4.16 + v4.17 + v4.18
+ROADMAP into one ship.  Four large feature buckets: the remaining
+4 V4 meta-pin walkers; multi-process atomic-append for `storage.py`;
+optimisation framework (constrained opt + checkpoint/resume + Newton
++ pymoo NSGA-II); glass + materials + central cache registry.
+2106 unit pass (was 1922; +184 net); 34/34 validation.
+
+### Structural counter-measures complete (Bucket 1)
+
+The 4 remaining V4 meta-pin walkers land — sentinel-aware branch
+propagation, `_xp_of` cross-backend dispatch, `dy` parameter
+threading, `__all__` symmetry.  Library now ships **9 active
+dispatcher meta-pins**.  The sibling-gap meta-pattern at the
+public-API surface is structurally retired.  14 inline fixes
+shipped across the 4 walker scans (5 xp-dispatch + 9 `__all__`
+symmetry).
+
+### Multi-process storage (Bucket 2)
+
+HDF5 SWMR mode + filelock distributed Zarr lock.  Subprocess
+multi-writer tests verify 4-worker race-free serialisation.
+Single-process v4.14.3 atomicity guarantees preserved bit-for-bit.
+`filelock>=3.0` added to `hdf5` + `zarr` extras groups.
+
+### Optimisation framework expansion (Bucket 3)
+
+- Constrained optimisation (`Constraint` dataclass; scipy
+  `NonlinearConstraint` mapping).
+- Checkpoint / resume (`state_file=`, atomic JSON write, resume
+  from persisted `x_best`).
+- Multi-objective Pareto via **pymoo NSGA-II wrapper** — new
+  optional `multi_objective` extras group; `pip install
+  lumenairy[multi_objective]`.
+- Hessian / Newton-step (`method='newton'`, FD-Hessian, scipy
+  `trust-ncg`).
+
+4 new top-level exports.
+
+### Glass / materials + central cache registry (Bucket 4)
+
+- **32 new glasses** across CDGM (12) + Hikari (10) + Sumita (10);
+  `GLASS_REGISTRY` 46 → 78.  Zero n_d cross-check failures at
+  the 5e-5 tolerance.
+- **Per-glass Sellmeier validity ranges** (`GLASS_VALIDITY`,
+  77 entries) — UserWarning on extrapolation.
+- **Central `register_cache_clearer` registry** retires the
+  lazy-import fan-out in `clear_asm_caches`.  9 caches migrated.
+  Structural counter-measure to the cache-clear "fix N, miss
+  N+1" pattern.
+
+### Post-v4.16.0 horizon
+
+v4.16 + v4.17 + v4.18 all shipped.  **v5.0** is the immediate
+next horizon: 6 file splits, CI gates, back-compat shim removal,
+shared Chebyshev helpers extraction, off-axis conic in surface
+frame, `requires-python` to >=3.10, audit-fix test-file
+consolidation.
+
+### Known issues / flagged for v4.16.1
+
+Bundled Sellmeier formula-3 (polynomial) evaluator — Hikari,
+Sumita, and 4 CDGM glasses use refractiveindex.info formula 3.
+Minimal installs without `refractiveindex` raise `ImportError`
+on these 26 entries.
 
 ---
 
