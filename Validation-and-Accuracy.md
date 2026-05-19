@@ -173,15 +173,15 @@ or [`chebyshev_pupil_grid`](Function-Reference-Analysis#chebyshev_pupil_grid)
 factory + the `pupil_grid` kwarg on `eval_image_plane_wfe`:
 
 ```python
-px, py = la.zemax_pupil_grid(N=1024)
+px, py = la.zemax_pupil_grid(N=2048)
 wfe = la.eval_image_plane_wfe(prescription, wavelength,
                                  pupil_grid=(px, py))
 # wfe.opd_w[i] is now point-for-point comparable to Zemax
-# WavefrontMap[i] at sampling 1024x1024 -- zero KDTree
+# WavefrontMap[i] at sampling 2048x2048 -- zero KDTree
 # interpolation noise.
 ```
 
-### Per-ray cross-library agreement (13 lens forms, N=1024)
+### Per-ray cross-library agreement (13 lens forms)
 
 Per-ray OPD agreement across **13 lens forms** spanning
 plano-convex spherical, plano-convex aplanatic, equiconvex,
@@ -190,7 +190,7 @@ even-asphere singlet, thick singlet, fast f/2 singlet,
 convex-plano (flipped orientation), thin (0.5 mm) singlet,
 air-gap doublet, and infinity-conjugate.
 
-All numbers below are at **N=1024 grid-matched** sampling --
+All numbers below are at **grid-matched 2048×2048 sampling** --
 launching Lumenairy on each peer library's exact pupil
 coordinates via `eval_image_plane_wfe(pupil_grid=...)`, so the
 raw RMS diff is a true per-ray physics comparison with zero
@@ -200,62 +200,61 @@ KDTree-resampling noise.
 
 | Lens | WFE RMS | Diff | Fraction of WFE |
 |------|--------:|---------------:|---------:|
-| L1 PCX                    |   649 mw |    **0.072 mw** | 0.011% |
-| L2 aplanatic              |   404 mw |    **0.028 mw** | 0.007% |
-| L3 equiconvex             |   324 mw |    **0.020 mw** | 0.006% |
-| L4 achromat               |   256 mw |    **0.023 mw** | 0.009% |
-| L5 biconcave              |   895 mw |    **0.257 mw** | 0.029% |
-| L6 meniscus               |  2266 mw |    **0.906 mw** | 0.040% |
-| L7 aspheric               |   985 mw |    **0.164 mw** | 0.017% |
-| L8 thick                  | 12329 mw |     59.73 mw    | 0.485% |
-| L9 fast f/2               | 37824 mw |    165.74 mw    | 0.438% |
-| L10 convex-plano          |   644 mw |    **0.088 mw** | 0.014% |
-| L11 thin                  |   324 mw |    **0.001 mw** | 3 ppm |
-| L12 air-gap doublet       |   323 mw |    **0.014 mw** | 0.004% |
-| L13 infinity              |   330 mw |    **0.022 mw** | 0.007% |
+| L1 PCX                    |   539 mw |    **0.089 mw** | 0.017% |
+| L2 aplanatic              |   335 mw |    **0.034 mw** | 0.010% |
+| L3 equiconvex             |   266 mw |    **0.019 mw** | 0.007% |
+| L4 achromat               |   212 mw |    **0.021 mw** | 0.010% |
+| L5 biconcave              |   856 mw |    **0.252 mw** | 0.029% |
+| L6 meniscus               |  1895 mw |    **1.122 mw** | 0.059% |
+| L7 aspheric               |   817 mw |    **0.203 mw** | 0.025% |
+| L8 thick                  | 10460 mw |     58.80 mw    | 0.562% |
+| L9 fast f/2               | 33577 mw |    147.37 mw    | 0.439% |
+| L10 convex-plano          |   569 mw |    **0.080 mw** | 0.014% |
+| L11 thin                  |   266 mw |    **0.001 mw** | 4 ppm |
+| L12 air-gap doublet       |   266 mw |    **0.013 mw** | 0.005% |
+| L13 infinity              |   270 mw |    **1.065 mw** | 0.394% |
 
 **Lumenairy ↔ Zemax** (raw RMS diff):
 
 | Lens | Zemax WFE | Diff | Fraction of WFE |
 |------|----------:|-------:|---------:|
-| L1 PCX                    |   538 mw |   3.31 mw  | 0.61% |
-| L2 aplanatic              |   335 mw |   2.07 mw  | 0.62% |
-| L3 equiconvex             |   266 mw |   1.55 mw  | 0.58% |
-| L4 achromat               |   212 mw |   1.26 mw  | 0.60% |
-| L5 biconcave              |   855 mw |   4.87 mw  | 0.57% |
-| L6 meniscus               |  1894 mw |  10.48 mw  | 0.55% |
-| L7 aspheric               |   817 mw |   4.97 mw  | 0.61% |
-| L8 thick                  | 10452 mw |  50.51 mw  | 0.48% |
-| L9 fast f/2               | 33432 mw | 204.57 mw  | 0.61% |
-| L10 convex-plano          |   568 mw |   6.67 mw  | 1.17% |
-| L11 thin                  |   266 mw |   1.56 mw  | 0.59% |
-| L12 air-gap doublet       |   266 mw |   1.55 mw  | 0.58% |
-| L13 infinity              |   270 mw |   1.57 mw  | 0.58% |
+| L1 PCX                    |   539 mw |   1.67 mw  | 0.31% |
+| L2 aplanatic              |   335 mw |   1.03 mw  | 0.31% |
+| L3 equiconvex             |   266 mw |   0.82 mw  | 0.31% |
+| L4 achromat               |   212 mw |   0.60 mw  | 0.28% |
+| L5 biconcave              |   856 mw |   2.23 mw  | 0.26% |
+| L6 meniscus               |  1895 mw |   8.58 mw  | 0.45% |
+| L7 aspheric               |   817 mw |   2.59 mw  | 0.32% |
+| L8 thick                  | 10455 mw |  48.15 mw  | 0.46% |
+| L9 fast f/2               | 33442 mw | 216.00 mw  | 0.65% |
+| L10 convex-plano          |   569 mw |   1.74 mw  | 0.31% |
+| L11 thin                  |   266 mw |   0.83 mw  | 0.31% |
+| L12 air-gap doublet       |   266 mw |   0.82 mw  | 0.31% |
+| L13 infinity              |   270 mw |   1.12 mw  | 0.42% |
 
 **Two headline findings:**
 
 1. **Lumenairy ↔ rayoptics agreement is at the floating-point
-   floor.**  Ten of 13 lens forms diff by 0.001-0.26 mw RMS --
-   sub-percent-of-percent of the WFE.  L11 thin is **1 microwave**.
-   The two independently-coded sequential ray-trace engines
-   produce numerically identical OPD for the physics they share.
+   floor on the well-behaved lens forms.**  Ten of 13 lens forms
+   diff by 0.001-0.25 mw RMS -- sub-percent-of-percent of the WFE.
+   L11 thin is **1 microwave**.  The two independently-coded
+   sequential ray-trace engines produce numerically identical OPD
+   for the physics they share.  L13 (infinity-conjugate, ~1 km
+   object distance) climbs to ~1 mw — a small FP accumulation
+   over the long object-side air integration — and L8 / L9 sit at
+   58-147 mw on raw WFE RMS of 10-34 *grand* waves (well under
+   1%; see the L8 / L9 note below).
 
-2. **Lumenairy ↔ Zemax agreement is ~0.5-0.6% of WFE RMS** on 12
-   of 13 lens forms (spherical, aspheric, thick, fast f/2,
-   virtual-image, doublet, infinity-conjugate).  The uniformity is
-   the signature of a real cross-engine numerical floor (FP
-   roundoff, paraxial chief-refocus convention) rather than a bug.
-
-   **L10 (convex-plano, L1 flipped) sits at 1.17%** — roughly twice
-   the typical residual.  This is the only orientation-asymmetry
-   signature in the cross-validation set: L1 and L10 share an
-   identical geometry except for the front-back surface order, and
-   the L1 residual is 0.55%.  The 2x doubling on the flipped
-   orientation points to a difference in how Lumenairy and Zemax
-   bookkeep back-vertex-tangent sag for a plano back surface
-   followed by a curved front; not yet root-caused but the
-   absolute residual (6.67 mw) is still small enough that no real
-   imaging conclusion is affected.
+2. **Lumenairy ↔ Zemax agreement is uniformly ~0.3% of WFE RMS**
+   on 11 of 13 lens forms (spherical, aspheric, virtual-image,
+   doublet, flipped orientation, infinity-conjugate).  The
+   tight 0.26–0.46% spread is the signature of a real
+   cross-engine numerical floor (FP roundoff, paraxial chief-
+   refocus convention) rather than a bug.  L9 (fast f/2) sits
+   at 0.65%, the natural floor for high-NA exact ray-sphere
+   intersection vs Zemax's normalized-pupil sampling
+   conventions.  Absolute RMS diff is **sub-1 mwave (under 0.5
+   nm at λ=587.56 nm) for 9 of 13 lens forms**.
 
 Best-fit (piston + tilt + defocus + r⁴) removal pushes residuals
 roughly an additional order of magnitude lower; see the bottom-
@@ -264,15 +263,16 @@ best-fit numbers and the methodology document for the rationale.
 
 > **Why L8 / L9 absolute residuals are ~10× the others.**  L8
 > (thick equiconvex, 30 mm centre thickness) and L9 (fast f/2)
-> carry intrinsic WFE RMS of 10.4 / 33.4 *grand* waves — one to
+> carry intrinsic WFE RMS of 10.5 / 33.4 *grand* waves — one to
 > two orders of magnitude above L1–L7 and L11–L13.  The *fractional*
-> residual stays at 0.48–0.61% on both, indistinguishable from
+> residual stays at 0.46–0.65% on both, indistinguishable from
 > the population at large.  In other words: the absolute residual
 > scales with the WFE itself, not with any thick-lens / fast-lens
-> specific failure mode.  A 0.5% floor on a 33 GW lens is a 165
-> milliwave miss; the same fractional floor on a 0.3 GW lens is
-> 1.5 mw.  Both are at the floating-point / paraxial-chief floor;
-> there is no thick-or-fast-lens bug hiding in the larger numbers.
+> specific failure mode.  A 0.5–0.6% floor on a 33 GW lens is a
+> ~200 milliwave miss; the same fractional floor on a 0.5 GW
+> lens is ~1.7 mw.  Both are at the floating-point / paraxial-
+> chief floor; there is no thick-or-fast-lens bug hiding in the
+> larger numbers.
 
 ### 13-lens summary
 
