@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.15.3](#whats-new-in-4-15-3)
 - [4.15.2](#whats-new-in-4-15-2)
 - [4.15.1](#whats-new-in-4-15-1)
 - [4.15.0](#whats-new-in-4-15-0)
@@ -38,6 +39,53 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.15.3
+
+**Closes the v4.15.2 audit through P3.**  1 P0 + 4 P1 + ~6 P2 +
+~4 P3.  The P0 was the recurring "fix N, miss N+1" sibling-gap
+meta-pattern; v4.15.3 closes it **structurally**.  1822 unit
+pass (was 1732); 34/34 validation pass.
+
+### Headline: structural counter-measure for the sibling-gap meta-pattern
+
+v4.15.2 guarded 10 propagator/lens entry points; this audit found
+9 more siblings missed.  v4.15.3 closes all 9 AND introduces:
+
+* `lumenairy/_validation.py` with `_check_2d_scalar_field` shared
+  helper (replaces ~240 LOC of duplicated boilerplate).
+* Dispatcher meta-pin (AST-walks `propagators/` + `elements/`;
+  asserts helper is first executable statement of every `apply_*`
+  and `*_propagate*`).  43 entry points discovered, 18 guarded,
+  25 documented exemptions.
+
+5th structural meta-pin in the library.
+
+### P1 closures (4)
+
+* `FreeSpace._apply` SAS-anamorphic crash fixed (forces
+  `method='asm'` when `dy != dx`); `FourierTransform` inherits
+  fix.
+* Schell DeprecationWarning stacklevel 4 → 5; library-wide
+  `_warn_*` sweep bumped 6 more.
+* 3 dead `optimize/core.py` sentinels wired at callsites (1
+  marked dead-code).
+* `Source.gaussian_schell` / `Source.schell_model` classmethods
+  route through `_RETURN_KIND_UNSET` sentinel.
+
+### P2 closures
+
+`_RETURN_KIND_UNSET` to subclass; rays_from_field threshold
+consistency (all 3 modes `>=`); non-tautological Gaussian-waist
+FT pin (<0.0001% measured error); 4-fold mirror Cassegrain
+test cases; stacklevel sweep.
+
+### P3 closures
+
+Forbes Q OPD CHANGELOG correction; sentinel line citations
+refreshed; test-count reconciliation.
 
 ---
 
