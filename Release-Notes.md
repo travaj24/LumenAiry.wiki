@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.15.2](#whats-new-in-4-15-2)
 - [4.15.1](#whats-new-in-4-15-1)
 - [4.15.0](#whats-new-in-4-15-0)
 - [4.14.3](#whats-new-in-4-14-3)
@@ -37,6 +38,52 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.15.2
+
+**Closes the v4.15.1 audit through P3.**  1 P0 + 9 P1 + ~12 P2 + ~10
+P3 — most were downstream-integration gaps from the rapid v4.15.1
+expansion.  1732 unit pass (was 1625); 34/34 validation pass.
+
+### Breaking changes (with one-release deprecation warning)
+
+* Schell-family factories now emit `DeprecationWarning` on default
+  `return_kind` path (v4.15.0 -> v4.15.1 silent return-shape change);
+  `version_removed='5.0'`.
+* `Source.gaussian_schell` / `Source.schell_model` classmethods now
+  return the factory's 4-tuple (not a 3-D-wrapped Source).
+
+### P1 closures (9)
+
+* `FourierTransform` 3-stage rewrite (ABCD and field finally agree;
+  ~2x slower than v4.15.1's 2-stage shortcut; users wanting hardware
+  back-focal-plane compose `ThinLens(f) * FreeSpace(f)` directly).
+* `from_prescription` flat-mirror parity matches `system_abcd`
+  (curved-only flip); folded-system 1e-12 ABCD parity pin.
+* `FreeSpace._apply` threads `dy` for anamorphic chains.
+* `rays_from_field` `'cdf'` placement pixel-wise threshold;
+  short-return `RuntimeWarning`.
+* 10 propagator entry points guarded against `PartialCoherenceMCF`
+  (TypeError with v4.16+ message) and 3-D ensembles (ValueError
+  with iterate-pattern hint).
+* CHANGELOG `### Breaking changes` subhead added to v4.15.1.
+* ROADMAP refresh.
+
+### P2 closures
+
+`_sentinel_unpickle` strict-raise fallback; 3 more sentinels migrated
+to `_Sentinel` base in `optimize/core.py`; `_NO_DEFAULT` promoted to
+dedicated subclass; `PartialCoherenceMCF.coherence_at` Hermiticity
+test; UI runtime `-W error` test; `Magnify` docstring direction;
+`'uniform'`/`'unwrap_gradient'` test coverage in `rays_from_field`.
+
+### P3 closures
+
+Sparrow 1% pin (measured 0.017%); Forbes Q-bfs OPD analytical pin;
+algebra exports Tier-2 -> Tier-1; line-citation drift refreshes;
+`energy_threshold` forwarding; stray 44 KB file deleted.
 
 ---
 
