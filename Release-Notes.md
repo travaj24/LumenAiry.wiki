@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [5.0.0](#whats-new-in-5-0-0)
 - [4.16.3](#whats-new-in-4-16-3)
 - [4.16.2](#whats-new-in-4-16-2)
 - [4.16.1](#whats-new-in-4-16-1)
@@ -45,6 +46,65 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 5.0.0
+
+**Major release.**  v5.0 is the coordinated breaking-change release:
+removes back-compat shims that had been carried 3-9 releases past
+their deprecation, bumps the Python floor to 3.10, moves
+`lumenairy/system.py` under `propagators/`, and adds CI gates
+(ruff, mypy strict incremental, unit-test PR gate, public-API
+smoke test).  **2858 unit pass / 5 skip / 1 xfail = 2864 collected;
+34/34 validation.**
+
+**Scope discipline.**  The v4.16.x ROADMAP scoped a wider v5.0 (6
+file splits + library-wide resolver rollout + MCF coherence object
++ formula-3 coefficient ingestion + off-axis conic + 5 new examples
++ 57-file test consolidation).  Those non-breaking items move to
+**v5.1+** so the v5.0 diff stays reviewable.
+
+### Breaking changes
+
+* **Python 3.10+ required** (Python 3.9 EOL was 2025-10).
+* **`lumenairy.system` -> `lumenairy.propagators.system`** -- public
+  namespace unchanged; direct imports of the private path require
+  migration.
+* **5 back-compat shims removed**:
+  * `lumenairy.analysis.analysis` (v4.7 rename shim)
+  * `lumenairy.ao` (v4.3 shim)
+  * `lumenairy.io.hdf5`
+  * Pre-v4.12 JAX aperture schema (`radius` / `half_width_x` /
+    `inner_radius` in `propagate_through_system_jax`)
+  * v4.9 `cosmic_ray_rate` kwarg in `simulate_detector_image`
+
+Each now raises with the migration recipe in the message.
+
+### CI gates (NEW)
+
+* Fast PR feedback gate (`pytest tests/unit -m "not integration"`)
+  across Python 3.10-3.13.
+* `ruff check` lint gate.
+* `mypy --strict` incremental adoption (5 small self-contained
+  modules at v5.0; expansion in v5.1+).
+* Public-API smoke test: every `lumenairy.__all__` entry must be
+  `getattr(lumenairy, name)`-resolvable.  536 entries verified.
+
+### Migration
+
+See [Migration-Guide.md](https://github.com/travaj24/LumenAiry/blob/main/Migration-Guide.md)
+for concrete old->new recipes for each breaking change, and the
+"items deferred to v5.1+" list documenting what didn't ship.
+
+### Post-v5.0 horizon
+
+v5.1 will land the deferred items: 6 file splits, library-wide
+default-config knob resolver rollout (the v4.16.3 "API-only;
+consumer wiring lands in v5.0" UserWarning stays in place at v5.0
+ship pending the v5.1 rollout), MCF `coherence_at(...)` object,
+26 formula-3 glass coefficients, off-axis conic in surface frame,
+5 new examples, 57-file test consolidation.
 
 ---
 
