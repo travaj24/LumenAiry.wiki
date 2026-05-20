@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.16.3](#whats-new-in-4-16-3)
 - [4.16.2](#whats-new-in-4-16-2)
 - [4.16.1](#whats-new-in-4-16-1)
 - [4.16.0](#whats-new-in-4-16-0)
@@ -44,6 +45,97 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.16.3
+
+**Closes the v4.16.2 audit through P3.**  Audit found zero P0;
+2 P1 + 6 P2 + 8 P3 concentrated around v4.16.2's pre-v5.0 prep
+features being mostly scaffolding without real consumers, plus 2
+structural-bypass issues inside the new V11 doc-consistency walker
+itself.  4 agents, disjoint scopes.  **2327 unit pass / 5 skip /
+1 xfail = 2333 collected** (up from 2270 at v4.16.2; +57 net);
+34/34 validation.
+
+### P1 closures (2)
+
+* **V11 walker pyproject parsing → `tomllib`.**  v4.16.2's regex
+  silently mis-parsed `jax-gpu = ["jax[cuda12]>=0.4.20"]` (captured
+  only `"jax[cuda12`) and comment-bracket content in `all = [...]`.
+  The walker passed vacuously because `refractiveindex` was
+  independently captured via `[glass]`; if a future maintainer
+  removed the dedicated `[glass]` group, drift would go green WITH
+  drift.  Replaced regex with `tomllib` (Python 3.11+) / `tomli`
+  (3.9/3.10 backport).  Two anti-regression pins assert the broken
+  regex + hardcoded version tuple don't reappear.
+* **Migration-Guide §4.16.2 rewrite.**  The v4.16.2 recipe demo'd
+  `set_default_wave_propagator('fresnel')` followed by
+  `apply_real_lens(...)` -- but the latter hardcodes `'asm'` and
+  doesn't consult the knob, silently using ASM.  Replaced with a
+  recipe using `set_default_complex_dtype` + `set_default_real_dtype`
+  (knobs with real consumers); explicit "API-only at v4.16.2/v4.16.3"
+  limitation note added.
+
+### P2 closures (6)
+
+* **`get_default_real_dtype` consumer fixed.**  v4.16.2's
+  "representative wiring" was structurally unreachable dead code;
+  refactored so the knob is reachable via the
+  `getattr(ensemble, 'dtype', None)` default path.
+* **`set_default_wave_propagator` + `set_default_dy` no-consumer
+  `UserWarning`** -- both knobs store values no library code reads
+  at v4.16.3; setters now warn that the knob is "API-only;
+  consumer wiring lands in v5.0".  Sibling-gap pin asserts zero
+  consumers library-wide -- FAILS LOUDLY when v5.0 wires the first.
+* **V11 version list → CHANGELOG-driven scan.**  Was hardcoded
+  `('4.13.0', '4.15.1', '4.16.1', '4.16.2')`; now extracts
+  `## [X.Y.Z]` headings with breaking-change marker detection.
+  Future v4.17.0+ breaking entries auto-included.
+* **V11 → CHANGELOG↔Migration-Guide drift coverage.**  New test
+  enforces non-trivial body content per Migration-Guide version
+  section.
+* **`Constraint` auto-probe DeprecationWarning** (one-cycle,
+  latched) -- pattern-parallel to v4.16.2's MultiWavelengthMerit
+  FutureWarning treatment.  Removed in v5.0.
+* **`pickle.dumps` probe catch widened** to `except Exception` --
+  catches `RecursionError`, `RuntimeError` from custom `__reduce__`,
+  `MemoryError`, and arbitrary `__reduce__` / `__getstate__`
+  exceptions.  `BaseException` (`KeyboardInterrupt` / `SystemExit`)
+  intentionally still propagates.
+
+### P3 closures (8)
+
+* **`__polynomial__` sentinel** parallel to `__sellmeier__` in
+  `glass.py`; polynomial-formula glasses can now opt in to the
+  bundled evaluator even with refractiveindex installed.
+* **`DEFAULT_REAL_DTYPE` / `DEFAULT_WAVE_PROPAGATOR` / `DEFAULT_DY`
+  re-exported at top level** for sibling parity with
+  `DEFAULT_COMPLEX_DTYPE`.
+* **Per-surface thickness in high-NA hoist message** (was citing
+  `max(thickness)` -- overstating worst-case drift).
+* **Multiprocess / fork-safety documented** for one-shot latches +
+  `DEFAULT_*` globals (spawn-mode workers re-import + reset to
+  defaults, silently overriding parent `set_default_*` calls).
+* **`psutil>=5.0`** promoted to Required in requirements.txt
+  (parity with pyproject.toml hard dep).
+* **"Structurally retired" claim softened** in CHANGELOG + ROADMAP
+  -- honest framing: "all currently-known classes; new classes
+  will continue to surface and be added to the V-walker family".
+* **CHANGELOG sentinel line citation** refreshed `:3015` → `:3032`.
+* **POLYNOMIAL/SELLMEIER dispatch order** doc/code reconciled.
+
+### Test counts
+
+A=17, B=16, C=8, D=15, walker-extra=1.  Sum: **57**.  Final
+2327 pass / 5 skip / 1 xfail = 2333 collected; 34/34 validation.
+
+### Post-v4.16.3 horizon
+
+v5.0 is the immediate horizon -- file splits, CI gates,
+back-compat shim removal, `requires-python>=3.10`, formula-3
+coefficient population, library-wide default-config knob resolver
+rollout (which will retire the v4.16.3 API-only `UserWarning`s).
 
 ---
 
