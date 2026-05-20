@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.16.2](#whats-new-in-4-16-2)
 - [4.16.1](#whats-new-in-4-16-1)
 - [4.16.0](#whats-new-in-4-16-0)
 - [4.15.5](#whats-new-in-4-15-5)
@@ -43,6 +44,102 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.16.2
+
+**Closes the v4.16.1 audit through P3** + lands the
+**pre-v5.0 prep features** (formula-3 Sellmeier evaluator, 3
+default-config knobs, Migration-Guide.md skeleton).  4 agents,
+disjoint scopes.  **2270 unit pass / 5 skip / 1 xfail = 2276
+collected** (up from 2198 at v4.16.1; +78 net); 34/34 validation.
+
+### Code-correctness P1s (3)
+
+The v4.16.1 verifier audit missed these because the test pins
+themselves bypassed the production path.
+
+* **`_transfer_jax` high-NA `RuntimeWarning` reaches users.**
+  v4.16.1's `isinstance(np.ndarray)` gate was structurally
+  unreachable -- JAX 0.4+ `jax.Array` isn't a `np.ndarray`
+  subclass, and `make_jax_ray_state(...)` converts via
+  `jnp.asarray(N)`.  Fix: duck-typed gate + eager-only probe
+  hoisted to `trace_jax` entry (before the inner `jax.jit`
+  wrapper).  End-to-end integration test pins the production-
+  path firing with `make_jax_ray_state(N=0.5*np.ones(K))`.
+* **`propagate_ensemble` no longer silently downcasts CuPy / JAX
+  to NumPy.**  `np.asarray(ensemble)` replaced with `array_
+  namespace` dispatch; GPU and JAX ensembles stay on the backend.
+* **`MultiWavelengthMerit` SUM->AVG one-cycle `FutureWarning`.**
+  v4.16.1's silent semantics change now alerts users (once per
+  process via module-level latch) that existing 3-wavelength
+  weight calibrations may need re-scaling.
+
+### Doc-surface P1s + 11th meta-pin walker (4)
+
+The v4.16.1 audit's framing: "the sibling-gap meta-pattern is
+structurally retired in CODE surfaces but recurred in
+DOCUMENTATION surfaces in this very release."
+
+* **README `Required` block** rewritten -- `refractiveindex`
+  moved to `Optional (install via [glass] extras)`; quick-install
+  command uses `pip install lumenairy[glass]`.  Test counts
+  headline corrected (`2208 / +102 / 2106` -> `2198 / +85 / 2113`;
+  collected metric, arithmetic reconciles).
+* **requirements.txt** rewritten -- `refractiveindex` dropped;
+  `h5py` moved to commented section (only in `[hdf5]` / `[gui]`
+  extras); `zarr>=2.14` -> `>=3.0`.
+* **ROADMAP V9 -> V11**.  V10 (cache-registry walker, shipped
+  v4.16.1 but missing) + V11 (NEW doc-consistency walker)
+  enumerated.
+* **NEW 11th meta-pin walker** scans README, requirements.txt,
+  ROADMAP, CHANGELOG for drift against `pyproject.toml`.
+
+The sibling-gap meta-pattern is now retired at BOTH code
+surfaces (V1-V10) AND documentation surfaces (V11).
+
+### Pre-v5.0 prep features
+
+* **Sellmeier formula-3 (polynomial) evaluator** in
+  `lumenairy/glass.py` -- math infrastructure + dispatch wiring
+  for refractiveindex.info formula-3 (Hikari E-/J-, Sumita K-,
+  4 CDGM polynomial entries).  Per-glass coefficient ingestion
+  is staged for v5.0 (requires vendor-source review + 5e-5 n_d
+  cross-check per entry).
+* **3 default-config knobs**: `set_default_real_dtype`,
+  `set_default_wave_propagator`, `set_default_dy`.  Parallel to
+  existing `set_default_complex_dtype`; replace per-call kwargs
+  with one-shot app-init calls.  Library-wide consumer rollout
+  staged for v5.0.
+* **NEW `Migration-Guide.md`** at repo root: version-spanning
+  migration recipes for v4.13.0 / v4.15.1 / v4.16.1 / v4.16.2
+  + forward-section for v5.0.
+
+### Hygiene + remaining P2/P3
+
+* `Constraint.__post_init__` probe moved to opt-in
+  `.validate()` method (was running real user code on every
+  instantiation).
+* Lambda detection -> `pickle.dumps` probe (now catches
+  closures + `functools.partial`).
+* 10th meta-pin walker hardened to require module-level
+  `register_cache_clearer` call.
+* `_resolve_bound` 3-tuple guard; LM bounds method override
+  UserWarning; `GLASS_VALIDITY` numpy-scalar acceptance.
+* CHANGELOG sentinel line citation `:2974` -> `:3015`.
+
+### Test counts
+
+A=18, B=16, C=24, D=13+7=20. Sum: 78. Net +78 new tests;
+final 2270 pass / 5 skip / 1 xfail; 34/34 validation.
+
+### Post-v4.16.2 horizon
+
+v5.0 is the immediate horizon -- file splits, CI gates, MCF
+object, back-compat shim removal, `requires-python>=3.10`,
+formula-3 coefficient population, library-wide default-config
+knob resolver rollout.
 
 ---
 
