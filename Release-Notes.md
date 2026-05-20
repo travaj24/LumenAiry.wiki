@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [4.16.1](#whats-new-in-4-16-1)
 - [4.16.0](#whats-new-in-4-16-0)
 - [4.15.5](#whats-new-in-4-15-5)
 - [4.15.4](#whats-new-in-4-15-4)
@@ -42,6 +43,101 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 4.16.1
+
+**Closes the v4.16.0 deep audit through P3** — the first audit to
+actively hunt silent-wrong-answer correctness bugs alongside the
+usual structural / UX cleanup.  4 agents, disjoint scopes.  2208 unit
+tests pass (was 2106; +102 net); 34/34 validation.
+
+### Correctness bugs (4 fixed)
+
+* **`MultiWavelengthMerit` SUM → AVG.**  The wrapper summed instead
+  of averaging sub-merit results across wavelengths; both sibling
+  classes already divided by `len(...)`.  A 3-wavelength merit now
+  returns the same value as a 1-wavelength merit on the same constant
+  field (was returning 3×).
+* **`shack_hartmann` pitch quantisation.**  Slope-to-wavefront
+  cumsum used the user-requested `lenslet_pitch` instead of the
+  on-grid `sa_pixels * dx`.  At `lenslet_pitch / dx = 1.7` the
+  reconstructed wavefront amplitude was biased ~17.6% low.
+* **`_detect_backend` directory misclassification.**  Any directory
+  was silently routed to Zarr regardless of whether a Zarr store was
+  actually present; `pathlib.Path` callers hit `AttributeError` on
+  the string-only `.endswith` check.  Now gated on the canonical
+  `zarr.json` (v3) / `.zarray` (v2) marker files + `str(path)` cast.
+* **LM `bounds` parser.**  `(None, 1.0)` is truthy so `None` leaked
+  into the float array and scipy raised an opaque downstream error.
+  Explicit `_resolve_bound` helper routes `None` to `±np.inf`.
+
+### Half-shipped clusters closed
+
+* **`propagate_ensemble(...)` helper** — new
+  `lumenairy.propagate_ensemble` iterates a Schell-family
+  `(n_realizations, Ny, Nx)` ensemble through any coherent
+  propagator (string-named or callable) and returns
+  `I_partial = <|E_k|^2>_k` (Wolf coherence theory).  Memory-
+  efficient accumulator by default; `return_ensemble=True` for the
+  full propagated stack.  ~6.95× smoothing measured on the new
+  `examples/06_schell_propagation.py`.
+* **Default Schell-factory `DeprecationWarning` retired** — 4
+  releases of exposure since v4.15.1; the warning was producing more
+  noise than migration value.  Sentinel + helper preserved as
+  deprecated symbols (v4.15.3 promotion meta-pin imports them);
+  targeted for removal in v5.0.
+* **JAX-traceable dtype probe** — `getattr(E_in, 'dtype', None)`
+  duck-typing replaces the `np.asarray(E_in)` cast that broke
+  `propagate_through_system_jax` under `jax.jit` / `jax.grad`.
+* **High-NA `_transfer_jax` `UserWarning`** — eager-only guard fires
+  at `min |N| < 0.95`; tracer path unchanged.
+
+### API + meta-pins + hygiene
+
+* **`Constraint` API narrowed to scalar-return** + lambda
+  `UserWarning` for parallel-workers configs.
+* **10th cache-registry meta-pin walker** — AST-walks every
+  `@lru_cache`-decorated module-level function and asserts a paired
+  `_cache_registry` enrollment.  15 caches, 0 orphans.
+* **`_check_glass_registry_consistency()` extends to
+  `GLASS_VALIDITY`** — every validity key must appear in
+  `GLASS_REGISTRY` and be a valid `(λ_min, λ_max)` 2-tuple.
+* **`warnings.warn` `stacklevel=2` hygiene** added to the 2 sites
+  flagged in `lumenairy/io/prescriptions.py`.
+
+### Compat + glass + UX
+
+* **`refractiveindex` moved from hard deps to `[glass]` extras** —
+  aligns the wheel with the lazy-import + `SELLMEIER_COEFFICIENTS`
+  fallback already in place.
+* **`zarr>=2.14` floor bumped to `zarr>=3.0`** — `io/storage.py`
+  uses `Group.create_array` (Zarr v3 API).
+* **4 stale `n_d` inline comments fixed** in `lumenairy/glass.py`
+  (H-ZK9B, H-ZF12, D-LAK52, H-ZLAF52A) — comments only; runtime
+  Sellmeier values were always correct.
+* **`ProcessPoolExecutor` now passes `mp_context='spawn'`** in
+  `_lens_traced.py` (was `fork` on Linux).
+* **`examples/06_schell_propagation.py` +
+  `examples/07_zemax_load_trace.py`** added; **`CONVENTIONS.md`**
+  added at the repo root documenting the `create_*` (-> field /
+  Source) vs `make_*` (-> prescription / bundle / non-field) factory
+  verb contract + 9 related conventions.
+* **Stray repo-root artifacts cleaned up** — 3 example PNGs moved
+  to `examples/output/`; stray echo-redirect file deleted.
+
+### Test counts
+
+A=11, B=26, C=20+6, D=22.  Net +91 new tests; final 2208 unit pass /
+5 skip / 1 xfail; 34/34 validation.
+
+### Post-v4.16.1 horizon
+
+* **v5.0** — immediate horizon.  Major structural release:
+  6 file splits, CI gates, remove ~8 active back-compat shims, MCF
+  `coherence_at()` partial-coherence object (the alternative to the
+  ensemble path landed here), `requires-python` bump to `>=3.10`.
 
 ---
 
