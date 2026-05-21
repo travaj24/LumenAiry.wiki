@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [5.1.0](#whats-new-in-5-1-0)
 - [5.0.1](#whats-new-in-5-0-1)
 - [5.0.0](#whats-new-in-5-0-0)
 - [4.16.3](#whats-new-in-4-16-3)
@@ -47,6 +48,125 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 5.1.0
+
+**Major structural release.**  v5.1 lands the two long-deferred items
+from the v5.0 ROADMAP — the **library-wide default-config knob
+resolver rollout** + the **6 large-file splits** — along with the
+v5.0.1 audit closure.  7 agents in parallel disjoint scopes + a
+Wave-4 integration sweep.
+
+**Zero physics regressions in 8 consecutive releases.**
+
+**3628 unit pass / 5 skip / 1 xfail = 3634 collected** (was 2895 at
+v5.0.1; +733 net); **34/34 validation pass**.
+
+### Default-config knob resolver rollout (Agent A)
+
+`set_default_wave_propagator(...)`, `set_default_dy(...)`, and
+`set_default_real_dtype(...)` — API-only stubs since v4.16.2 — now
+actually steer downstream behaviour:
+
+* `apply_real_lens` and `apply_real_lens_traced` resolve both
+  `wave_propagator=None` and `dy=None` via the new resolvers
+* `_geometric_lens_phase` OPL allocator honours
+  `set_default_real_dtype`
+* `propagate_through_system(method=None)` resolves via
+  `get_default_wave_propagator()`; rejects 'rs'/'rayleigh_sommerfeld'
+  with a clear ValueError (not supported at the free-space step)
+
+The v4.16.3 + v5.0.x no-consumer UserWarning latches are **retired**
+in v5.1.  v4.16.3's sibling-gap pin (which previously asserted ZERO
+consumers) is now an inverse pin asserting the resolvers ARE
+consumed at each expected site.  Future maintainers who back out
+the resolvers see the pin fail loudly with an actionable cleanup
+message.
+
+### 6 large-file splits (no public API change; Agents B-G)
+
+Six monolithic >2200 LOC files split into ~35 topical submodules.
+Mechanical reorganisation only — public API preserved bit-for-bit
+via re-export shells.
+
+| Original (pre LOC) | New submodules |
+|---|---|
+| `raytrace/core.py` (4443) | surface / intersection / trace / world_trace / seidel / ray_fan / layout |
+| `propagators/propagation.py` (4103) | fft_infra / asm / fresnel / rs / sas / mft |
+| `propagators/asymptotic.py` (4561) | asymptotic_{modes, canonical_fit, aberration_tensor, maslov, jax_twin} |
+| `optimize/core.py` (4538) | parameterizations / merit_terms / wrapper_merits / context / driver / jax_merits |
+| `io/prescriptions.py` (3224) | prescriptions_{builders, zemax, code_v, quadoa, transforms} |
+| `analysis/core.py` (4088) | beam_stats / strehl / psf_mtf_otf / polychromatic / zernike / opd |
+
+**Key design decisions:**
+
+* Sentinel classes (`_ZeroApertureMaskSentinel`, etc.) moved to
+  `optimize/context.py`; `_SENTINEL_REGISTRY` is name-keyed so
+  pickle round-trip identity is preserved.
+* `optimize/core.py` shell carries a PEP-562 `__getattr__` for live
+  attribute forwarding + a source-grep marker block preserving
+  legacy fix-line test anchors.
+* `propagators/propagation.py` shell carries `__getattr__` forwarding
+  for module-level globals (`DEFAULT_COMPLEX_DTYPE`, `FFTW_THREADS`,
+  etc.) so setter updates remain live across the shell.
+* `propagate_modal_asymptotic` body stays in `asymptotic.py` shell
+  to preserve v4.14.1 monkey-patch contract.
+
+### v5.0.1 audit closures (11 items)
+
+**P1 (1):** `publish.yml` release-process gate — new `verify` job
+runs the unit suite + library-import sanity on the tag's source
+across Python 3.11/3.12/3.13 BEFORE `build` and `publish` can fire.
+The v5.0.0/v5.0.1 ship-before-CI-green pattern is now structurally
+retired.
+
+**P2 (5):** Python 3.10 re-added to unit-tests CI matrix; doubled
+`@_skip_no_qt` cleaned up; 3 shim-removal pins gained Migration-Guide
+content-lock assertions (Python's `ModuleNotFoundError` has no
+recipe slot, so the recipe is pinned at the doc surface);
+`test_examples_output_dir` source-inspection tightened.
+
+**P3 (5):** stale comments + ROADMAP cleanup + 3.14 classifier
+handling.
+
+### Wave-4 integration fix-ups
+
+Parallel-edit race caused several cross-agent disk-write conflicts
+that the Wave-4 sweep closed:
+* Agent A's resolver wiring to `_lens_real.py` + `_lens_traced.py`
+  didn't persist; re-applied at Wave-4.
+* Agent G's `analysis/core.py` shellification didn't persist;
+  re-shellified.
+* Walker target lists updated for new submodule paths.
+* CHANGELOG line citations refreshed (`_ZERO_APERTURE_MASK` branch
+  `:3032` → `wrapper_merits.py:855`; sentinel block
+  `core.py:2044-2054` → `context.py:74-84`; `_make_source ap>0`
+  `core.py:987` → `merit_terms.py:515`).
+* `lumenairy_context` redundant-call elimination tests updated to
+  patch at canonical submodule locations.
+
+### Test counts
+
+Per-agent contributions: A=17, B=141, C=122, D=85, E=14, F=87,
+G=217.  Sum: **683 new tests across the 7 agents**.  Plus Wave-4
+fix-ups + 11 v5.0.1 audit pins.  Final **3628 pass / 5 skip / 1
+xfail = 3634 collected**; 34/34 validation.
+
+### Post-v5.1.0 horizon
+
+v5.2+ candidates (deferred from v5.1):
+* `lumenairy.MCF` top-level alias (`PartialCoherenceMCF` already
+  shipped v4.15.1)
+* 26 formula-3 (polynomial) glass coefficients ingestion
+* Off-axis conic in surface frame
+* 5 new examples (multi-config/zoom, tolerancing, coronagraph
+  workflow, AO closed-loop, ghost/stray-light)
+* 57-file `test_audit_fixes_*` consolidation
+* mypy CI activation (after 63 scope-local error cleanup)
+* Ruff cosmetic-baseline cleanup (the 692 errors currently in
+  advisory mode)
 
 ---
 
