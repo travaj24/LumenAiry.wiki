@@ -114,6 +114,51 @@ AO loops use a richer plant model (DM dynamics, latency, photon
 shot-noise), but the core architecture (sensor → reconstructor →
 integrator → DM) is the same.
 
+### Quick-start: the v5.2.3 `ao_closed_loop` helper
+
+For the common case of "given a known phase disturbance and a DM,
+run a closed loop and return the residual", v5.2.3 added a
+high-level helper that wraps the canonical leaky-integrator
+control law.  v5.2.5 added `leak` + `tol` kwargs and an open-loop
+fallback (`gain=0`).
+
+```python
+import lumenairy as la
+import numpy as np
+
+dm = la.DeformableMirror(n_actuators=9, pitch=0.025, dx=1e-3, N=128)
+phase_disturbance = la.generate_turbulence_screen(128, 1e-3,
+                                                    r0=0.10, seed=42)
+
+# Default = pure integrator (matches v5.2.3 behavior bit-for-bit).
+residual = la.ao_closed_loop(
+    phase_disturbance, dm=dm, dx=1e-3,
+    n_iterations=10, gain=0.5,
+)
+
+# v5.2.5: with leaky integrator + early-stop tolerance.
+residual, history = la.ao_closed_loop(
+    phase_disturbance, dm=dm, dx=1e-3,
+    n_iterations=30, gain=0.5,
+    leak=0.05,            # 5% leak per iteration
+    tol=0.1,              # stop when residual RMS < 0.1 rad
+    return_history=True,
+)
+print(f"converged in {len(history['rms_per_iter']) - 1} iterations")
+print(f"residual RMS: {history['rms_per_iter'][-1]:.3f} rad")
+
+# v5.2.5: gain=0 is now valid (open-loop fallback for
+# noise-only characterization).
+residual_open = la.ao_closed_loop(
+    phase_disturbance, dm=dm, dx=1e-3,
+    n_iterations=10, gain=0.0,
+)
+# residual_open == phase_disturbance exactly
+```
+
+See [`examples/11_ao_closed_loop.py`](https://github.com/travaj24/LumenAiry/blob/main/examples/11_ao_closed_loop.py)
+for a worked Kolmogorov-screen + Shack-Hartmann demo.
+
 ---
 
 ## `DeformableMirror`

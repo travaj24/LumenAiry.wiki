@@ -10,6 +10,12 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [5.2.5](#whats-new-in-5-2-5)
+- [5.2.3](#whats-new-in-5-2-3)
+- [5.2.2](#whats-new-in-5-2-2)
+- [5.2.1](#whats-new-in-5-2-1)
+- [5.2.0](#whats-new-in-5-2-0)
+- [5.1.1](#whats-new-in-5-1-1)
 - [5.1.0](#whats-new-in-5-1-0)
 - [5.0.1](#whats-new-in-5-0-1)
 - [5.0.0](#whats-new-in-5-0-0)
@@ -48,6 +54,191 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 5.2.5
+
+**Patch release closing AUDIT_V5_2_3_2026_05_21** (7 P2 + 10 P3
+findings from the 4-release-chain audit).  Version jumps 5.2.3 ->
+5.2.5 (skipping 5.2.4) to signal substantive patch.
+
+Highlights:
+
+- **V12 walker regex** widened to accept short-form audit IDs
+  (`P1-A`, `P1-C`, etc.).  Pre-v5.2.5 V12.2 was a silent no-op on
+  v5.2.3's CHANGELOG.
+- **V16 heading classifier** extended to match "Tier N closures"
+  form -- v5.2.3's actual section headings -- so
+  `verify_changelog_closures.py` no longer false-skips on the
+  v5.2.x form.
+- **Python 3.10 added to publish.yml verify matrix** -- the ship
+  gate now exercises the documented floor, closing the gap that
+  v5.2.2 was supposed to prevent.
+- **HFPI/HF freespace dispatcher** threads `output_grid`/`output_dx`
+  through (v5.2.3's fix covered through-prescription only).
+- **`ao_closed_loop` gains `leak` + `tol` kwargs** + open-loop
+  fallback (`gain=0`) + `wfs(...) -> None` skip-update path +
+  CONVENTIONS.md Section 7 citation.  Bit-for-bit preserved at
+  `leak=0.0`.
+- **Chebyshev derivative + second-derivative `xp=`** dispatch
+  added (the module docstring claim was already there; the
+  implementations now match).  JAX-traceable.
+- **Example 09 Strehl > 1 bug fixed** both library-side
+  (`monte_carlo_tolerancing` was recomputing `ideal_peak`
+  per-iteration from the perturbed pupil) and example-side
+  (hard-coded f_target disagreed with the singlet's actual BFL).
+  Final printed Strehl 0.967 +/- 0.029, all percentiles bounded.
+- **AST `_resolve_arg_closure` tightening** with function-scope
+  filter + last-write-wins semantics.  Multi-assign-shadow + dead-
+  code-in-unreached-function gaming bypasses now rejected.
+- **`install_atexit_restore` -> `_install_atexit_restore`** rename
+  to signal private bootstrap intent; legacy name preserved as
+  back-compat alias.
+- **`docs/cookbook.md` cross-links** to CONVENTIONS.md and
+  Migration-Guide.md added in 5 places.
+- **V15 sentinel floor** bumped 5 -> 6 (v5.2.0 discovered the
+  6th sentinel).
+- **CHANGELOG self-citation refresh** -- v5.2.3 line-count claim
+  + apply_doe_phase_traced wording corrected.
+
+3780 unit tests pass + 16 skip + 1 xfail = 3797 collected.  +15
+net vs v5.2.3.  Zero physics regressions in 14 consecutive
+releases.
+
+---
+
+## What's new in 5.2.3
+
+**Tier-1 + Tier-2 + Tier-3 ROADMAP closure.**  Closes every
+remaining v5.x ROADMAP residual.
+
+Highlights:
+
+- **24 formula-3 glass coefficients ingested** from the local
+  refractiveindex.info database (4 CDGM + 10 Hikari + 10 Sumita).
+  Worst-case n_d delta 7.9e-6 (under the 5e-5 budget).
+- **MHS subdomain maslov-branch substantive resampling** --
+  `prescription_subdomain(method='maslov')` now honors
+  `output_grid` via post-kernel `resample_field` + power
+  renormalisation.  Parseval `rel_err < 1e-9`.
+- **Subaperture full ABCD-driven image-plane mapping** --
+  `propagate_subaperture_asymptotic` now derives the paraxial
+  conjugate-imaging magnification from the system ABCD inside
+  the propagator.  Unit-mag bit-for-bit preserved at rtol 1e-12.
+- **`ao_closed_loop` high-level helper** added to
+  `lumenairy.analysis.ao`.  Example 11 rewritten to use it.
+- **V16 walker** (content-level CHANGELOG fabrication) +
+  companion `scripts/verify_changelog_closures.py` (547 LOC CLI)
+  wired into `publish.yml` BEFORE PyPI upload.
+- **Dep-metadata weekly cron** (`scripts/check_dep_metadata.py`
+  + Monday 06:00 UTC workflow) -- proactive catch for the
+  v5.2.2-class regression.
+- **9 inspect.getsource proxy tests** -> 5 behavioral + 4 kept
+  by design.
+- **README.md split** (5121 -> 4762 lines, deep cookbook moved
+  to `docs/cookbook.md`).
+- **CHANGELOG.md archive** (partial; v4.11/v4.12 -> `docs/changelogs/v4.md`).
+- **output_grid dispatcher forwarding fix** -- v5.2.0 renamed
+  the sub-propagator kwarg; v5.2.3 fixes the dispatcher to
+  resolve canonical `(N_out, dx_out)` before forwarding.
+
+3765 unit tests pass + 18 skip + 1 xfail = 3784 collected.
+
+---
+
+## What's new in 5.2.2
+
+**Fix Python 3.10 install path.**  Two optional dependencies
+(`pyfftw 0.15.1`, `zarr 3.1.6`) published 2025 releases that
+bumped `requires-python` to `>=3.11`, silently breaking
+`pip install lumenairy[fft,zarr,...]` on Python 3.10 (the
+documented floor).  PEP 508 environment markers on both extras
+groups so the resolver picks compatible versions per interpreter.
+No library code change; pure dependency-metadata drift fix.
+
+---
+
+## What's new in 5.2.1
+
+**Complete ruff baseline closure** (134 -> 0 errors).  v5.2.0
+left 134 advisory errors deferred with `continue-on-error: true`
+on the `lint` job; this patch closes them all (F841 auto-fix +
+E702 splitter + numexpr `local_dict=` refactor in
+`lenses_maslov.py`).  The `lint` job now finishes green on
+every push.
+
+---
+
+## What's new in 5.2.0
+
+**Largest non-breaking release in the v5.x series.**  Closes
+the v5.1.1 audit + every remaining v5.x ROADMAP item + 5
+v4.13.1-deferred physics fixes.
+
+Highlights:
+
+- **4 new meta-walkers**: V12 (CHANGELOG-vs-changeset), V13
+  (shell-vs-canonical), V14 (PEP-562 forwarding completeness),
+  V15 (sentinel `__reduce__` structural).  V12 caught 5
+  fabricated audit IDs on first run.
+- **All v5.x deferred features**: MCF top-level alias, formula-3
+  polynomial evaluator + 24-glass stub manifest, off-axis conic
+  in surface frame (apply_real_lens `surface_frame=True`), 5
+  new examples (08-12), 57-file `test_audit_fixes_*` consolidation
+  -> 10 topical homes (791 tests preserved bit-for-bit),
+  Chebyshev helpers extracted to `lumenairy/_math/chebyshev.py`.
+- **5 physics-correctness fixes** (AUDIT_V4_13_1 deferred Tier-2):
+  apply_doe_phase_traced sign preservation,
+  MultiPrescriptionParameterization.scale_floor,
+  `output_grid -> output_shape` rename on sub-propagators with
+  `DeprecationWarning` shim, MHS subdomain `ValueError` guard,
+  partition-of-unity `UserWarning` + opt-in kwargs.
+- **`_xp_of` deduplicated** (5 sites -> 1 backend alias).
+- **`backend/fft.py -> propagators/propagation.py` inversion fix**.
+- **CONVENTIONS.md** 12-row sign-convention table.
+- **validation/README.md** decision tree for tests/unit/ vs
+  validation/.
+- **mypy CI activation** -- all 76 scope-local errors cleaned;
+  `mypy` is now a real gate (`continue-on-error: false`).
+- **Ruff 917 -> 134 errors** (85% reduction; remaining advisory
+  pending v5.2.1 cleanup).
+
+3741 unit tests pass + 7 skip + 1 xfail = 3749 collected.  +113
+net pass vs v5.1.1.
+
+---
+
+## What's new in 5.1.1
+
+**Patch release closing the v5.1.0 audit.**  The headline finding:
+v5.1.0's CHANGELOG claimed 11 audit closures shipped; only 1
+actually did (the other 10 -- including the highest-priority
+`publish.yml` release-process gate -- were lost to the same
+Wave-3 parallel-edit race that v5.1.0 Wave-4 was meant to close).
+v5.1.1 ships the actual 10 closures + 1 new audit P3 fix +
+corrects the v5.1.0 CHANGELOG to honestly state ship status.
+
+Highlights:
+
+- **`publish.yml` release-process gate** -- new `verify` job
+  runs the unit suite on the tag's source across Python
+  3.11/3.12/3.13 BEFORE `build` and `publish`.  Structurally
+  retires the ship-before-CI-green pattern.
+- **Python 3.10 re-added to the unit-tests CI matrix**.
+- **Doubled `@_skip_no_qt` removed** in test_v4_15_agent_e.py.
+- **`test_examples_output_dir` AST tightened** -- requires
+  `'output'` literal + `makedirs(...)` + `__file__` reference
+  (replaces v5.0.1's loose substring disjunction).
+- **3 Migration-Guide content-locks** added to shim-removal
+  pins.
+- **`::error::` annotation choice** documented inline in
+  `unit-tests.yml`.
+- **`_PYFFTW_BAD_SHAPES` added to `_LIVE_FORWARD_NAMES`** in
+  `propagation.py` -- `reset_fft_backend()` rebinds it (new set
+  object), so consumers were seeing the pre-reset snapshot.
+
+3628 unit tests pass.
 
 ---
 
