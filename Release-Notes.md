@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [5.3.0](#whats-new-in-5-3-0)
 - [5.2.5](#whats-new-in-5-2-5)
 - [5.2.3](#whats-new-in-5-2-3)
 - [5.2.2](#whats-new-in-5-2-2)
@@ -54,6 +55,56 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 5.3.0
+
+**Closes AUDIT_V5_2_5 (1 P1 + 2 P2 + 12 P3) plus the 3 remaining
+v5.x ROADMAP horizon items.**  After this release, every v5.x
+ROADMAP code-work item has shipped.
+
+**HF freespace TypeError regression FIXED.**  The v5.2.5 P2-F1-1
+closure threaded `output_grid`/`output_dx` through the freespace
+dispatcher branches but `propagate_huygens_fresnel_freespace` was
+a thin pass-through to `rayleigh_sommerfeld_propagate`, which
+doesn't accept those kwargs.  v5.2.5 callers using
+`la.propagate(method='hf', output_grid=...)` got a hard
+`TypeError`.  v5.3 handles the resample inside the HF freespace
+wrapper (matches the v5.2.3 MHS substantive-resampling pattern).
+5 new regression tests pin the contract end-to-end.
+
+**`MultiFieldMerit` JIT** -- 8.1x speedup at N=256 with 8 fields.
+The per-field `np.where(mask, np.exp(1j * (sin(tx)*k_X +
+sin(ty)*k_Y)), 0)` chain (three N x N temporaries on the legacy
+NumPy path) is now fused into a single Numba
+`@njit(parallel=True, fastmath=True)` kernel with zero
+temporaries.  NumPy fallback bit-for-bit preserved.
+
+**CHANGELOG.md pre-v4.11 archive completion** -- v5.2.3 moved
+v4.11.x + v4.12.x to `docs/changelogs/v4.md` (962 lines).  v5.3
+completes the archive: v4.10.x through v2.5.x entries moved
+(`docs/changelogs/v4.md` now 6676 lines; top-level CHANGELOG.md
+reduced from 10949 to 5236 lines).
+
+**V17 walker** -- new structural walker for the v5.2.5-surfaced
+"recursive self-citation drift" sibling-gap class.  Pins
+CHANGELOG numeric self-citations (test count, file count, line
+count) at audit time.
+
+**Other fixes**: AST tightening against 4 new bypass forms
+(AugAssign / AnnAssign / tuple-unpack / with-as); `ao_closed_loop`
+docstring honesty for `gain=0 + leak>0`; JAX
+`monte_carlo_tolerancing_jax` regression test; Strehl > 1
+methodology disclosure in example 09; `_install_atexit_restore`
+bootstrap migration; Chebyshev unreachable-code cleanup; V16
+Tier-N regex widened to `\d+`; `_AUDIT_ID_KNOWN_PREFIXES`
+allowlist wired; `pyproject.toml` conftest comment-text
+correction.
+
+3848 unit tests pass + 17 skip + 1 xfail = 3866 collected.  +67
+net pass vs v5.2.5.  Zero physics regressions in 15 consecutive
+releases.
 
 ---
 
