@@ -128,7 +128,7 @@ pre-tag stamp workflow + the four invocation patterns.
 14 new tests + 1 clean skip across the three new modules
 (8 logging + 5 V18 + 6 stamp = 19 new tests).
 
-3868 unit tests pass + 17 skip + 1 xfail = 3886 collected.
+3865 unit tests pass + 20 skip + 1 xfail = 3886 collected.
 
 ### v5.x ROADMAP status
 
