@@ -10,6 +10,8 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [5.3.2](#whats-new-in-5-3-2)
+- [5.3.1](#whats-new-in-5-3-1)
 - [5.3.0](#whats-new-in-5-3-0)
 - [5.2.5](#whats-new-in-5-2-5)
 - [5.2.3](#whats-new-in-5-2-3)
@@ -55,6 +57,130 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 5.3.2
+
+**Three v5.x horizon-item closures shipped together.**  No library
+behavior change for existing callers; all three items add
+*observational* infrastructure (per-iteration telemetry +
+source-line drift detection + ship-time-stamp injection).
+
+**Zero physics regressions in 16 consecutive releases.**
+
+**Per-iteration `logging` telemetry on long-running paths.**  Three
+long-running functions gain INFO-level per-iteration logging hooks:
+
+- `apply_real_lens_traced` -- entry log + per-Newton-iteration log
+  (`iter k/N residual_max=X m`) + early-convergence log.
+- `design_optimize` -- entry log + per-scipy-iteration log via the
+  existing `CancellableProgress` callback path.  Covers L-BFGS-B,
+  SLSQP, trust-constr, DE, basin-hopping, dual_annealing.
+- `monte_carlo_tolerancing` + `monte_carlo_tolerancing_jax` --
+  per-trial log + entry log on each twin.
+
+New private `lumenairy/_logging.py` module exposes the convention.
+**Default-quiet contract**: with no user-attached handler, the
+library produces zero log output (a `NullHandler` sits on the
+`'lumenairy'` root logger at import time).  Users opt in via
+`logging.basicConfig(level=logging.INFO)` or
+`logging.getLogger('lumenairy').setLevel(logging.INFO)`.
+
+**V18 walker -- source-file:line citation drift detector.**  The
+v5.3.0 ship hit a real failure of this class (CHANGELOG cited
+`optimize/wrapper_merits.py:855` but the MultiFieldMerit JIT change
+had shifted the sentinel branch to line 876).  V18 is the GENERAL
+version of `test_v4_15_agent_f.py::TestF5ChangelogLineCitations`
+which only catches a hardcoded shortlist of symbols.  Parses the
+topmost CHANGELOG block, extracts ALL backticked
+`lumenairy/foo/bar.py:LINE` (or `:START-END`) citations, opens each
+at the cited line, and verifies the line is non-trivial.
+
+Companion CLI script `scripts/check_source_line_citations.py`
+(429 LOC) wired into `publish.yml` verify gate at line 93, BEFORE
+the V16 step.  Same exit-code-2 = clean-skip treatment.
+
+**CHANGELOG ship-time-stamp injection.**  The v5.2.5-documented
+"recursive self-citation drift" class: each CHANGELOG entry
+self-cites build-time empirical numbers, but the entry itself is
+part of the diff that establishes those numbers, so cited counts
+are always at-write-time, not at-ship-time.  V17 walker (v5.3.0)
+DETECTS drift; the FIX requires a pre-tag hook.
+
+`scripts/stamp_changelog.py` (623 LOC) parses the topmost
+`## [X.Y.Z]` CHANGELOG block, computes empirical test count,
+file count (`git diff PREV_TAG..HEAD`), and line count
+(`wc -l CHANGELOG.md`), and rewrites the matching self-citation
+patterns.  Dry-run by default; explicit `--apply` flag required.
+
+```
+python scripts/stamp_changelog.py                      # dry-run preview (default)
+python scripts/stamp_changelog.py --quick --apply      # canonical pre-tag (~5s)
+python scripts/stamp_changelog.py --full --apply       # empirical pass/skip/xfail (~5min)
+python scripts/stamp_changelog.py --version 5.2.3 --apply  # back-stamp past block
+```
+
+New maintainer doc `docs/release-process.md` documents the
+pre-tag stamp workflow + the four invocation patterns.
+
+**Other**: `Migration-Guide.md` gains an opt-in telemetry section.
+14 new tests + 1 clean skip across the three new modules
+(8 logging + 5 V18 + 6 stamp = 19 new tests).
+
+3868 unit tests pass + 17 skip + 1 xfail = 3886 collected.
+
+### v5.x ROADMAP status
+
+After v5.3.2, **the v5.x ROADMAP code-work is fully closed**:
+
+- `logging` adoption sweep -- SHIPPED (this release, item 1).
+- CHANGELOG ship-time-stamp injection -- SHIPPED (this release,
+  item 3).
+- V18 walker -- SHIPPED (this release, item 2).
+- Next audit cycle -- process item.
+- Designer GUI v3.8+ -- separate version stream.
+
+---
+
+## What's new in 5.3.1
+
+**Docs-only patch: PyPI project-page sync fix.**  No library code
+change; no test change.  Sole purpose is to surface the
+v5.1.1 / v5.2.x / v5.3.0 release notes on PyPI's project page,
+which were missing because the README's embedded
+`## What's new in X.Y.Z` block had stopped accruing new sections
+after v5.1.0.
+
+**README.md `What's new in X.Y.Z` block stripped.**  The embedded
+historical release-notes block (v3.0 through v5.1.0) is removed --
+4076 to 5168 README lines collapsed into a single `## Release notes`
+pointer paragraph that links to `CHANGELOG.md` (the canonical
+source), the wiki Release-Notes page, and the GitHub Releases feed.
+PyPI shows the README as the project description; pre-v5.3.1 the
+embedded block advertised v5.1.0 as the "latest" release because
+the per-release sync step had stopped after v5.1.0 was tagged.
+The pointer-only form has no stale-content failure mode.
+
+README line count: 4762 -> 3671 (-1091 lines).
+
+**Why not back-fill the missing sections instead?**  User-chosen
+trade-off.  The back-fill path would require 7 new "What's new"
+sections in the README (5.1.1, 5.2.0, 5.2.1, 5.2.2, 5.2.3, 5.2.5,
+5.3.0) AND a release-process step to remember to add another
+section before each future tag.  The pointer-only form has zero
+ongoing maintenance and zero stale-content failure mode.
+
+**What did NOT change**:
+
+- `CHANGELOG.md` structure -- unchanged (canonical source going
+  forward; nothing was overhauled).
+- All library code, examples, tests, walkers, and ROADMAP --
+  bit-for-bit unchanged from v5.3.0.
+
+Same test counts as v5.3.0: 3847 unit tests pass + 18 skip + 1
+xfail = 3866 collected.  V11 doc-consistency walker still green
+against the trimmed README.
 
 ---
 
