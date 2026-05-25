@@ -10,6 +10,7 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 
 ## Quick index
 
+- [5.4.0](#whats-new-in-5-4-0)
 - [5.3.2](#whats-new-in-5-3-2)
 - [5.3.1](#whats-new-in-5-3-1)
 - [5.3.0](#whats-new-in-5-3-0)
@@ -57,6 +58,170 @@ Pre-4.0 releases (3.5.0 through 3.9.0) live in
 - [4.3.0](#whats-new-in-4-3-0)
 - [4.0.1](#whats-new-in-4-0-1)
 - [4.0.0](#whats-new-in-4-0-0)
+
+---
+
+## What's new in 5.4.0
+
+**Largest release in the v5.x line: closes BOTH outstanding audits
+in a single coordinated v5.4 ship.**  Closes
+AUDIT_V5_3_2_2026_05_23 (1 P2 physics + 5 P2 walker + 10 P3 = 16
+findings) plus AUDIT_V5_3_2_GUI_VS_LIBRARY_2026_05_24 (6 Tier-1 P1
++ 5 Tier-2 P2 + 3 Tier-3 P3 = 14 GUI work items).  Designer GUI is
+now co-versioned at v5.4.0 (was v3.7.10), bumping with the core
+library to reflect the substantial Designer surface added in this
+release.
+
+**Zero physics regressions in 17 consecutive releases.**
+
+### Library + walker hardening (audit AUDIT_V5_3_2_2026_05_23)
+
+**HF freespace Parseval renormalisation FIXED.**  The v5.3.0 P1
+closure (HF freespace TypeError fix) shipped without the
+`sqrt(p_in/p_out)` renorm the CHANGELOG claimed it inherited from
+the MHS pattern.  Empirical: edge-grazing Gaussian upsample showed
+1.6% power drift.  v5.4 adds the same-shape short-circuit + the
+Parseval renorm (mirrors `mhs.py:583-587` + `mhs.py:602-606`),
+restoring Parseval to rel_err < 1e-9.  Test pin tightened from
+0.5-2.0 ratio band to `rel_err < 1e-3` + 2 new regression tests.
+
+**V17 + V18 walker hardenings (5 narrowing surfaces closed):**
+
+- V17.1 now invokes `pytest --collect-only` via subprocess and
+  cross-checks the CHANGELOG-cited `pass + skip + xfail` against
+  the empirical count (drift +/- 2 tolerance).  Closes the
+  doc-vs-impl gap.
+- V18 ambiguous-basename citations (e.g. `core.py:855` matching
+  4 files) now WARN + rc=1 instead of silent SKIP.
+- V18 `_is_trivial_line` now flags docstring boundaries (`"""foo"""`,
+  bare `"""`) as trivial.
+- V18 verifies both START and END lines of `:START-END` range
+  citations.
+- V18 `_is_trivial_line:124` dead code (unreachable
+  `startswith('return\n')`) replaced with `stripped == 'return'`.
+
+**P3 batch (10 items):** Newton-iter telemetry dedup, JIT dtype
+defense, wrapper-merit cache build counter lock fix, CHANGELOG
+8.1x speedup softened to 1.5-8x range, "bit-for-bit" claim
+boundary clarified, wave-leg telemetry observational-only test,
+stamp_changelog self-circular doc, CHANGELOG "P3 closures (12)" ->
+"(10)" correction, ROADMAP:76 v5.3.1 post-tag commit claim
+corrected, v5.3.2 horizon claim updated with Force-retag
+discipline.
+
+### Designer GUI (audit AUDIT_V5_3_2_GUI_VS_LIBRARY_2026_05_24)
+
+The audit identified 14 P1/P2/P3 gaps between library features and
+GUI surface.  ALL 14 shipped in v5.4.
+
+**6 new docks** (Tier 1 P1 + Tier 2 P2 + Tier 3 P3):
+
+- **Wavefront map dock** -- surfaces `plot_wavefront()` with OPD
+  source (current system / loaded HDF5 / live optimiser run),
+  aperture overlay, units, colormaps, RMS/PV annotation.
+- **AO closed-loop dock** -- surfaces `ao_closed_loop()` with DM /
+  WFS / leaky-integrator-controller controls.  Live convergence +
+  DM-command + residual-phase heatmaps.
+- **Coronagraph workflow dock** -- 4-stop chain builder (apodised
+  pupil -> Lyot focal mask -> Lyot stop -> image plane) with
+  log10(contrast) plot.
+- **Operator algebra dock** -- surfaces `lumenairy.algebra` 8
+  operator kinds with tree-view chain editor, ABCD displays, JSON
+  save/load.
+- **Thin-film coatings dock** -- stack editor with R(lambda) plot
+  + 3 quick templates (MgF2 QWAR, broadband V-coat, Bragg HR).
+- **Log viewer dock** -- displays v5.3.2 library logging telemetry
+  with level + module filter, pause, save, find.
+- **Chebyshev fit dock** -- specialised metrology tool for fitting
+  measured z(x, y) to 2-D Chebyshev coefficients.
+
+**5 substantial dock expansions:**
+
+- Optimizer dock: 1022 -> 1766 LOC.  Advanced parameters group
+  exposes method (11 options) / constraints / state_file / hess /
+  wave_propagator / precision / multi-objective Pareto / max_iter.
+- Phase retrieval dock: 41 -> 884 LOC.  Algorithm dropdown (6
+  functions) + 8 controls + convergence plot + preview.
+- Ghost dock: 141 -> 624 LOC.  Path enumeration table + 4 filter
+  knobs + top-10 bar chart + per-path spot diagram + CSV export.
+- Jones pupil dock: 193 -> 404 LOC.  3 tabs (Jones / Stokes /
+  DOP-DOLP-DOCP).
+- Coherence dock: 162 -> 656 LOC.  4 tabs (Schell source /
+  Koehler / Extended source / Mutual coherence).
+
+**1 polish:** Zernike dock gains normalization + weighting
+controls (246 -> 379 LOC).
+
+**Cross-cutting:** `CancellableProgress` + Stop button wired in 4
+docks (optimizer / tolerance / phase retrieval / multiconfig) for 6
+worker classes.  Cancellation granularity matches each library's
+polling cadence.
+
+### Documentation
+
+* New `docs/designer_guide.md` -- dedicated GUI documentation with
+  the full 37-dock library-backing inventory.
+* `Migration-Guide.md` -- v5.4 section on CancellableProgress Stop
+  button (default no-op; user attaches by clicking Stop).
+* `ROADMAP.md` -- Designer GUI section regenerated to reflect the
+  v5.4.0 closures; v5.x ROADMAP fully closed for both library +
+  GUI.
+
+### Phase 5 -- library extensions to retire dock-inline workarounds
+
+The 4 phase-driven dock waves (Phase 2-4) shipped working surfaces
+but left 8 inline workarounds where the library lacked a clean
+primitive.  Phase 5 promotes them into library API:
+
+- **`make_shack_hartmann_wfs(...)`** in `lumenairy.analysis.ao`
+  (NEW): factory returning a `callable(residual) -> measured`
+  suitable for `ao_closed_loop(wfs=...)`.  AO dock now wires the
+  real Shack-Hartmann WFS when the combo is set to
+  `shack_hartmann`.
+- **`zernike_decompose(normalization=, weighting=)`**: two new
+  kwargs accepted by `lumenairy.analysis.zernike.zernike_decompose`.
+  Normalization options OSA / Standard / Noll (Fringe raises
+  NotImplementedError with v5.5 pointer).
+- **`retrace_ghost_path(...)`** in `lumenairy.analysis.ghost`
+  (NEW): explicit per-path raytrace returning image-plane
+  geometry.  Ghost dock spot preview is now a real retrace
+  instead of the synthesised relative-magnitude Gaussian.
+  Surfaced a backward-ray intersection bug in the library's
+  `_intersect_surface` fast path (worked around in `ghost.py`;
+  promotion to `raytrace/intersection.py` is a v5.5 candidate).
+- **`create_four_quadrant_phase_mask()`** +
+  **`create_eight_octant_phase_mask()`** in `lumenairy.elements`
+  (NEW): FQPM and 8OPM builders.  Coronagraph dock consumes the
+  library helpers instead of inline code.
+- **`COATING_MATERIAL_REGISTRY`** +
+  **`get_coating_material_index(material, wavelength)`** in
+  `lumenairy.elements.coatings` (NEW): 12 thin-film materials.
+  Top 4 (MgF2, SiO2, TiO2, Ta2O5) carry real Sellmeier
+  dispersion from refractiveindex.info.
+- **`chebyshev_fit_2d(...)`** in `lumenairy._math.chebyshev`
+  (NEW): 2-D Chebyshev least-squares fit.  Chebyshev-fit dock
+  consumes the library helper instead of inline `chebvander2d +
+  lstsq`.
+- **CHANGELOG archive completion** at v4.13.0 boundary
+  documented explicitly.
+
+Test count: 3943 pass + 19 skip + 1 xfail = 3963 collected
+post-Phase-5 (the +62 net pass / -1 skip vs Phase 4 reflects 55
+new Phase 5 tests).  Net LOC: +13759 / -452 vs v5.3.2 across 52
+files.  ALL deferrals from Phases 2-4 are closed; no further
+v5.4 work remains.
+
+### v5.x ROADMAP status
+
+**After v5.4.0, the v5.x ROADMAP is fully closed** -- both library
+code-work AND Designer GUI.  Remaining horizon is process-only:
+
+- Next audit cycle (AUDIT_V5_4_0_*) -- yours to call.
+- Force-retag discipline retrospective (open question across
+  v5.2.5 / v5.3.0 / v5.3.2 cycles).
+- v5.5 candidates surfaced during Phase 5: backward-ray
+  `_intersect_surface` fix in `raytrace/intersection.py`; Fringe
+  Zernike normalization; pyramid + curvature WFS adapters.
 
 ---
 
