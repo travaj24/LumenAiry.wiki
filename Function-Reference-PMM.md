@@ -209,7 +209,7 @@ Eq. 12), matching `rcwa_jones_1d` per-order to `<1e-3`.
 ```python
 import numpy as np, lumenairy as la
 eps_iso = 2.1 * np.eye(3)
-lc = la.uniaxial_tensor(no=1.5, ne=1.7, theta=0.4, phi=0.0)  # LC director
+lc = la.uniaxial_tensor(n_o=1.5, n_e=1.7, theta=0.4, phi=0.0)  # LC director
 orders, R, T, J = la.pmm_jones_1d(
     period=0.8e-6, eps_ridge=lc, eps_groove=eps_iso,
     n_substrate=1.5, n_superstrate=1.0,
@@ -577,11 +577,14 @@ The anisotropic 2-D solver — `eps_tensor_cell` is `(Sx, Sy, 3, 3)` (full
 tensors, including out-of-plane $xz/yz/zx/zy$ coupling).  Mirror of
 `rcwa_jones_2d`.
 
-All three return a `lumenairy.elements.rcwa.Efficiency2D` — a `tuple`
-subclass that **unpacks as `orders, R, T`** (not a 4-tuple) and carries
-the modal DOF on `.dof`.  For the scalar solvers `orders` is `(M, 2)`
-$(m, n)$ pairs and `R`/`T` are `(M,)`; `pmm_jones_2d` returns
-`(orders, R_eff(2, N), T_eff(2, N), jones_reflection(2, 2))`.
+The two **scalar** solvers (`pmm_efficiency_2d`, `pmm_efficiency_2d_cell`)
+return a `lumenairy.elements.rcwa.Efficiency2D` — a `tuple` subclass that
+**unpacks as `orders, R, T`** (not a 4-tuple) and carries the modal DOF on
+`.dof`; here `orders` is `(M, 2)` $(m, n)$ pairs and `R`/`T` are `(M,)`.
+The anisotropic `pmm_jones_2d` instead returns a plain **4-tuple**
+`(orders, R_eff(2, N), T_eff(2, N), jones_reflection(2, 2))` (row 0 =
+incident $E_x$, row 1 = incident $E_y$) — like `rcwa_jones_2d`, it does
+**not** wrap in `Efficiency2D` and carries no `.dof`.
 
 ```python
 res = la.pmm_efficiency_2d(

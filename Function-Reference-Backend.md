@@ -131,8 +131,9 @@ to_numpy(x) -> ndarray   # always numpy
 ```
 
 Bring an array back to host memory as a NumPy array.  Idempotent
-on NumPy arrays.  For CuPy: triggers a device→host transfer.
-For JAX: calls `np.asarray(jax.device_get(x))`.
+on NumPy arrays.  For CuPy: triggers a device→host transfer via
+`cupy.asnumpy(x)`.  For JAX: calls `np.asarray(x)`, which
+materialises and copies the array to the host.
 
 > **Blocking — why it matters.**  GPUs and JAX run work *lazily*:
 > you queue operations and they execute in the background while

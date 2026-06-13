@@ -435,11 +435,13 @@ $$
 full geometry yields the *pure* scaled optical Fourier transform with
 **no residual quadratic-phase factor** on the output (matching the
 ABCD on *both* the matrix and the field).  If you instead want the
-hardware "lens-then-propagate" back-focal-plane shortcut — which *does*
-carry an output-plane quadratic phase and whose ABCD is
+single-lens back-focal-plane shortcut — which *does* carry an
+output-plane quadratic phase and whose ABCD is
 $\bigl(\begin{smallmatrix}1 & f \\ -1/f & 0\end{smallmatrix}\bigr)$,
 not the anti-diagonal — compose it explicitly as
-`ThinLens(f) * FreeSpace(f)`.  The two `FreeSpace` legs use
+`ThinLens(f) * FreeSpace(f)` (recall `*` applies the right factor
+first, so this drifts one focal length *then* applies the lens; its
+$D = 0$ marks the input as one focal length in front of the lens).  The two `FreeSpace` legs use
 `method='auto'` (the dispatcher picks Fresnel at typical optical
 scales); the 3-stage chain is anamorphic-safe by composition because
 each `FreeSpace` leg forces ASM on non-square grids.

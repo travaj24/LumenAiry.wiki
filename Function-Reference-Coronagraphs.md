@@ -31,7 +31,7 @@ blocks, grouped by where they act and how they act:
   actually report.
 
 They live in
-[`lumenairy.elements`](Function-Reference#optical-elements-lumenairy-elements)
+[`lumenairy.elements`](Function-Reference#optical-elements-lumenairyelements)
 and are exposed at the top level (`la.apply_lyot_focal_plane_mask`,
 `la.apply_vortex_phase_mask`, `la.apply_lyot_stop`,
 `la.apply_apodized_pupil`, `la.create_four_quadrant_phase_mask`,
@@ -383,7 +383,7 @@ apply_lyot_stop(E_in, dx, *, outer_diameter, inner_diameter=0.0,
 Downstream pupil annular aperture used in the pupil plane
 following a coronagraphic focal-plane mask.  Functionally
 equivalent to
-[`apply_aperture(..., shape='annular', ...)`](Function-Reference#optical-elements-lumenairy-elements)
+[`apply_aperture(..., shape='annular', ...)`](Function-Reference#optical-elements-lumenairyelements)
 but named to match coronagraph literature and given a more
 ergonomic kwarg surface.
 
@@ -414,7 +414,7 @@ Rule of thumb: for a hard-edge focal plane mask use
 `outer = 0.95 D` and the same `inner = 0`.  Specialty designs
 (shaped-pupil, APLC) need design-specific stops; build them
 directly via
-[`apply_aperture`](Function-Reference#optical-elements-lumenairy-elements)
+[`apply_aperture`](Function-Reference#optical-elements-lumenairyelements)
 with a custom mask.
 
 ---

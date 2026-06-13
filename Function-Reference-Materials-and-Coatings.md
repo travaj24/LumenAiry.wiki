@@ -283,7 +283,7 @@ $$
 
 ```python
 from lumenairy import get_glass_index_complex
-nc = get_glass_index_complex('N-BK7', 1.31e-6)   # ~1.5066 + 0j (lossless)
+nc = get_glass_index_complex('N-BK7', 1.31e-6)   # ~1.5036 + ~0j (kappa ~ 0)
 kappa = nc.imag
 ```
 
@@ -306,7 +306,7 @@ flint.
 
 ```python
 from lumenairy import list_glasses, search_glasses
-search_glasses('LASF')   # ['N-LASF31A', 'N-LASF40', ..., 'S-LAH79', ...]
+search_glasses('LASF')   # ['E-LASF016', 'J-LASF09A', 'N-LASF31A', 'N-LASF40', ...]
 ```
 
 ### The registry data structures

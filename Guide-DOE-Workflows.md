@@ -42,7 +42,7 @@ This is the single most important rule in this guide.  If your `.zmx` (or hand-b
 
 ```python
 # WRONG -- the DOE phase is silently dropped
-E_out = la.apply_real_lens(E_in, rx_full, wavelength=wl, dx=dx)
+E_out = la.apply_real_lens(E_in, prescription=rx_full, wavelength=wl, dx=dx)
 ```
 
 The reason: `apply_real_lens` walks the prescription surface-by-surface and applies `(n2 - n1) * sag` as the per-surface phase.  At a `Diffractive` surface it sees `glass_before == glass_after == 'air'`, computes `(n2 - n1) * sag = 0`, and applies **zero phase**.  The ray-traced variants (`apply_real_lens_traced`, `apply_real_lens_maslov`) do the same thing -- the ray tracer only accumulates geometric path length, not grating phase.
@@ -129,7 +129,7 @@ This is the same phase as `la.apply_thin_lens` would impose, but pre-baked as a 
 | `la.create_fresnel_zone_plate(N, dx, f, wl, *, binary, n_zones, center)` | amplitude / phase zone plate |
 | `la.create_microlens_array(N, dx, n_lenslets, pitch, focal_length, wavelength)` | square-aperture lenslet grid (`n_lenslets^2` converging lenslets, phase only inside each cell) |
 
-Every lens factory takes a `center=(xc, yc)` offset (metres) so you can place the focal peak off-axis -- e.g. `create_fresnel_zone_plate(..., center=(50e-6, 0.0))` lands the peak at $+50\,\mu$m in $x$.  `create_microlens_array` is the one to reach for when you need a Shack-Hartmann-style array of identical sub-lenses rather than a single focusing element.
+The three single-focus factories (`create_diffractive_lens`, `create_kinoform`, `create_fresnel_zone_plate`) each take a `center=(xc, yc)` offset (metres) so you can place the focal peak off-axis -- e.g. `create_fresnel_zone_plate(..., center=(50e-6, 0.0))` lands the peak at $+50\,\mu$m in $x$.  `create_microlens_array` has no `center` argument (its lenslets are auto-centred on a regular grid); reach for it when you need a Shack-Hartmann-style array of identical sub-lenses rather than a single focusing element.
 
 ---
 

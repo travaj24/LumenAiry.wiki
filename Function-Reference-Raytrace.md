@@ -946,22 +946,25 @@ references for the destinations.
 ### `prescription_summary`
 
 ```python
-prescription_summary(prescription) -> str
+prescription_summary(prescription, wavelength, units='mm') -> None
 ```
 
-Human-readable per-surface table — radius, glass, thickness,
-clear aperture.  Print this any time you load or build a
-prescription to confirm it matches your intent.
+**Prints** (does not return) a human-readable system summary —
+name, wavelength, surface count, EFL / BFL / FFL, the ABCD matrix,
+and the aperture / f-number.  Call this any time you load or build a
+prescription to confirm it matches your intent.  Requires
+`wavelength` (the focal lengths are dispersion-resolved at it).
 
 ### `trace_summary`
 
 ```python
-trace_summary(trace_result) -> str
+trace_summary(trace_result, units='mm') -> None
 ```
 
-Per-surface ray statistics: positions, angles, accumulated `opd`,
-and per-`error_code` counts (how many rays are `RAY_OK` /
-`RAY_TIR` / `RAY_APERTURE` / … at each surface).
+**Prints** (does not return) post-trace statistics: wavelength,
+surface count, alive/total ray count with the per-`error_code`
+loss breakdown (`RAY_TIR` / `RAY_APERTURE` / `RAY_MISSED_SURFACE` /
+`RAY_NAN`), spot centroid, RMS spot radius, and geometric radius.
 
 ---
 

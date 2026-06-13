@@ -134,7 +134,7 @@ for entry in fp:
               f"r_max = {r_max*1e3:.3f} mm")
 ```
 
-The returned list holds one `SurfaceFootprint` dataclass per surface, each carrying a list of `FieldFootprint` dataclasses (one per field angle).  Both classes are in `analysis.field.__all__`, re-exported at top level, and support **both** dict-style subscript (`entry['fields'][0]['x']`, the 4.4 back-compat path) **and** attribute access (`entry.fields[0].x`), plus `.keys()`, `.items()`, and `.get()` -- so `entry['semi_diameter']` and `entry.semi_diameter` are the same thing.
+The returned list holds one `SurfaceFootprint` dataclass per surface, each carrying a list of `FieldFootprint` dataclasses (one per field angle).  Both classes are defined in `analysis.field` and re-exported at the top level (`la.SurfaceFootprint`, `la.FieldFootprint`), and support **both** dict-style subscript (`entry['fields'][0]['x']`, the 4.4 back-compat path) **and** attribute access (`entry.fields[0].x`), plus `.keys()`, `.items()`, and `.get()` -- so `entry['semi_diameter']` and `entry.semi_diameter` are the same thing.
 
 The chief-ray plus concentric-ring sampling matches the convention used by `la.spot_diagram_vs_field` -- the two are easy to compare side-by-side.  Output is in **each surface's own local frame**, which for un-folded designs means simply `(x, y)` in the surface vertex's plane.  For world-frame folded designs (built via `la.world_surfaces_from_prescription`) the local frame is rotated; use `surf.world_origin + surf.world_R @ local` if you want world coordinates.
 
@@ -163,7 +163,7 @@ for entry in sd:
     # entry['result'] is the full TraceResult for further analysis
 ```
 
-Each entry is a `SpotDiagramField` dataclass (in `analysis.field.__all__`, re-exported at top level) supporting both `entry['rms_radius']` (4.4 dict back-compat) and `entry.rms_radius` access, plus `.keys()`, `.items()`, and `.get()`.
+Each entry is a `SpotDiagramField` dataclass (defined in `analysis.field`, re-exported at the top level as `la.SpotDiagramField`) supporting both `entry['rms_radius']` (4.4 dict back-compat) and `entry.rms_radius` access, plus `.keys()`, `.items()`, and `.get()`.
 
 For visualisation, the underlying `TraceResult` has `image_rays.x`, `image_rays.y` (image-plane positions) and `image_rays.alive` (vignetting mask).  Plot one scatter per field, optionally with the Airy disc radius `1.22 * lambda * F_number` (where `F_number = f / D`) overlaid as a circle to see whether the spot is diffraction-limited.
 
@@ -289,12 +289,17 @@ you care where the two line-foci actually land on it.
 > **Dome-and-cloth picture.**  Think of the Petzval surface as a curved
 > *dome* that a perfectly-corrected (astigmatism-free) image would drape
 > over.  **Astigmatism** is then the gap between **two cloth layers**
-> draped on that dome: the tangential focal surface and the sagittal
-> focal surface.  When astigmatism is zero the two layers coincide and
-> sit exactly on the Petzval dome.  When astigmatism is large they
-> separate, and the Petzval dome lies *between* them -- which is exactly
-> why a system with significant astigmatism shows the Petzval surface
-> sitting between the two field-curvature curves.
+> that peel up off that dome: the sagittal focal surface and the
+> tangential focal surface.  When astigmatism is zero the two layers
+> coincide and sit exactly on the Petzval dome.  As astigmatism grows
+> they both lift off the dome *on the same side* -- and classically the
+> tangential layer lifts **three times** as far as the sagittal one
+> ($z_T - z_P = 3\,(z_S - z_P)$).  So the order along the axis is
+> Petzval dome, then sagittal surface, then tangential surface: the
+> **sagittal** surface lies between the Petzval dome and the tangential
+> surface, not the other way round.  (The Petzval dome is the reference
+> the two field-curvature curves are measured *from*, so it sits at the
+> inner edge of the pair, not between them.)
 
 ### `field_aberration_sweep` -- the real-ray sweep
 
@@ -331,7 +336,7 @@ The call has three tunables beyond the rays themselves:
 
 Like `relative_illumination`, this sweep aims each field's chief ray through the **entrance-pupil centre** (v4.11.2), so mid-stop and rear-stop systems report the correct astigmatism; for a front-stop system this is a no-op.
 
-**Petzval vs real-ray field curvature.**  The Petzval surface is the paraxial limit -- the surface on which a stigmatic image would lie in a system that had been corrected for astigmatism.  The real-ray sagittal / tangential focus shifts include both the Petzval curvature **and** astigmatism contributions, so a system with significant astigmatism shows a Petzval surface lying between the two field-curvature curves (the dome-and-cloth picture above).  The companion paraxial `la.seidel_field_sweep` gives the same quantities via the Hopkins S3/S4 sums; the two should agree at small field angles for well-corrected systems, with differences growing as higher-order aberrations enter.
+**Petzval vs real-ray field curvature.**  The Petzval surface is the paraxial limit -- the surface on which a stigmatic image would lie in a system that had been corrected for astigmatism.  The real-ray sagittal / tangential focus shifts include both the Petzval curvature **and** astigmatism contributions, so a system with significant astigmatism shows the sagittal and tangential surfaces peeling off the Petzval surface on the same side -- the tangential one displaced three times as far as the sagittal (so the sagittal surface sits between the Petzval surface and the tangential surface; see the dome-and-cloth picture above).  The companion paraxial `la.seidel_field_sweep` gives the same quantities via the Hopkins S3/S4 sums; the two should agree at small field angles for well-corrected systems, with differences growing as higher-order aberrations enter.
 
 For a flat-field photographic objective, the design goal is `R_p -> inf` AND `astigmatism -> 0` simultaneously -- ordinarily achieved by combining positive and negative elements of complementary Petzval contribution (a flat-field doublet, a Cooke triplet, etc.).
 

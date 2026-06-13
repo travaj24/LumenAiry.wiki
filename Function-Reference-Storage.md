@@ -400,9 +400,10 @@ under `/field`.  See [`preserve_dtype`](#storage-precision-preserve_dtype) for t
 load_field_h5(filepath) -> (E, metadata)
 ```
 
-Inverse of `save_field_h5`.  Raises `KeyError` with the message
-`'file is a multi-plane container; use load_planes()'` if the
-file is a multi-plane container — the redirect is self-documenting.
+Inverse of `save_field_h5`.  If the file has no `/field` dataset
+(e.g. it is a multi-plane container), raises `KeyError` whose
+message names the file and redirects you to `load_planes` — the
+error is self-documenting.
 
 ### `save_planes_h5`
 
@@ -506,10 +507,9 @@ class TempFieldStore:
 Context-managed scratch HDF5 store.  Drops large complex fields to
 disk (uncompressed for speed, chunked for partial loads) and gives
 you a string handle to `load()` them back later.  The handle
-format is an HDF5 dataset path within the temp file, e.g.
-`'/scratch/field_0001'` — opaque to most users, but inspect-able
-with `h5py` if you need to debug.  The temp file is deleted on
-context exit.
+is the dataset name within the temp file, e.g. `'tmp_0001'` —
+opaque to most users, but inspect-able with `h5py` if you need to
+debug.  The temp file is deleted on context exit.
 
 **Disk usage.**  TempFieldStore writes complex128 fields
 uncompressed for speed.  The arithmetic is the whole table: a
@@ -550,8 +550,10 @@ with la.TempFieldStore() as store:
 # temp file removed here
 ```
 
-This is what `apply_real_lens_traced`'s parallel-amplitude path
-uses internally to keep peak RAM bounded on very large grids.
+Reach for this to keep peak RAM bounded when a workflow must hold
+several large complex fields live at once on very large grids —
+park the ones you are not actively touching on disk and reload them
+on demand.
 
 ---
 

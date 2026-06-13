@@ -206,9 +206,14 @@ wavelength=..., ...)` is also available.
 
 **Via the unified dispatcher.**  HFPI is also reachable through the
 smart-method front door
-`la.propagate(E_in, z=..., wavelength=..., dx=..., method='hfpi',
-aperture_radius=..., z_aperture_to_output=..., n_paths=...)` (note
-that `z`, `wavelength`, and `dx` are keyword-only on `propagate`).
+`la.propagate(E_in, wavelength=..., dx=..., method='hfpi',
+z_to_aperture=..., aperture_radius=..., z_aperture_to_output=...,
+n_paths=...)` (note that `wavelength` and `dx` are keyword-only on
+`propagate`).  In the bare-aperture (no-prescription) `'hfpi'` route
+the dispatcher forwards every extra kwarg straight to
+`propagate_hfpi_freespace_aperture`, so you pass the first leg as its
+native `z_to_aperture=` keyword — the dispatcher's own top-level `z=`
+argument is **not** consumed by this route, so do not rely on it here.
 The auto-selector routes a prescription that contains a DOE / hard
 diffractive surface to `'hfpi'` automatically, and the deterministic
 Van-Vleck propagator is reachable as `method='hf'`.  `VALID_METHODS`
@@ -455,7 +460,7 @@ place:
 
 ## Validation
 
-The `validation/test_hfpi.py` suite verifies HFPI against:
+The `validation/propagators/test_hfpi.py` suite verifies HFPI against:
 
 * Far-field plane wave through a 1 mm circular aperture at
   $\lambda = 1.31$ µm: Airy first-zero position matches the

@@ -133,11 +133,12 @@ diameter.
 
 The expected D4σ for a Gaussian with $w_0 = 1$ mm is
 $D4\sigma = 2 w_0 = 2.0$ mm — not $\sqrt{2}\,w_0$.  (Numerically: the
-code computes $4\sqrt{\operatorname{Var}}$; with field std
-$\sigma_{\text{field}}$ that is $4\sigma_{\text{field}}$, and since
-$w_0 = \sqrt{2}\,\sigma_{\text{field}}$ this equals
-$2\sqrt{2}\,\sigma_{\text{field}} = 2 w_0$.)  Confirm the print reads
-2.000 mm.
+code computes $4\sqrt{\operatorname{Var}}$ of the **intensity**
+distribution.  The intensity $|E|^2 \propto e^{-r^2/\sigma_{\text{field}}^2}$
+is itself a Gaussian with std $\sigma_I = \sigma_{\text{field}}/\sqrt{2}$,
+so $4\sqrt{\operatorname{Var}} = 4\sigma_I = 2\sqrt{2}\,\sigma_{\text{field}}$,
+and since $w_0 = \sqrt{2}\,\sigma_{\text{field}}$ this equals
+$2 w_0$.)  Confirm the print reads 2.000 mm.
 
 `create_gaussian_beam` defaults to `normalize='peak'` (unit **peak
 amplitude**), so without an explicit choice `beam_power` would **not**

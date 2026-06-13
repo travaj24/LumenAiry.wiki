@@ -25,7 +25,7 @@ This page documents two solver-independent geometry tools:
 
 | You want… | Use |
 |---|---|
-| Draw a coated-grating cross-section once, feed both solvers | [`SegmentStackGeometry`](#segmentstackgeometry) |
+| Draw a coated-grating cross-section once, feed both solvers | [`SegmentStackGeometry`](#the-mental-model) |
 | A multi-ridge tapered tooth region about fixed centres | [`add_ridges`](#add_ridges) |
 | An explicit band of labelled x-intervals | [`add_band`](#add_band) |
 | A conformal film hugging tops + walls + floors | [`coat`](#coat) |

@@ -38,6 +38,7 @@
 - [[Function Reference Adaptive Optics]]
 - [[Function Reference Polarization]]
 - [[Function Reference Coronagraphs]]
+- [[Diffractive-Optical-Elements]]
 - [[Function-Reference-Operator-Algebra]]
 - [[Function-Reference-Materials-and-Coatings]]
 - [[Function Reference Storage]]

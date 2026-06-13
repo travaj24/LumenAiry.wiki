@@ -32,7 +32,7 @@ PSF.
 | Build a reusable Chebyshev fit | [`fit_canonical_polynomials`](#fit_canonical_polynomials) |
 | Solve the chief-ray Newton equation directly | [`solve_envelope_stationary`](#solve_envelope_stationary) |
 | Cartesian polynomial coefficients of LG / HG modes | [`lg_polynomial`](#lg_polynomial), [`hg_polynomial`](#hg_polynomial) |
-| Evaluate / decompose LG / HG fields | [`evaluate_lg_mode`](#evaluate_lg_mode), [`decompose_lg`](#decompose_lg), [`evaluate_hg_mode`](#evaluate_hg_mode), [`decompose_hg`](#decompose_hg) |
+| Evaluate / decompose LG / HG fields | [`evaluate_lg_mode`](#evaluate_lg_mode-evaluate_hg_mode), [`decompose_lg`](#decompose_lg-decompose_hg), [`evaluate_hg_mode`](#evaluate_lg_mode-evaluate_hg_mode), [`decompose_hg`](#decompose_lg-decompose_hg) |
 | Name the classical aberration for an LG index | [`lg_seidel_label`](#lg_seidel_label) |
 | 2-D Gaussian Wick moments under complex covariance | [`gaussian_moment_2d`](#gaussian_moment_2d), [`gaussian_moment_table_2d`](#gaussian_moment_table_2d) |
 | Direct HF quadrature **without** the saddle-point approximation | [`propagate_hf_chebyshev_quadrature`](#propagate_hf_chebyshev_quadrature), [`fit_hf_polynomials`](#fit_hf_polynomials), [`HFPolyFit`](#hfpolyfit) |

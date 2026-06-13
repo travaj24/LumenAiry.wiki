@@ -631,14 +631,19 @@ J(\mathbf{r}_1, \mathbf{r}_2) = \big\langle E(\mathbf{r}_1)\,E^*(\mathbf{r}_2)\b
 $$
 
 i.e. the **first** argument is un-conjugated and the **second** is
-conjugated.  `PartialCoherenceMCF.from_ensemble` builds
-$J = \tfrac{1}{n_r}\,E_\mathrm{mat}^{\mathsf H} E_\mathrm{mat}$ and
-`mutual_coherence` builds $\Gamma = \tfrac{1}{n}\,\text{rows}^{\mathsf T}\,
-\text{rows}^*$ — both giving the conjugation ordering above.  This matters
-for *phase-sensitive* consumers (the argument of $\mu$, Wolf–Mandel
-imaging): the conjugate of this quantity has the off-diagonal phases
-flipped.  Either ordering is Hermitian, so a sign slip here is *silent* in
-$|\mu|$ — only the phase betrays it.
+conjugated.  `mutual_coherence` builds $\Gamma = \tfrac{1}{n}\,
+\text{rows}^{\mathsf T}\,\text{rows}^*$, which realises exactly this
+ordering ($\Gamma_{ij} = \langle E(x_i)\,E^*(x_j)\rangle$).  Note that
+`PartialCoherenceMCF.from_ensemble` builds
+$J = \tfrac{1}{n_r}\,E_\mathrm{mat}^{\mathsf H} E_\mathrm{mat}$, i.e.
+$J_{ab} = \langle E^*(\mathbf{r}_a)\,E(\mathbf{r}_b)\rangle$ — the
+**conjugate transpose** of the convention above (first argument
+conjugated).  This matters only for *phase-sensitive* consumers (the
+argument of $\mu$, Wolf–Mandel imaging): $J$ and $\Gamma$ carry the
+off-diagonal phases with opposite sign.  Both forms are Hermitian, so the
+difference is *silent* in the intensity diagonal and in $|\mu|$ — only the
+phase of $\mu$ betrays it, and a downstream phase comparison across the two
+builders must account for the conjugation.
 
 ### `create_annular_incoherent_source` takes RADII, not diameters
 

@@ -304,7 +304,8 @@ $\mathrm{weight}\times\big((\mathrm{efl}-\mathrm{target})/\mathrm{target}\big)^2
 The residual is *relative* (fractional focal-length error), so a
 single `weight` behaves the same whether you are pinning a 10 mm or
 a 1 m focal length.  When `target = 0` (collimator / afocal), it
-falls back to $\mathrm{weight}\times\mathrm{efl}^2$ so pushing EFL
+falls back to the squared optical power
+$\mathrm{weight}\times(1/\mathrm{efl})^2$ (dioptres²) so pushing EFL
 toward infinity drives the merit to zero.
 
 #### `BackFocalLengthMerit`

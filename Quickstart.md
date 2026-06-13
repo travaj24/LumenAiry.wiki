@@ -90,7 +90,10 @@ when you want to pin the method, or use `lm.asm_propagate` to auto-pick
 auto-promotes to the MFT variants), `accuracy='fast'|'balanced'|'accurate'`
 to bias the `'auto'` choice, and `return_result=True` to wrap the
 output in a `PropagationResult` carrying `dx`, `wavelength`, and
-`method`. Negative `z` is routed forward-only. See
+`method`. Under `method='auto'`, negative `z` (back-propagation) is
+routed to ASM — the only auto-selectable kernel that runs in reverse;
+the forward-only kernels (`sas` / `fresnel` / `fraunhofer` / `rs`)
+reject `z < 0` if you pick them by name. See
 [[Function-Reference-Propagation]] for the full table.
 
 ## Add a thin lens

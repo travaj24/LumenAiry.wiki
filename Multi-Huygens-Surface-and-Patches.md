@@ -378,8 +378,10 @@ $$
 E_{\text{out}}(x,y) = \frac{\sum_i F_i(x,y)\,W_i(x,y)}{\sum_i W_i(x,y)},
 $$
 
-with a small-weight floor (`weight_total` is clamped at `1e-12` before
-the divide). Because we divide by the **total** weight, the effective
+with a zero-coverage guard (where `weight_total <= 1e-12` — i.e. a gap
+no patch reaches — the divisor is replaced by `1.0`, leaving that
+already-near-zero pixel near zero instead of dividing by zero). Because
+we divide by the **total** weight, the effective
 weights sum to 1 by construction at every pixel **for any overlap** —
 this is not a "50%-overlap partition of unity" nor a Voronoi scheme.
 
@@ -509,11 +511,14 @@ the two subsystems:
 - [[Phase-Space-Asymptotic-Propagator]] — the per-patch canonical-fit
   math (the $\Phi(s_2, v_2)$ and back-map $s_1(s_2, v_2)$ polynomials
   the asymptotic propagator uses).
-- [[Physics-VII-Phase-Space-and-Asymptotic#7-subaperture-decomposition-for-hybrid-wave-ray-pipelines]]
-  — the textbook treatment of patch-grid arithmetic, with the same
-  `patches_for_box` worked example: a 2 mm box of 0.5 mm patches at 25%
-  overlap gives a 5×5 grid via
-  $n = \lceil W / (w(1-\text{overlap}))\rceil$.
+- [[Physics-VII-Phase-Space-and-Asymptotic#7-subaperture-decomposition-for-hybrid-waveray-pipelines]]
+  — the textbook treatment of patch-grid arithmetic. Note that
+  §7 asks the *coverage* question (how many patches you must **request**
+  to span a box) and answers it with
+  $n = \lceil (W - w) / (w(1-\text{overlap}))\rceil + 1$: covering a 2 mm
+  box with 0.5 mm patches at 25% overlap needs `n_patches=(5, 5)`. That
+  is a different quantity from the `n = \lceil W / (w(1-\text{overlap}))\rceil`
+  that `patches_for_box` uses internally to tile a box it is *given*.
 - [[Physics-VII-Phase-Space-and-Asymptotic#6-multi-huygens-surface-cascading-hfpi-across-a-system]]
   — the MHS / cascaded-HFPI treatment.
 - [[Function-Reference-Storage]] — `replay_run`, `append_plane`, and

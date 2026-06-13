@@ -66,8 +66,8 @@ separate window — multi-monitor friendly.
 
 ## Workflow: design a lens from scratch
 
-**Workspace tab: Design.**  Default docks are 2D Layout, 3D Layout,
-System Data, Library.
+**Workspace tab: Design.**  Default docks are System Data, 2D Layout,
+3D Layout, Library, Snapshots.
 
 1. **Insert your first element.**  *Insert > Lens > plano-convex /
    biconvex / achromat / cylindrical / biconic* (or `Ctrl+L` for
@@ -117,8 +117,8 @@ only** (skip the wave-optics leg so big edits stay snappy), or
 
 ## Workflow: optimize a design
 
-**Workspace tab: Optimize.**  Default docks are 2D Layout, Optimizer,
-Sliders.
+**Workspace tab: Optimize.**  Default docks are Optimizer, Sliders,
+Spot Diagram, Ray Fan / OPD, PSF / MTF, System Data, Snapshots.
 
 1. **Pick variables.**  Either click *Add variable* in the Optimizer
    dock (checkbox grid: rows are surfaces, columns are
@@ -165,8 +165,9 @@ resolve cleanly.
 
 ## Workflow: analyze a finished design
 
-**Workspace tab: Analysis.**  Default docks are 2D Layout, Spot
-Diagram, Ray Fan / OPD, System Data, PSF / MTF.
+**Workspace tab: Analysis.**  Default docks are Spot Diagram, Ray Fan
+/ OPD, PSF / MTF, Distortion, Spot vs Field, Field Browser, Footprint,
+Through-focus, Caustic.
 
 One-keystroke launchers from the *Analysis* menu:
 
@@ -206,8 +207,9 @@ One-keystroke launchers from the *Analysis* menu:
 
 ## Workflow: high-contrast imaging
 
-**Workspace tab: Wave Optics.**  Default docks are 2D Layout, Wave
-Optics, Zernike, Interferometry.
+**Workspace tab: Wave Optics.**  Default docks are Wave Optics,
+Zernike, Phase Retrieval, Interferometry, Jones Pupil, Partial
+Coherence.
 
 The Wave Optics dock is the centre of gravity.  Two tabs:
 
@@ -264,8 +266,8 @@ work.
 
 ## Workflow: tolerancing
 
-**Workspace tab: Tolerancing.**  Default docks are 2D Layout,
-Tolerance, Sensitivity.
+**Workspace tab: Tolerancing.**  Default docks are Tolerance,
+Sensitivity, Spot Diagram, Optimizer, Multi-Config, Diagnostics.
 
 1. **Rank what matters.**  Open the Sensitivity dock and pick an
    output metric (RMS spot, EFL, Strehl, ...).  The bar chart
@@ -307,8 +309,8 @@ For the scripting equivalent without the GUI, see
 
 ## Materials workflow
 
-**Workspace tab: Materials.**  Default docks are Materials, Glass
-Map.
+**Workspace tab: Materials.**  Default docks are Materials, Glass Map,
+System Data, Optimizer.
 
 The Materials dock is a `refractiveindex.info`-backed glass picker.
 Browse by family or by Abbe number; the Glass Map shows the
@@ -383,7 +385,7 @@ links below show the script-level entry point each dock wraps.
   configurations via `MultiPrescriptionParameterization` in
   [[Function-Reference-Optimization]].
 * **Richards-Wolf** — high-NA vector-diffraction PSF; drives
-  [`richards_wolf_focus`](Function-Reference-Analysis#vector--richards-wolf-focusing)
+  [`richards_wolf_focus`](Function-Reference-Analysis#vector--richardswolf-focusing)
   / `debye_wolf_psf`.
 * **Partial Coherence (Köhler)** — extended-source imaging via
   [`koehler_image`](Function-Reference-Analysis#coherence-and-partial-coherence-imaging)
@@ -402,7 +404,7 @@ links below show the script-level entry point each dock wraps.
   / `lg_seidel_label` from [[Function-Reference-Asymptotic]].
 * **Thin grating** (objectName `thin_grating`) — 1-D thin-grating
   efficiency with a wavelength-sweep plot; drives
-  [`thin_grating_efficiency_1d`](Function-Reference-Analysis#rcwa-adjacent-grating-analysis)
+  [`thin_grating_efficiency_1d`](Function-Reference-Analysis#grating-efficiency-thin-grating-scalar-approximation)
   + `grating_efficiency_vs_wavelength`.  This dock is a *scalar*
   thin-element approximation — fast, but it does not solve
   Maxwell's equations across the grating.  For rigorous diffraction

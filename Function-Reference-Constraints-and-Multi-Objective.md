@@ -200,16 +200,17 @@ c = Constraint(fun=bfl_at_least_5mm, lb=5e-3, ub=None,
                label='BFL >= 5 mm')
 
 result = la.design_optimize(
-    param, merit_terms=[la.SpotSizeMerit(weight=1.0)],
+    param, merit_terms=[la.SpotSizeMerit(max_rms_radius=5e-6, weight=1.0)],
     wavelength=587.56e-9, method='SLSQP',   # SLSQP honours the wall
     constraints=[c])
 
 best = result.prescription                  # plug straight into apply_real_lens
 ```
 
-The chosen prescription comes back on `result.prescription` (a
-`DesignResult`; see [[Function Reference Optimization]]) and feeds
-directly into [`apply_real_lens`](Function-Reference-Lenses#apply_real_lens).
+`design_optimize` returns a `DesignResult` (see
+[[Function Reference Optimization]]); the chosen prescription comes back
+on its `result.prescription` field and feeds directly into
+[`apply_real_lens`](Function-Reference-Lenses#apply_real_lens).
 
 ---
 
@@ -297,7 +298,7 @@ pymoo's NSGA-II (in `lumenairy/optimize/multi_objective.py`).
 - **`progress`** *(callable, optional)* — `progress(stage, frac, msg)`
   invoked per generation with `stage='design_optimize_multi_objective'`
   and `frac = gen / n_generations`.  Matches the
-  [`ProgressCallback`](Function-Reference-Optimization#progress)
+  [`ProgressCallback`](Function-Reference#progress-reporting-lumenairyprogress)
   protocol.
 - **`verbose`** *(bool, default False)* — forwarded to pymoo's
   `minimize(verbose=...)`.
@@ -440,7 +441,7 @@ populated by `design_optimize` on `EvaluationContext`).
 **Pairs with `needs_ray=False`.**  The geometric ray leg has no meaning
 without a prescription, so a `RawParameterization` must be used with
 merit terms that set `needs_ray=False` (the
-[`MeritTerm`](Function-Reference-Optimization#meritterm) opt-out flag
+[`MeritTerm`](Function-Reference-Optimization#the-merit-term-zoo) opt-out flag
 that skips the system-ABCD / EFL / BFL / Seidel leg).  Pairing it with a
 `needs_ray=True` merit raises a clear error in `design_optimize`.
 

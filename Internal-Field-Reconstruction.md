@@ -319,8 +319,13 @@ harmonic, propagating *and* evanescent).  Contrast this with the
 far-field reconstruction `RCWAResult.to_multiorder_field`, which keeps
 **only the propagating orders** ($\mathrm{Re}(k_z) > 0$) because an
 evanescent carrier would be a non-physical fast-oscillating plane wave
-far from the structure.  If you compare a near-field slice against a
-far-field reconstruction, this is why they differ near sharp features.
+far from the structure.  (The raw per-order data behind that bridge is
+`RCWAResult.per_order_amplitudes(port=...)`, which returns the per-order
+tangential `Ex`/`Ey` amplitudes and normalised `kx`/`ky`/`kz` — the
+tangential amplitudes alone are *not* an efficiency; recovering one needs
+the Poynting weight $\mathrm{Re}(k_{z,m}/k_{z,\mathrm{inc}})$.)  If you
+compare a near-field slice against a far-field reconstruction, this is why
+they differ near sharp features.
 
 ### The longitudinal $E_z$ / $H_z$ note
 
