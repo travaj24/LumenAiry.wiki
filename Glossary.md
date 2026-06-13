@@ -5,6 +5,17 @@ for the most-asked questions in the issue tracker.
 
 ## When to use which propagator?
 
+**The one-line intuition.** The headline test `z << L² / (N·λ)` is just
+the *near-field* condition in disguise: if the propagation distance `z`
+is short compared to (aperture-size)² / wavelength, the wave has **not
+yet spread into a far-field diffraction pattern**, every plane-wave
+component still matters, and the angular spectrum method (ASM) re-sums
+all of them *exactly* — making it the safe default.  The cheaper
+single-FFT methods are approximations that assume the wave is already
+mostly forward-going: **ASM = re-sum every plane wave exactly;
+Fresnel / Fraunhofer = drop the steep angles and assume a paraxial,
+already-spreading wave.**
+
 | Regime / question | Use |
 |---|---|
 | **Near-field / general-purpose** (`z << L² / (N·λ)`) | [`angular_spectrum_propagate`](Function-Reference-Propagation#angular_spectrum_propagate) — the workhorse.  Exact within scalar diffraction theory. |
@@ -35,6 +46,18 @@ for the most-asked questions in the issue tracker.
   at coordinate `(0, 0)`.
 
 ## How does "focal-plane zoom" actually work?
+
+**The camera analogy.** Think of the natural-FFT propagator as a camera
+with a **fixed zoom and a fixed frame**: you get whatever pixel pitch the
+transform hands you (`λ·z / (N·dx)`), and the only way to zoom in is to
+make the input grid bigger by zero-padding — which is wasteful.  The
+**MFT** (Bluestein chirp-Z) is a camera with **continuous zoom and pan**:
+you dial in exactly the output pixel pitch, number of pixels, and centre
+you want, and it computes only those pixels.  Why you would ever want
+this beyond cost: to Nyquist-sample a diffraction-limited PSF core you
+need a few pixels across `λ·f/D`, which is *far finer* than the natural
+FFT pitch — the FFT either can't reach it or wastes a giant zero-padded
+grid getting there.
 
 The natural-FFT propagator (`fresnel_propagate` / `fraunhofer_propagate`)
 forces output sampling
@@ -84,17 +107,31 @@ pitch differs).
 - **Mueller matrix** — 4×4 real matrix on Stokes vectors.  For
   **non-depolarising** elements LumenAiry builds a Mueller via
   `stokes_parameters(apply_jones_matrix(jf, J))` for any Jones
-  $J$.  General depolarising optics (partial polarisers,
-  scattering surfaces) cannot be reduced to a single Jones
-  matrix; they need a weighted ensemble of Jones or a direct
-  Mueller / coherency-matrix representation — currently outside
-  LumenAiry's scope.
+  $J$.  *What "depolarising" physically means:* a Jones matrix can
+  only **rotate, retard, or attenuate** a fully-polarised beam — it can
+  never turn polarised light into *partially* polarised light.  Real
+  surfaces that scatter, or that average over a spread of micro-
+  orientations (ground glass, rough metal, a partial polariser smeared
+  across the beam), genuinely **reduce the degree of polarisation**, so
+  they cannot be captured by a single Jones matrix and need the bigger
+  4×4 Mueller / coherency-matrix bookkeeping (or a weighted ensemble of
+  Jones).  *Where LumenAiry sits:* it is a **non-depolarising,
+  single-Jones** library today, but it does ship the simplest
+  Stokes-from-Jones helpers — `jones_pupil_to_stokes_unpolarized(J)`
+  (the unpolarised-input output Stokes, i.e. Mueller column 0, from a
+  Jones pupil), `stokes_to_dop` (returns DOP / DOLP / DOCP),
+  `degree_of_polarization`, and `polarization_ellipse`.  Only the
+  *general depolarising* Mueller is out of scope.
 - **Stokes parameters** — `(S0, S1, S2, S3)` = `(I, Q, U, V)`
   representing intensity and three polarisation differences.
   Right-circular = `+V` under LumenAiry's physics/optics
   convention with Jones vector $(1, +i)/\sqrt{2}$.  The IEEE /
   antenna-engineering convention assigns the opposite handedness
-  to RHCP; see
+  to RHCP.  **Why you should care:** this IEEE-vs-optics disagreement
+  is the single most common source of a **flipped-$S_3$ (V) sign bug**
+  when porting results between an antenna/radar codebase and an optics
+  codebase — always confirm which convention the *other* tool uses
+  before comparing $S_3$.  See
   [[Theory-and-Conventions#cross-convention-table]] for the
   full mapping between LumenAiry, Born-Wolf, IEEE, and other
   optical libraries.
@@ -116,23 +153,80 @@ pitch differs).
   a lab tech aligns by maximising spot intensity.  Available via
   `eval_image_plane_wfe(image_plane='best_rms')`.
 
+## Grating / metasurface analysis vocabulary
+
+**The escalation ladder.** Scalar diffraction (ASM, Fresnel, Fraunhofer,
+`thin_grating_efficiency_1d`) treats a grating as a thin phase/amplitude
+screen — fast, but it silently fails once feature sizes approach the
+wavelength, the structure is deep, the index contrast is high, or
+polarization, near-field coupling and evanescent orders start to matter.
+When that happens you **escalate within LumenAiry first** to a *rigorous*
+solver that actually solves Maxwell's equations inside the structure.
+External solvers (S4, inkstone, grcwa, EMpy, Meep, RSoft, Lumerical) are
+now **optional cross-check oracles only** — the rigorous machinery ships
+in-house in v5.14.3.  See [[Function-Reference-RCWA]] and
+[[Function-Reference-PMM]] for the full API; here are the words.
+
+- **RCWA** (Rigorous Coupled-Wave Analysis) — the **Fourier Modal
+  Method**.  Expands the field as a Fourier series in the periodic
+  direction(s), turns Maxwell's equations into an eigenproblem per
+  layer, and stitches layers with an S-matrix.  This is a *genuinely
+  rigorous* solver in v5.14.3, **not** the legacy scalar stand-in.
+  Workhorses: `rcwa_efficiency_1d` / `rcwa_efficiency_2d` (per-order
+  diffraction efficiencies), `rcwa_efficiency_2d_shapes` (analytic
+  shapes), `rcwa_jones_1d` / `rcwa_jones_2d` (the complex 2×2 Jones
+  transfer matrix), the `*_vs_wavelength` sweep variants, and the
+  unified `RCWAStack` / `RCWAResult` OOP API.  Best for *Manhattan*
+  geometries (rectangular ridges, pillars, holes) where the Fourier
+  series converges quickly.
+
+- **PMM** (Polynomial Modal Method) — a *non-Fourier* spectral-element
+  modal solver.  Instead of Fourier harmonics it uses piecewise
+  polynomials across sub-intervals, so it has **no Gibbs/staircase
+  accuracy floor at sharp dielectric steps** and handles **slanted**
+  sidewalls and **graded / segmented** profiles cleanly — exactly the
+  cases where RCWA's Fourier series struggles.  Reach for it when a
+  grating is **slanted, blazed, or has a vertical step that RCWA can't
+  resolve without huge order counts.**  Public family:
+  `pmm_efficiency_1d` (+ `_segments`, `_slanted`, `_vs_wavelength`),
+  `pmm_jones_1d` (+ `_segments`, `_slanted`, `_slanted_segments`,
+  `_vs_wavelength`), `pmm_efficiency_2d` (+ `_cell`, `_cell_vs_wavelength`,
+  `_vs_wavelength`, `_staggered`), `pmm_jones_2d`, the `PMMStack` /
+  `PMM2DStack` classes, plus differentiable `*_jax` twins.
+
+- **TE/TM vs s/p** — same physics, two naming conventions.  The 1-D
+  RCWA/PMM entry points take `polarization="te"` / `"tm"` (TE = E-field
+  along the grating grooves, TM = H-field along the grooves); these are
+  the `s` and `p` aliases of the vector chapters.  Always confirm which
+  one the *other* tool you are comparing against calls "s".
+
+- **Internal-field reconstruction** — beyond far-field efficiencies, the
+  rigorous solvers can reconstruct the **E and H fields *inside* the
+  layered structure** (per-layer modal amplitudes from the gap-free
+  S-matrix), the flagship v5.14.3 capability.  Handle:
+  `RCWAResult.internal_field(z, component=...)`.  Use it to *see* where
+  light is absorbed or resonantly trapped, not just how much exits each
+  order.  See [[Internal-Field-Reconstruction]].
+
 ## Coronagraph vocabulary
 
 - **Lyot coronagraph** — the classical architecture: pupil → focal-
-  plane occulter (focal-plane mask, FPM) → pupil → Lyot stop (annular pupil
-  filter) → image.
+  plane occulter (focal-plane mask, FPM → `apply_lyot_focal_plane_mask`)
+  → pupil → Lyot stop (annular pupil filter → `apply_lyot_stop`) →
+  image.
 - **Vortex coronagraph** — replaces the occulter with a vortex
-  phase mask `exp(i·l·θ)`; charge `l = 2, 4, 6, 8` are the standard
-  values.  Better inner working angle than Lyot.
+  phase mask `exp(i·l·θ)` (`apply_vortex_phase_mask`); charge
+  `l = 2, 4, 6, 8` are the standard values.  Better inner working angle
+  than Lyot.
 - **Lyot stop** — annular pupil filter downstream of the focal-plane
-  mask.  Outer diameter = 0.85–0.95 × entrance-pupil diameter
-  (rejects the FPM's diffraction wings).  Inner diameter
+  mask (`apply_lyot_stop`).  Outer diameter = 0.85–0.95 × entrance-pupil
+  diameter (rejects the FPM's diffraction wings).  Inner diameter
   (central obscuration) is typically 0.05–0.20 × entrance-pupil
   diameter on VLT-style setups and is the parameter that primarily
   sets the inner working angle vs throughput trade-off.
 - **APLC (Apodised-Pupil Lyot Coronagraph)** — adds an entrance-
-  pupil apodiser that smooths the pupil edge, suppressing the PSF
-  diffraction wings before the FPM sees them.
+  pupil apodiser (`apply_apodized_pupil`) that smooths the pupil edge,
+  suppressing the PSF diffraction wings before the FPM sees them.
 
 ## Adaptive optics vocabulary
 
@@ -153,6 +247,15 @@ pitch differs).
 - **Closed loop** — sensor → reconstructor → integrator → DM.
   Repeats every WFS frame.
 
+**What LumenAiry actually gives you.** Beyond the definitions above, the
+library ships a *runnable* closed loop, so these are the concrete handles
+to reach for: `shack_hartmann` and `make_shack_hartmann_wfs` (the sensor),
+`zernike_modal_basis` (the mode set), `slope_to_modal` (the slopes →
+modal-coefficients reconstructor), `LeakyIntegrator` (the temporal
+controller), `DeformableMirror` with `DeformableMirror.fit_phase` and
+`apply_dm` (the corrector), and `ao_closed_loop` (the whole sensor →
+reconstruct → integrate → DM loop in one call).
+
 ## Acronyms used across the wiki
 
 A non-exhaustive index of acronyms used in the physics chapters,
@@ -164,21 +267,22 @@ the term in context.
 | ASM | Angular Spectrum Method | [[Physics-III-Free-Space-Propagation]] |
 | BFL / EFL / FFL | Back / Effective / Front Focal Length | [[Physics-V-Ray-Optics-and-Paraxial]] |
 | CGH | Computer-Generated Hologram | [[Physics-VIII-Diffractive-Optical-Elements]] |
-| Dammann | Dammann grating (binary-phase beam splitter) | [[Physics-VIII-Diffractive-Optical-Elements#dammann]] |
+| Dammann | Dammann grating (binary-phase beam splitter) | [[Physics-VIII-Diffractive-Optical-Elements#4-dammann-gratings-and-beam-splitters]] |
 | DM | Deformable Mirror | [[Physics-XI-Adaptive-Optics]] |
 | DOE | Diffractive Optical Element | [[Physics-VIII-Diffractive-Optical-Elements]] |
 | DOP | Degree Of Polarisation | this page |
-| FDE / FDTD | Finite-Difference Eigenmode / Time-Domain | (external) |
+| FDE / FDTD | Finite-Difference Eigenmode / Time-Domain | (external — optional cross-check only; for rigorous gratings use the in-house RCWA/PMM below) |
 | FOV | Field Of View | [[Physics-V-Ray-Optics-and-Paraxial]] |
 | FPM | Focal-Plane Mask (coronagraph occulter) | this page |
 | FZP | Fresnel Zone Plate | [[Physics-VIII-Diffractive-Optical-Elements]] |
 | GBD | Gaussian Beamlet Decomposition | [[Gaussian-Beamlet-Decomposition]] |
 | HFPI | Huygens-Fresnel Path Integration | [[Huygens-Fresnel-Path-Integration]] |
-| IFTA | Iterative Fourier-Transform Algorithm | [[Physics-VIII-Diffractive-Optical-Elements#dammann]] |
+| IFR | Internal-Field Reconstruction (per-layer modal E/H inside a grating stack) | [[Internal-Field-Reconstruction]] |
+| IFTA | Iterative Fourier-Transform Algorithm | [[Physics-VIII-Diffractive-Optical-Elements#4-dammann-gratings-and-beam-splitters]] |
 | IWA / OWA | Inner / Outer Working Angle | [[Physics-XII-Coronagraphy]] |
 | KL | Karhunen-Loeve modes | [[Physics-XI-Adaptive-Optics]] |
 | LG / HG | Laguerre-Gauss / Hermite-Gauss | [[Physics-II-Sources]] |
-| MFT | Matrix Fourier Transform (Bluestein chirp-Z) | [[Physics-III-Free-Space-Propagation#mft-family]] |
+| MFT | Matrix Fourier Transform (Bluestein chirp-Z) | [[Function-Reference-Propagation#arbitrary-output-grid-propagators-mft-family]] |
 | MHS | Multi-Huygens Surface | [[Multi-Huygens-Surface-and-Patches]] |
 | MTF / OTF / PSF | Modulation Transfer Function / Optical Transfer Function / Point Spread Function | [[Physics-X-Coherence-and-Polychromatic]] |
 | NA | Numerical Aperture | [[Theory-and-Conventions]] |
@@ -186,9 +290,10 @@ the term in context.
 | PIAA | Phase-Induced Amplitude Apodisation | [[Physics-XII-Coronagraphy]] |
 | PSF | Point Spread Function | [[Physics-X-Coherence-and-Polychromatic]] |
 | PV / RMS | Peak-to-Valley / Root-Mean-Square | [[Physics-VI-Aberrations-and-WFE]] |
-| RCWA | Rigorous Coupled-Wave Analysis | [[Physics-VIII-Diffractive-Optical-Elements#rcwa]] |
+| PMM | Polynomial Modal Method (non-Fourier rigorous grating solver, in-house) | [[Function-Reference-PMM]] |
+| RCWA | Rigorous Coupled-Wave Analysis (Fourier Modal Method, in-house — rigorous, 1-D + 2-D) | [[Function-Reference-RCWA]] |
 | RS | Rayleigh-Sommerfeld | [[Physics-III-Free-Space-Propagation]] |
-| RW | Richards-Wolf integral | [[Physics-IX-Polarization-and-Vector#richards-wolf]] |
+| RW | Richards-Wolf integral | [[Physics-IX-Polarization-and-Vector#4-richardswolf-high-na-focal-fields]] |
 | SAS | Scalable Angular Spectrum (Heintzmann-Loetgering-Wechsler 2023) | [[Physics-III-Free-Space-Propagation]] |
 | VCC | Vector Vortex Coronagraph | [[Physics-XII-Coronagraphy]] |
 

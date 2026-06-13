@@ -46,6 +46,17 @@ position.
 
 The Wigner distribution captures both at once.
 
+Before any formulas, the one-sentence picture: **phase space is a
+map on which every point answers two questions at once -- *where* is
+the light ($x$) and *which way is it heading* ($k_x$).**  A flashlight
+beam is a fuzzy blob on this map; a perfectly collimated laser is a
+thin *horizontal* streak (all one direction, spread out across many
+positions); a point source is a thin *vertical* streak (one place,
+fanning out in every direction).  Propagation, lenses, and apertures
+just slide, tilt, and clip these blobs around the map -- and the delta
+functions and uncertainty bounds below are the precise statements of
+that picture.
+
 ### Definition
 
 For a complex field $E(x, y; z)$ at a fixed propagation distance,
@@ -103,6 +114,20 @@ $x_0 + z (k_x / k)$.  The wave version says the *entire phase-space
 distribution* shears together; intensity at the output plane is
 the marginal of the sheared distribution.
 
+This is the **deck-of-cards** picture: think of the Wigner blob as
+a stack of horizontal angular layers.  Free space slides each layer
+sideways by an amount proportional to its angle, exactly as you
+shear a deck of cards by pushing the top sideways.  Faster-diverging
+(steeper-angle) rays sit higher in the deck and slide further; a
+lens does the *complementary* shear, leaning the deck over in angle
+instead of position.  Operationally this matters because the shear
+is *area-preserving*: the blob's footprint deforms but its
+phase-space area never changes (this is Liouville's theorem, the
+optical etendue).  So if a design is etendue-limited you can read it
+straight off the map -- watch the blob's *area*, not its *shape*:
+no sequence of lenses and gaps can shrink that area, only re-shape
+it.
+
 For a thin lens of focal length $f$, the Wigner distribution
 undergoes a *shear in $k$*:
 
@@ -156,14 +181,25 @@ LumenAiry does not ship a dedicated Wigner-transform routine
 straightforward; for production work, the phase-space content is
 encoded indirectly in the Chebyshev fits and beamlet bundles that
 the propagators use internally.  See
-`la.M2(E, dx, wavelength)` for the second-moment $M^2$ figure,
-which is a phase-space second-moment scalar.
+`la.M2(E, dx, wavelength, dy=None)`, which returns the per-axis
+ISO 11146 beam-quality factors as a tuple `(M2_x, M2_y)` -- the
+phase-space second-moment figures on each transverse axis (both
+$\ge 1$, with a perfect TEM$_{00}$ Gaussian giving exactly 1.0).
+These are the diagonal second moments of the Wigner covariance,
+with the phase-curvature (Wigner cross-term) correction folded in
+so a single plane at any $z$ recovers the invariant $M^2$.
 
 ## 2. Caustics and where ray theory breaks
 
 The most dramatic failure of ray theory is at a *caustic*: a
 surface in image space where multiple ray-traced wavefronts pile
-up.  At a caustic the geometric prediction of intensity diverges
+up.  You have already *seen* a caustic: it is the bright cusp of
+light at the bottom of a coffee mug under a desk lamp, or the
+dancing bright lines that ripple across the floor of a swimming
+pool.  Those bright curves are places where a whole *family* of
+rays piles onto one line, so geometric optics -- which divides
+energy by the local ray spacing -- predicts infinite brightness
+there.  At a caustic the geometric prediction of intensity diverges
 ($1/0$), the OPD becomes multi-valued, and any per-pixel ray-trace
 formula breaks down.  In wave optics there is no such divergence:
 the field is finite, smooth, and continuous through the focus.
@@ -179,14 +215,27 @@ an output position $\mathbf s_2(\mathbf s_1, \mathbf v_1)$ on a
 chosen image plane.  Hold $\mathbf s_1$ fixed: $\mathbf s_2$ is now
 a function of $\mathbf v_1$ alone, and the map's Jacobian is
 
-$$\mathbf J(\mathbf v_1) = \frac{\partial \mathbf s_2}{\partial \mathbf v_1}.$$
+$$\mathbf J_s(\mathbf v_1) = \frac{\partial \mathbf s_2}{\partial \mathbf v_1}.$$
 
-When $\det \mathbf J \ne 0$, the local image is a unique mapping
+We call this the *spatial-projection* (caustic-detection) Jacobian
+$\mathbf J_s$, to distinguish it from the *Maslov-coordinate*
+Jacobian $\mathbf J_v = \partial \mathbf s_1 / \partial \mathbf v_2$
+introduced in Section 3.  The two are reciprocal/transposed objects,
+not the same matrix; crucially $\det \mathbf J_v \ne 0$ *exactly
+where* $\det \mathbf J_s = 0$, which is what lets the Maslov integral
+stay finite at the caustic.
+
+When $\det \mathbf J_s \ne 0$, the local image is a unique mapping
 from pupil to image -- each output point gets one ray.  Where
-$\det \mathbf J = 0$, the map folds: multiple pupil rays focus on
-one image point.  These are the caustic surfaces.
+$\det \mathbf J_s = 0$, the map folds: multiple pupil rays focus on
+one image point.  Physically, $\det \mathbf J_s \to 0$ is just the
+statement that the ray map has folded so that many distinct input
+rays land on the same output point -- the math behind the bright
+coffee-cup cusp.  These are the caustic surfaces.  You hit them
+whenever you propagate to or through a focus, an image plane, or any
+sharp ray pile-up.
 
-For a paraxial converging lens, $\det \mathbf J$ vanishes
+For a paraxial converging lens, $\det \mathbf J_s$ vanishes
 *everywhere on the focal plane* -- the focal point is a *point
 caustic* (sometimes called the *fold caustic of codimension 2*).
 At slightly different defocus the caustic is a smooth surface
@@ -206,16 +255,31 @@ print(f"Maslov index:    {diag.maslov_index}")
 ```
 
 This traces a small ray fan along the chief ray, evaluates
-$\det \mathbf J$ at sample planes, and records sign flips.  The
+$\det \mathbf J_s$ at sample planes, and records sign flips.  The
 *Maslov index* is the total number of sign flips -- it counts how
-many times $\det \mathbf J$ has changed sign along the chief ray,
+many times $\det \mathbf J_s$ has changed sign along the chief ray,
 which (Section 3) maps to a fixed phase advance of $-\pi/2$ per
 crossing.
+
+The returned `CausticDiagnostic` dataclass carries more than the
+two fields printed above, and they directly support the line-cut /
+through-focus diagnostic workflow this chapter advocates:
+
+* `diag.z_samples` and `diag.det_J` -- the *raw* determinant
+  $\det \mathbf J_s$ at each sample plane (not just its sign), so you
+  can plot `det_J` vs `z_samples` and watch the fold orientation
+  flip through every caustic.
+* `diag.surface_z` -- the $z$ of each refractive surface, for
+  annotating that plot.
+* `diag.chief_ray_height` -- the chief-ray transverse height at each
+  sample; height $\to 0$ marks the *on-axis* crossings, so a crossing
+  at non-zero height separates an astigmatic (off-axis) focus from
+  the on-axis one.
 
 ### Where ASM still works
 
 The angular spectrum method does *not* break at caustics, because
-it never computes $1/\det \mathbf J$.  ASM is a Fourier-domain
+it never computes $1/\det \mathbf J_s$.  ASM is a Fourier-domain
 operation:
 
 $$E(x, y; z) = \mathcal F^{-1} \big[ \tilde E(k_x, k_y; 0)   e^{i \sqrt{k^2 - k_x^2 - k_y^2}   z} \big]$$
@@ -233,19 +297,23 @@ where GBD (Section 4) wins.
 ### Where ray-traced OPL breaks
 
 `apply_real_lens_traced` evaluates the per-pixel chief-relative
-OPL by Newton-inverting the entrance-to-exit ray map:
+OPL by Newton-inverting the entrance-to-exit ray map.  Its
+prescription, wavelength, and dx are *keyword-only* (every argument
+after `E_in`), and it returns a single bare field array -- there is
+no `opl_map` second return and no `return_opl` flag:
 
 ```python
-E_out, opl_map = la.apply_real_lens_traced(
-    E_in, prescription, wavelength, dx, return_opl=True)
+E_out = la.apply_real_lens_traced(
+    E_in, prescription=prescription, wavelength=wavelength, dx=dx)
 ```
 
 At each output pixel, Newton iterates to find the input pupil
-coordinate whose ray lands there, then reports that ray's OPL.
-This works when the map is one-to-one -- which fails inside a
-fold caustic, where multiple input rays focus on the same output
-pixel.  Newton's iteration picks one branch (and silently misses
-the others), leaving the corresponding pupil regions blank.
+coordinate whose ray lands there, then uses that ray's OPL as the
+exit-plane phase.  This works when the map is one-to-one -- which
+fails inside a fold caustic, where multiple input rays focus on the
+same output pixel.  Newton's iteration picks one branch (and
+silently misses the others), leaving the corresponding pupil regions
+blank.
 
 The qualitative picture: imagine a 1-D ray fan converging from the
 left, crossing through a focus, and diverging to the right.  Each
@@ -253,18 +321,21 @@ output pixel beyond the focus is reached by *two* rays (one from
 above-axis, one from below-axis).  Their phase difference is the
 diffractive interference pattern of an Airy disk's first ring.
 Newton-inversion drops one of the two rays and so misses the
-interference; the resulting `opl_map` is a smooth single-valued
-field that does not match the true wave answer near the focal
-volume.
+interference; the resulting field is a smooth single-valued envelope
+that does not match the true wave answer near the focal volume.
+(The library no longer surfaces a per-pixel OPL map from this
+function -- precisely because near a fold that map is multi-valued
+and a single-branch OPL is the wrong object.)
 
 The cure is *not* to fix the Newton inverter -- the wave field is
 genuinely a sum over two branches, and per-pixel OPL is not the
-right object to compute.  The right object is the *integral*
-
-$$E(s_2) = \int E_{\rm in}(s_1(s_2, v_2))   e^{2 \pi i   \Phi(s_2, v_2)}   |\det \mathbf J|   d^2 v_2,$$
-
-which is exactly the Maslov integral (next section) and is smooth
-through the caustic.
+right object to compute.  The right object is the *Maslov integral*
+defined once in Section 3 (Eq. "Maslov integral"), in which the
+integration runs over the exit direction cosine $\mathbf v_2$ and
+the Jacobian is the Maslov-coordinate $\det \mathbf J_v =
+\det(\partial \mathbf s_1/\partial \mathbf v_2)$; that integrand is
+smooth through the caustic.  See the next section for the change of
+variables that makes this so.
 
 ## 3. The Maslov integral: stitching local Fourier patches across caustics
 
@@ -274,6 +345,39 @@ remains smooth at the caustic and uses local Fourier patches to
 glue solutions across the fold.  In LumenAiry this is exposed
 through `apply_real_lens_maslov` (NumPy) and its JAX twin
 `apply_real_lens_maslov_jax` for autodiff design.
+
+The intuition for *why changing coordinates helps* is the
+**folded-sheet-of-paper** picture.  Photograph a folded sheet of
+paper edge-on and the fold looks like a sharp crease -- a
+singularity.  Tilt the camera 90 degrees and the very same fold is a
+smooth, gently curving line.  Nothing about the paper changed; only
+your *projection* of it did.  Maslov does exactly this.  The
+Lagrangian surface (the geometric image of the source) is perfectly
+smooth in the full *(position, angle)* phase space; it only *looks*
+singular when you project it onto position alone -- that projection
+is the caustic.  Project instead onto exit-*angle* $\mathbf v_2$ and
+the integral is finite again.
+
+**When to reach for Maslov:** use it whenever you must propagate
+*through* a focal region or caustic and you need the diffraction
+structure there -- the Airy rings, the through-focus Strehl, the
+interference between the two ray branches -- the very structure that
+a per-pixel ray-traced OPL (`apply_real_lens_traced`) silently drops
+one branch of.  It is also the *differentiable* caustic-safe path
+(`apply_real_lens_maslov_jax`) for autodiff design optimisation.
+
+**Phase convention (fixed once for this chapter).** We measure the
+phase $\Phi$ in *waves* (cycles), so the propagator phasor is
+$e^{2\pi i\,\Phi}$ with
+
+$$\Phi \;\equiv\; \frac{\mathrm{OPL}}{\lambda} \quad\text{[waves]},$$
+
+i.e. $\Phi$ is the optical path length divided by the wavelength.
+This matches what the library reports
+(`CanonicalPolyFit.res_phi_rms_waves` is in waves).  The equivalent
+metres-valued form $e^{ik\,\mathrm{OPL}}$ (used in the Appendix) is
+the same phasor since $2\pi\Phi = k\,\mathrm{OPL}$ with
+$k = 2\pi/\lambda$.
 
 ### Semiclassical justification
 
@@ -285,32 +389,42 @@ output positions $\mathbf s_2$, there is one such path: the chief
 ray landing on that pixel.  The stationary-phase approximation
 gives
 
-$$E(\mathbf s_2) \approx \frac{2 \pi}{k} \frac{1}{\sqrt{|\det \mathbf J|}}   E_{\rm in}(\mathbf s_1^{*})   e^{i k \Phi^{*} + i m \pi/2 + i \pi/4}$$
+$$E(\mathbf s_2) \approx \frac{2 \pi}{k} \frac{1}{\sqrt{|\det \mathbf J_s|}}   E_{\rm in}(\mathbf s_1^{*})   e^{2 \pi i \Phi^{*} + i m \pi/2 + i \pi/4}$$
 
 with $\mathbf s_1^{*}, \Phi^{*}$ evaluated at the stationary
-path, and $m$ the *Maslov index* (number of caustic crossings
-between source and image, each contributing $-\pi/2$ in phase).
+path (here $\Phi^{*} = \mathrm{OPL}^{*}/\lambda$, so
+$2\pi\Phi^{*} = k\,\mathrm{OPL}^{*}$), and $m$ the *Maslov index*
+(number of caustic crossings between source and image, each
+contributing $-\pi/2$ in phase).
 
-This is the geometric-optics formula, and the $1/\sqrt{|\det \mathbf J|}$
-factor is the obvious blow-up at $\det \mathbf J = 0$.  It is
-*not* what you compute near a caustic.
+This is the geometric-optics formula, and the $1/\sqrt{|\det \mathbf J_s|}$
+factor is the obvious blow-up at the spatial-projection caustic
+$\det \mathbf J_s = 0$.  It is *not* what you compute near a caustic.
 
 ### The fix: change coordinates
 
 Maslov's insight (1965, see Maslov 1972 for the canonical exposition):
-near a caustic, the Lagrangian submanifold $L = \\{(\mathbf s_2, \mathbf v_2) : \mathbf s_2 = \mathbf s_2(\mathbf s_1, \mathbf v_1)\\}$ is still a
+near a caustic, the Lagrangian submanifold $L = \{(\mathbf s_2, \mathbf v_2) : \mathbf s_2 = \mathbf s_2(\mathbf s_1, \mathbf v_1)\}$ is still a
 smooth surface; only its projection onto $\mathbf s_2$-space is
-singular.  Change coordinates: project onto $\mathbf v_2$ instead.
-In the new coordinate the integral is
+singular.  Change coordinates: project onto $\mathbf v_2$ instead --
+the camera-tilt move from the folded-paper picture above.  In the
+new coordinate the integral is the **Maslov integral** referenced
+throughout this chapter:
 
-$$E(\mathbf s_2) = \int E_{\rm in}(\mathbf s_1(\mathbf s_2, \mathbf v_2))   e^{2 \pi i   \Phi(\mathbf s_2, \mathbf v_2)}   |\det \mathbf J(\mathbf v_2)|   d^2 \mathbf v_2$$
+$$\boxed{\,E(\mathbf s_2) = \int E_{\rm in}(\mathbf s_1(\mathbf s_2, \mathbf v_2))   \, e^{2 \pi i   \Phi(\mathbf s_2, \mathbf v_2)}   \, |\det \mathbf J_v(\mathbf v_2)|   \, d^2 \mathbf v_2\,}$$
 
-where now $\Phi$ and $\mathbf s_1$ are both functions of $\mathbf s_2$
-and $\mathbf v_2$.  The Jacobian $\det \mathbf J = \partial \mathbf s_1 / \partial \mathbf v_2$ is generically non-zero on the Lagrangian (it is
-zero exactly where projection to $\mathbf s_2$-space is non-singular!),
-so the integrand is smooth everywhere on the integration domain.  The
+where now $\Phi$ (in waves) and $\mathbf s_1$ are both functions of
+$\mathbf s_2$ and $\mathbf v_2$.  The Maslov-coordinate Jacobian
+$\mathbf J_v = \partial \mathbf s_1 / \partial \mathbf v_2$ is
+generically non-zero on the Lagrangian -- it is zero *exactly where*
+the spatial-projection Jacobian $\det \mathbf J_s = 0$, i.e. exactly
+where projection to $\mathbf s_2$-space is singular -- so the
+integrand is smooth everywhere on the integration domain.  The
 integral is well-defined at the caustic; the geometric-optics blow-up
-has been absorbed into a finite integral.
+of $1/\sqrt{|\det \mathbf J_s|}$ has been absorbed into a finite
+integral over $|\det \mathbf J_v|$.  This boxed equation is the one
+the rest of the chapter refers back to; it is *not* re-typeset with
+drifting notation below.
 
 ### The Maslov phase
 
@@ -332,9 +446,9 @@ does not need to track it pixel-by-pixel.
 The integrand above involves two functions of four variables
 each:
 
-* $\Phi(\mathbf s_2, \mathbf v_2)$ -- the OPL from a source-plane
-  point to the image plane, parameterised by output position
-  and exit-pupil direction cosine.
+* $\Phi(\mathbf s_2, \mathbf v_2) = \mathrm{OPL}/\lambda$ -- the OPL
+  (in waves) from a source-plane point to the image plane,
+  parameterised by output position and exit-pupil direction cosine.
 * $\mathbf s_1(\mathbf s_2, \mathbf v_2)$ -- the back-map telling
   you which source-plane point reaches $\mathbf s_2$ when the exit
   direction is $\mathbf v_2$.
@@ -378,25 +492,25 @@ well-conditioned refractive design.
 
 ### The Maslov integral and its evaluation
 
-Once the fit is in hand, the Maslov integral
-
-$$E(\mathbf s_2) = \int E_{\rm in}(\mathbf s_1(\mathbf s_2, \mathbf v_2))   e^{2 \pi i   \Phi(\mathbf s_2, \mathbf v_2)}   |\det \mathbf J(\mathbf v_2)|   d^2 \mathbf v_2$$
-
-is quadratured on a uniform $\mathbf v_2$ grid (Tukey-windowed for
-clean edges, default $n_{v_2} = 32$ per axis).  At each output
-pixel:
+Once the fit is in hand, the **Maslov integral** (the boxed equation
+in *The fix: change coordinates* above, same convention -- $\Phi$ in
+waves, Jacobian $\mathbf J_v = \partial \mathbf s_1/\partial
+\mathbf v_2$) is quadratured on a uniform $\mathbf v_2$ grid
+(Tukey-windowed for clean edges, default $n_{v_2} = 32$ per axis).
+At each output pixel:
 
 1. Evaluate $\mathbf s_1$ and $\Phi$ on the $\mathbf v_2$ grid using
    the polynomial fit.
-2. Evaluate the Jacobian $\det \mathbf J = \det (\partial \mathbf s_1 / \partial \mathbf v_2)$ from the analytic derivatives of the same fit.
+2. Evaluate the Jacobian $\det \mathbf J_v = \det (\partial \mathbf s_1 / \partial \mathbf v_2)$ from the analytic derivatives of the same fit.
 3. Bilinearly interpolate $E_{\rm in}$ at the $\mathbf s_1$ samples.
 4. Sum the integrand with Tukey weighting.
 
-This is implemented in `apply_real_lens_maslov`:
+This is implemented in `apply_real_lens_maslov` (note that
+`prescription`, `wavelength`, and `dx` are keyword-only):
 
 ```python
 E_out = la.apply_real_lens_maslov(
-    E_in, prescription, wavelength, dx,
+    E_in, prescription=singlet, wavelength=wavelength, dx=dx,
     ray_field_samples=16,    # source-plane Chebyshev grid
     ray_pupil_samples=16,    # pupil Chebyshev grid
     poly_order=4,            # fit total-degree
@@ -415,8 +529,12 @@ The same algorithm, written against JAX primitives, is
 `apply_real_lens_maslov_jax`:
 
 ```python
-import jax
-from lumenairy.elements import apply_real_lens_maslov_jax
+import jax, jax.numpy as jnp
+import lumenairy as la
+# (apply_real_lens_maslov_jax is exposed at top level as
+#  la.apply_real_lens_maslov_jax -- it is NOT re-exported from
+#  lumenairy.elements; import it from `la` or from
+#  lumenairy.elements._lens_jax.)
 
 # Wrap as a JAX-traced function of, say, the back-curvature R2
 def loss_fn(R2):
@@ -424,8 +542,8 @@ def loss_fn(R2):
     surfs = list(prescription['surfaces'])
     surfs[1] = dict(surfs[1], radius=R2)
     presc_local['surfaces'] = surfs
-    E_out = apply_real_lens_maslov_jax(
-        E_in, presc_local, wavelength, dx)
+    E_out = la.apply_real_lens_maslov_jax(
+        E_in, prescription=presc_local, wavelength=wavelength, dx=dx)
     return -float(jnp.abs(E_out[N//2, N//2]) ** 2)  # neg peak intensity
 
 dL_dR2 = jax.grad(loss_fn)(R2_init)
@@ -446,6 +564,20 @@ Consider a fast singlet ($f = 25$ mm, aperture 10 mm, f/2.5) used
 at infinite conjugate.  Place a $\lambda = 1.31~\mu$m plane wave on
 its entrance pupil and propagate to the geometric focal plane.
 
+> **Foot-gun callout -- `make_singlet` conjugate / thickness
+> convention.**  `make_singlet(R1, R2, d, glass, aperture=...)`
+> returns a prescription dict whose `'thicknesses'` list holds
+> *only the lens centre thicknesses* (a singlet has
+> `'thicknesses': [d]`, length 1 -- index 0 **is** the glass
+> centre thickness, **not** a front airspace).  There is no
+> front-airspace slot to zero out.  The object/source conjugate is
+> instead set at *propagator call time*: pass
+> `collimated_input=True` to `apply_real_lens_maslov` for a
+> plane-wave (infinite-conjugate) input, or supply an
+> `object_distance=` to `fit_canonical_polynomials` for a finite
+> conjugate.  This convention is reused implicitly by every
+> prescription-level propagator below, so it is worth pinning once.
+
 ```python
 import numpy as np, lumenairy as la
 
@@ -459,39 +591,50 @@ E_in = np.exp(-(X**2 + Y**2) / (4e-3)**2).astype(complex)  # 4 mm beam
 
 singlet = la.make_singlet(R1=15e-3, R2=np.inf, d=4e-3,
                             glass='N-BK7', aperture=10e-3)
-# Note: `make_singlet` returns a standard prescription dict
-# with `'surfaces'` and `'thicknesses'` keys.  Object distance
-# is encoded in `'thicknesses'[0]` (the front airspace from the
-# input plane to the first vertex); set it to 0.0 if the
-# collimated input plane coincides with the lens vertex,
-# or to a positive value to put the input plane upstream.
-singlet['thicknesses'][0] = 0.0  # collimated input at vertex
+# `singlet['thicknesses']` == [4e-3]: index 0 is the GLASS centre
+# thickness, not a front airspace.  The collimated (infinite-
+# conjugate) input is declared at call time via collimated_input=True
+# (Maslov) below -- there is no thicknesses[0] airspace to set.
 
-# Path 1: ASM through the lens prescription
-E_asm = la.propagate_through_system(E_in, dx, wavelength, singlet)
-peak_asm = np.abs(E_asm).max() ** 2
+# Path 1: prescription-level diffraction reference (Van-Vleck HF;
+# method='direct' quadratures the same Chebyshev fit Maslov uses,
+# giving the ground-truth wave field through the prescription).
+E_ref = la.propagate_huygens_fresnel_through_prescription(
+    E_in, dx, singlet, wavelength=wavelength, method='direct')
+peak_ref = np.abs(E_ref).max() ** 2
 
-# Path 2: ray-traced OPL  (apply_real_lens_traced - per-pixel OPL)
+# Path 2: ray-traced OPL  (apply_real_lens_traced - per-pixel OPL;
+# every arg after E_in is keyword-only; returns a bare ndarray)
 E_traced = la.apply_real_lens_traced(
     E_in, prescription=singlet, wavelength=wavelength, dx=dx)
 peak_traced = np.abs(E_traced).max() ** 2
 
-# Path 3: Maslov integral  (apply_real_lens_maslov)
-E_maslov = la.apply_real_lens_maslov(E_in, singlet, wavelength, dx)
+# Path 3: Maslov integral  (apply_real_lens_maslov; keyword-only)
+E_maslov = la.apply_real_lens_maslov(
+    E_in, prescription=singlet, wavelength=wavelength, dx=dx,
+    collimated_input=True)
 peak_maslov = np.abs(E_maslov).max() ** 2
 
-print(f"ASM peak:       {peak_asm:.3e}")
-print(f"Traced peak:    {peak_traced:.3e}")
-print(f"Maslov peak:    {peak_maslov:.3e}")
+print(f"HF-direct ref peak: {peak_ref:.3e}")
+print(f"Traced peak:        {peak_traced:.3e}")
+print(f"Maslov peak:        {peak_maslov:.3e}")
 ```
 
 Typical numerical observations at this grid:
 
-* ASM at $dx = 19.5~\mu$m is *under-sampled* for the f/2.5 focusing
-  cone; the highest spatial frequency in the focusing wavefront
-  exceeds $\pi / dx$, so the back-FFT aliases part of the focal
-  energy outside the focal spot.  Peak intensity reports a value
-  that is too low by 2-5x.
+* The HF-direct reference (Path 1) is the ground-truth wave field:
+  it quadratures the same Van-Vleck-corrected diffraction integral
+  Maslov is approximating, so it captures the full focal-spot
+  diffraction structure.  Maslov should agree with it to within the
+  polynomial-fit accuracy.  (For contrast, run a plain ASM
+  `la.propagate_through_system(E_in, [<lens element dict>], wavelength,
+  dx)` at this $dx = 19.5~\mu$m and you will see it *under-sample*
+  the f/2.5 focusing cone -- the highest spatial frequency in the
+  focusing wavefront exceeds $\pi / dx$, the back-FFT aliases part
+  of the focal energy outside the spot, and the peak reports
+  2-5$\times$ low.  Note that `propagate_through_system` takes an
+  *elements list* and `dx` in that order, and returns
+  `(E_out, intermediates)` -- it is not a prescription-dict call.)
 * `apply_real_lens_traced` runs Newton iteration per output pixel.
   Inside the geometric focal volume the entrance-to-exit map folds:
   Newton picks one branch (the on-axis ray) and ignores the others.
@@ -499,16 +642,49 @@ Typical numerical observations at this grid:
   *misses the diffraction structure* (Airy rings) entirely.
 * `apply_real_lens_maslov` evaluates the integral correctly: it
   captures the Airy core, the first dark ring, and the diffraction
-  Strehl that ASM would predict at sufficient sampling.  Increase
-  the grid to $dx = 5~\mu$m and ASM agrees with Maslov to within
-  the polynomial-fit accuracy.
+  Strehl that a well-sampled ASM would predict.  Refine the
+  comparison ASM grid to $dx = 5~\mu$m and it converges onto the
+  Maslov / HF-direct answer.
 
 This is the textbook example.  In practice the cleanest validation
 is to look at *line cuts through the focal plane* and check that
 the Maslov line cut shows the correct diffraction structure
 (Airy zeros at $r = 1.22 \lambda f / D$, $r = 2.23 \lambda f / D$, ...)
-where ASM either misses them entirely or aliases them onto an
-off-axis position.
+where an undersampled ASM either misses them entirely or aliases
+them onto an off-axis position.
+
+### Standalone: the fast closed-form sibling `propagate_modal_asymptotic`
+
+`apply_real_lens_maslov` runs the full $\mathbf v_2$-quadrature.
+When you only need the *leading-order* closed form -- the same
+Wick-moment / LG-tensor evaluation that powers `LGAberrationMerit`
+and the `method='asymptotic'` HF path -- call
+`propagate_modal_asymptotic` directly on a `CanonicalPolyFit`.  It
+is $\sim 10^3$-$10^4\times$ faster per output evaluation than the
+quadrature, which is why it is the design-loop primitive:
+
+```python
+fit = la.fit_canonical_polynomials(
+    singlet, wavelength=wavelength,
+    source_box_half=50e-6, pupil_box_half=0.05,
+    n_field=8, n_pupil=8, poly_order=6)
+
+# Output grid (focal-plane samples, here a single on-axis beam)
+xo = (np.arange(N) - N / 2) * dx
+S2X, S2Y = np.meshgrid(xo, xo, indexing='xy')
+
+E_lg = la.propagate_modal_asymptotic(
+    fit,
+    source_point=(0.0, 0.0),     # on-axis source
+    w_s=50e-6, w_p=0.05,         # source / pupil waists
+    s2_grid_x=S2X, s2_grid_y=S2Y)
+```
+
+With its default `source_amplitudes=None` / `pupil_amplitudes=None`
+the source is a single LG$_{0,0}$ Gaussian and the pupil a matched
+soft aperture -- the on-axis diffraction-limited beam.  Supply
+`source_amplitudes={(p, ell): amp}` to inject named-aberration LG
+content.  `s2_grid_x` / `s2_grid_y` are keyword-only and required.
 
 ### When NOT to use Maslov
 
@@ -540,8 +716,19 @@ analytically through the system, and sums them at the output.
 
 ### Why a Gaussian basis
 
-A Gaussian beam has three properties that make it the optimal
-basis for propagating through smooth refractive systems:
+The physical reason Gaussians are special: **a Gaussian beam is the
+one shape that passes through lenses and free space unchanged** -- it
+stays Gaussian, just re-scaled in width and re-curved in wavefront.
+So instead of grinding a complicated wavefront through the optics as
+a whole, you chop it into many little Gaussian "flashlights",
+slide each one through with a simple $2\times2$ ABCD recipe (no FFT,
+no grid sampling), and add them back up at the end.  And because
+each flashlet carries *its own direction*, a steeply tilted beamlet
+is no harder to push through than an on-axis one -- which is exactly
+why GBD beats ASM the moment beams tilt past the grid's angular
+limit.  Made precise, a Gaussian beam has three properties that make
+it the optimal basis for propagating through smooth refractive
+systems:
 
 * It is a *complete* basis in the sense that any finite-energy
   field can be expanded in Gaussians at a chosen plane.
@@ -590,7 +777,7 @@ A Gaussian beamlet's evolution through any paraxial element is
 captured exactly by its ABCD matrix.  For free space of distance
 $z$:
 
-$$\mathbf{ABCD} = \begin{pmatrix} 1 & z \\\\ 0 & 1 \end{pmatrix}$$
+$$\mathbf{ABCD} = \begin{pmatrix} 1 & z \\ 0 & 1 \end{pmatrix}$$
 
 and the complex beam parameter transforms as
 
@@ -598,7 +785,7 @@ $$q_{\rm new} = \frac{A q + B}{C q + D} = q + z.$$
 
 For a thin lens of focal length $f$:
 
-$$\mathbf{ABCD} = \begin{pmatrix} 1 & 0 \\\\ -1/f & 1 \end{pmatrix},$$
+$$\mathbf{ABCD} = \begin{pmatrix} 1 & 0 \\ -1/f & 1 \end{pmatrix},$$
 
 $$q_{\rm new} = \frac{q}{-q/f + 1}, \quad \frac{1}{q_{\rm new}} = \frac{1}{q} - \frac{1}{f}.$$
 
@@ -607,31 +794,40 @@ $-\mathbf r / f$ piece) and the on-axis amplitude picks up the
 quadratic-phase piece $e^{-i k r^2 / 2 f}$.  In LumenAiry,
 
 ```python
-bundle = la.propagate_beamlets_freespace(bundle, z=100e-3,
+# Free-space hop: the distance kwarg is named `z_distance`
+# (NOT `z`); an optional `n_medium=1.0` follows.
+bundle = la.propagate_beamlets_freespace(bundle, z_distance=100e-3,
                                            wavelength=wavelength)
 bundle = la.apply_thin_lens_to_beamlets(bundle, focal_length=50e-3,
                                           wavelength=wavelength)
-bundle = la.propagate_beamlets_freespace(bundle, z=50e-3,
+bundle = la.propagate_beamlets_freespace(bundle, z_distance=50e-3,
                                            wavelength=wavelength)
 ```
 
-For an arbitrary prescription, `apply_abcd_to_beamlets` accepts a
-2x2 ABCD matrix (or a full ray-trace fit thereof):
+For an arbitrary prescription, `apply_abcd_to_beamlets` takes the
+**four separate scalar matrix elements** `A, B, C, D` (not a packed
+$2\times2$ array) followed by `wavelength`.  Get the system matrix
+from `system_abcd` and unpack it:
 
 ```python
 ABCD, efl, bfl, ffl = la.system_abcd(surfaces, wavelength)
-bundle = la.apply_abcd_to_beamlets(bundle, ABCD, wavelength=wavelength)
+A, B, C, D = ABCD.ravel()
+bundle = la.apply_abcd_to_beamlets(bundle, A, B, C, D,
+                                   wavelength=wavelength)
 ```
 
 For end-to-end propagation through a prescription with multiple
 free-space gaps,
 
 ```python
-bundle = la.propagate_gbd_through_prescription(
-    E_in, prescription, wavelength=wavelength, dx=dx)
+# Signature is (E_in, dx, prescription, *, wavelength, ...):
+# dx is the 2nd positional arg, prescription the 3rd.
+E_out = la.propagate_gbd_through_prescription(
+    E_in, dx, prescription, wavelength=wavelength)
 ```
 
-walks the surfaces / thicknesses elementwise.
+walks the surfaces / thicknesses elementwise and returns the
+reconstructed output field (an `ndarray`, not a `BeamletBundle`).
 
 ### Reconstruction at the output
 
@@ -640,11 +836,15 @@ them onto a target grid:
 
 ```python
 E_out = la.reconstruct_field_from_beamlets(
-    bundle, Ny=N, Nx=N, dx=dx)
+    bundle, Ny=N, Nx=N, dx=dx, wavelength=wavelength)
 ```
 
-Each beamlet contributes its transverse Gaussian profile times its
-on-axis amplitude.  The output field is the coherent sum (complex
+`Ny`, `Nx`, `dx`, and `wavelength` are all keyword-only here, and
+`wavelength` has no default -- it sets the per-beamlet linear-phase
+ramp that makes off-chief-ray beamlets interfere correctly, so the
+call raises `TypeError` if you omit it.  Each beamlet contributes
+its transverse Gaussian profile times its on-axis amplitude.  The
+output field is the coherent sum (complex
 addition, not power addition).
 
 The full forward path is also wrapped as `propagate_gbd`:
@@ -720,6 +920,17 @@ near-field reference form before the symbolic / Monte-Carlo
 extensions in §6.
 
 ### Why Monte Carlo
+
+The intuition: **HFPI is the optical version of a Feynman path
+integral, done by dart-throwing.**  Launch millions of little
+ray-paths from the source, let each one accumulate its own phase
+$e^{ikr}$ as it travels, *kill* the ones that hit a stop, and sum
+the survivors.  Hard apertures become trivial -- a blocked dart
+simply disappears from the sum -- and that triviality is the whole
+reason you put up with Monte Carlo's slow $1/\sqrt{N}$ convergence.
+Where a grid method must fight to resolve the diffraction fringes
+behind a hard edge, the dart-thrower gets them for free because the
+surviving darts already carry the right interference.
 
 Direct quadrature of the integral on a grid of source-receiver
 pairs is $O(N^2)$ per output pixel, so the full output field
@@ -837,7 +1048,17 @@ the square root of the cross-Hessian determinant:
 
 $$|\det \partial^2 \Phi / \partial \mathbf s_1   \partial \mathbf s_2|^{1/2}.$$
 
-For free-space propagation this is the familiar $1 / (i \lambda z)$
+In plain terms, the **Van Vleck factor is the energy-bookkeeping
+term that stops light from leaking when rays bunch up or fan out.**
+When a tube of rays narrows, the same power is packed into a smaller
+area, so the amplitude must rise -- and vice versa when it widens.
+The factor is precisely the general-optics replacement for the
+familiar $1/(i\lambda z)$ spreading factor of free-space Fresnel
+diffraction: it is what keeps the answer finite and energy-conserving
+right at a focus, where the geometric divergence factor alone would
+blow up.
+
+For free-space propagation this *is* the familiar $1 / (i \lambda z)$
 factor; for general systems it is the analogue computed from the
 canonical-fit Hessian.  LumenAiry's `propagate_huygens_fresnel_*`
 family applies the Van Vleck correction by default, so the
@@ -881,9 +1102,12 @@ strong-aberration-or-non-stationary-phase regime.
 
 ### What HFPI is NOT good for
 
-* **High-NA imaging.**  Each path is paraxial (Fresnel-amplitude).
-  Beyond NA ~ 0.6 the per-path weight is inaccurate; use
-  Richards-Wolf vector models instead.
+* **High-NA imaging.**  Each scalar path is paraxial
+  (Fresnel-amplitude).  Beyond NA $\sim 0.6$ the per-path weight is
+  inaccurate and the polarisation mixing at the focus is not
+  captured.  This is *not* a gap in the library -- switch to the
+  native **vectorial HFPI / Richards-Wolf** routines below
+  (Section 5.5).
 * **Coherent imaging through a stack of diffractive elements with
   many orders.**  Each diffractive surface multiplies the path
   count by the number of orders to sum; the budget explodes
@@ -891,15 +1115,65 @@ strong-aberration-or-non-stationary-phase regime.
 * **Routine free-space + smooth lens chains.**  ASM and GBD are
   both faster and have lower variance.
 
+### 5.5 Vector HFPI and Richards-Wolf focus for high-NA
+
+Beyond NA $\sim 0.6$ the scalar approximation breaks: at a tight
+focus the field is genuinely a *vector* (the $E_z$ longitudinal
+component is no longer negligible and the $x$/$y$ components mix),
+and the Debye-Wolf / Richards-Wolf integral is the correct model.
+The library ships this natively -- there is no need to reach for an
+outside solver:
+
+```python
+# Vectorial focal field from an (x-polarised) pupil.
+Ex, Ey, Ez, x_f, y_f = la.richards_wolf_focus(
+    pupil, wavelength, NA=0.95, f=2e-3, dx_pupil=dx,
+    polarization='x')                 # 'x' / 'y' / 'circular' / (px, py)
+
+# Intensity PSF |Ex|^2 + |Ey|^2 + |Ez|^2 directly:
+psf, x_f, y_f = la.debye_wolf_psf(
+    pupil, wavelength, NA=0.95, f=2e-3, dx_pupil=dx)
+
+# End-to-end vector HFPI: vector source -> hop -> hard aperture ->
+# hop -> vector output (the high-NA analogue of propagate_hfpi):
+Ex_out, Ey_out = la.propagate_vector_hfpi_freespace_aperture(
+    Ex_in, Ey_in, dx,
+    z_to_aperture=50e-3, aperture_radius=1e-3,
+    z_aperture_to_output=50e-3, wavelength=wavelength,
+    n_paths=10_000_000, rng=42)
+```
+
+Companion entry points: `la.init_vector_paths_from_field` (build a
+`la.VectorPathBundle` from a Jones field), `la.accumulate_vector_to_grid`
+(sum a vector path bundle onto an output grid), and the vector
+quality metrics `la.strehl_vector(Ex, Ey, Ez=None, reference=...)`
+and `la.coupling_efficiency_vector(...)`.  Note the Richards-Wolf
+scalar prefactor is $-\,i\,k/(2\pi f)\,e^{+ikf}$ (so the on-axis
+amplitude scales as $1/f$ and carries phase $+ikf$), and the focal
+pitch is FFT-fixed at $\lambda f / (N_\text{focal}\,dx_\text{pupil})$
+regardless of any `dx_focal` you pass (that argument only relabels
+the axes).  These live in `lumenairy.propagators.vector_diffraction`
+and `lumenairy.propagators.vectorial_hfpi`; see
+[[Function-Reference-Advanced-Propagators]] for full signatures.
+
 ## 6. Multi-Huygens Surface: cascading HFPI across a system
 
-A long optical chain rarely fits one propagator's strengths
-everywhere.  Free-space gaps want ASM (fast, exact); thick lenses
-want Maslov or apply_real_lens_traced (per-pixel OPL); apertures
-want HFPI; conjugate planes want GBD.  The Multi-Huygens-Surface
-(MHS) framework partitions the chain into subdomains separated by
-Huygens surfaces, and lets each subdomain use the propagator
-best-suited to its physics.
+Think of MHS as a **relay race.**  The field is the baton; each
+Huygens surface is a hand-off line; and over every leg you let the
+*fastest-suited runner* carry the baton -- ASM for an open
+free-space stretch, Maslov for the focusing lens, HFPI for the hard
+stop.  And because the baton is physically handed over (the field is
+sampled) at every line, you get a clean snapshot at every hand-off,
+which is exactly what makes MHS the diagnostic-friendly choice when
+you need to *watch* the beam evolve.
+
+Concretely: a long optical chain rarely fits one propagator's
+strengths everywhere.  Free-space gaps want ASM (fast, exact); thick
+lenses want Maslov or apply_real_lens_traced (per-pixel OPL);
+apertures want HFPI; conjugate planes want GBD.  The
+Multi-Huygens-Surface (MHS) framework partitions the chain into
+subdomains separated by Huygens surfaces, and lets each subdomain
+use the propagator best-suited to its physics.
 
 ### The pattern
 
@@ -928,6 +1202,26 @@ pipe = MhsPipeline([sub1, sub2, sub3])
 history = pipe.run(E_in)        # list of (surface, field) tuples
 E_at_output = history[-1][1]
 ```
+
+To put a *thick lens* on a leg, use `prescription_subdomain`, which
+wraps a full prescription with a chosen per-leg propagator (this is
+the constructor referenced as `prescription_subdomain('maslov')` in
+the table below).  Its `wavelength` is keyword-only and `method`
+defaults to `'maslov'` -- the caustic-safe choice through a focus:
+
+```python
+# A thick-lens leg from surface sL_in to sL_out, propagated by the
+# Maslov method (caustic-safe through the focusing region):
+sub_lens = la.prescription_subdomain(
+    sL_in, sL_out, singlet,
+    wavelength=1.31e-6, method='maslov')
+# (method='gbd' / 'hfpi' / 'hf' select the other per-leg engines.)
+```
+
+Note the maslov branch requires a *square* input grid with isotropic
+pitch and resamples its output onto `sL_out`; for a non-resampling
+grid change on that leg, pass `method='gbd'` / `'hfpi'` / `'hf'`
+instead (those engines sample the output grid natively).
 
 The pipeline yields the field at every surface, so you can inspect
 the intermediate states (useful for diagnostics, plotting beam
@@ -1060,9 +1354,20 @@ Internally, the function:
 
 ### Why subaperture
 
-A single global Chebyshev fit assumes the system OPL is well-
-approximated by a polynomial of total degree `poly_order` across
-the entire source-plus-pupil sampling domain.  For wide-field
+The intuition: **a camera lens is not really one lens.**  To a
+ray heading for the corner of the frame it behaves like a
+different, more-aberrated lens than it does on-axis -- the chief-ray
+direction, the aberration content, and the effective ABCD all
+change across the field.  A single global polynomial fit has to
+*average* over all those personalities, so it gets each one a little
+wrong.  Subaperture decomposition gives every field patch its own
+locally-fitted lens model -- the way a portrait photographer focuses
+separately on each face in a group shot rather than picking one
+focus for everyone.
+
+Made precise: a single global Chebyshev fit assumes the system OPL
+is well-approximated by a polynomial of total degree `poly_order`
+across the entire source-plus-pupil sampling domain.  For wide-field
 imaging or off-axis chief rays, this assumption fails: the system
 behaves like *different* optical systems at different field points
 (different aberration content, different chief-ray direction,
@@ -1219,7 +1524,7 @@ expansion (Airy function in 1-D, Pearcey function in 2-D, etc.).
 ### Maslov's resolution: project onto $\mathbf v_2$
 
 The Lagrangian submanifold of phase space
-$L = \\{(\mathbf s_2(\mathbf s_1, \mathbf v_1), \mathbf v_2(\mathbf s_1, \mathbf v_1))\\}$
+$L = \{(\mathbf s_2(\mathbf s_1, \mathbf v_1), \mathbf v_2(\mathbf s_1, \mathbf v_1))\}$
 is *globally smooth*; the divergence at the caustic is a *projection*
 artefact -- the surface, viewed in its natural coordinates, has no
 singularity there.
@@ -1233,13 +1538,16 @@ $\mathbf s_1(\mathbf s_2, \mathbf v_2)$:
 
 $$\psi(\mathbf s_2) = \int A(\mathbf s_2, \mathbf v_2)   \psi_0(\mathbf s_1(\mathbf s_2, \mathbf v_2))   e^{i k   \Phi(\mathbf s_2, \mathbf v_2)}   d^2 \mathbf v_2$$
 
-where $\Phi$ is the OPL written as a function of
-$(\mathbf s_2, \mathbf v_2)$ via Legendre transform.  The amplitude
-$A$ contains the coordinate-change Jacobian
-$|\det(\partial \mathbf s_1 / \partial \mathbf v_2)|$.  Crucially,
-this Jacobian is non-zero *exactly where the original Jacobian
-$\det(\partial \mathbf s_2 / \partial \mathbf s_1)$ is zero*, so
-the new integrand is finite at the caustic.
+Here $\Phi$ is the OPL in *metres* and the phasor is $e^{ik\Phi}$;
+this is the same propagator phasor as the body's $e^{2\pi i\Phi}$
+under the chapter's convention $\Phi_\text{body} = \Phi/\lambda$ (in
+waves), since $k\Phi = 2\pi(\Phi/\lambda)$.  The OPL $\Phi$ here is
+written as a function of $(\mathbf s_2, \mathbf v_2)$ via Legendre
+transform.  The amplitude $A$ contains the Maslov-coordinate
+Jacobian $|\det \mathbf J_v| = |\det(\partial \mathbf s_1 / \partial \mathbf v_2)|$.
+Crucially, this Jacobian is non-zero *exactly where the
+spatial-projection Jacobian $\det \mathbf J_s = \det(\partial \mathbf s_2 / \partial \mathbf s_1)$ is zero*,
+so the new integrand is finite at the caustic.
 
 ### Where the Maslov phase comes from
 

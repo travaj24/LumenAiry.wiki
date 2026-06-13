@@ -1,9 +1,26 @@
 # Function Reference — Propagation
 
-The `lumenairy.propagation` module exposes six free-space
-propagators, each suited to a different regime.  All accept a
-complex 2-D field and return a complex 2-D field; coordinate
-conventions follow [[Theory and Conventions]].
+The `lumenairy.propagation` module exposes a family of free-space
+propagators, each suited to a different regime — plus a top-level
+smart dispatcher (`propagate`) and an ASM-family auto-selector
+(`asm_propagate` / `which_propagator`) that pick one for you.  Each
+propagator accepts a complex 2-D field; the constant-grid kernels
+return a complex 2-D field, while the grid-rescaling kernels
+(`fresnel_propagate`, `fraunhofer_propagate`,
+`scalable_angular_spectrum_propagate`) return a 3-tuple
+`(E_out, dx_out, dy_out)`.  Coordinate conventions follow
+[[Theory and Conventions]].
+
+> **Physical picture.**  Every propagator answers the same
+> question — "given the field on this plane, what is the field on a
+> plane a distance `z` downstream?" — but each makes a different
+> trade between exactness, speed, and how the output is sampled.
+> The angular-spectrum method is exact but keeps the grid fixed;
+> the Fresnel/Fraunhofer kernels are paraxial approximations that
+> let the output grid grow as the beam spreads; the MFT variants
+> let you point a fine output window anywhere you like.  Pick by
+> the regime (see the Quick chooser), or let `propagate` /
+> `asm_propagate` decide.
 
 > **Looking for GBD, HFPI, vectorial HFPI, MHS pipelines, or
 > sub-aperture patch propagation?**  Those are *specialty*
@@ -28,7 +45,9 @@ For a field of extent `L = N * dx` propagating distance `z`:
 | Quick-and-dirty paraxial regime | [`fresnel_propagate`](#fresnel_propagate) |
 | Resample a field onto a new grid | [`resample_field`](#resample_field) |
 | **Focal-plane zoom** onto an arbitrary output grid (`dx_out`, `N_out`, off-axis centre) | [`fresnel_propagate_mft`](#fresnel_propagate_mft), [`fraunhofer_propagate_mft`](#fraunhofer_propagate_mft), [`angular_spectrum_propagate_mft`](#angular_spectrum_propagate_mft) |
-| Auto-pick propagator from field + distance | `propagate(E, z, ...)` — see [[Function Reference Advanced Propagators]] |
+| Auto-pick propagator from field + distance | `propagate(E, z=..., wavelength=..., dx=...)` — see [Smart dispatch](#smart-dispatch-propagate) below and [[Function Reference Advanced Propagators]] |
+| Auto-pick within the ASM family (advisor + runner) | [`which_propagator`](#auto-selecting-an-asm-family-propagator) / [`asm_propagate`](#auto-selecting-an-asm-family-propagator) |
+| Partial-coherence / Schell-model ensemble | [`propagate_ensemble`](#propagate_ensemble) — see [[Partial-Coherence-Sources]] |
 | Modal beamlet propagation through compound systems | `propagate_gbd_*` — see [[Function Reference Advanced Propagators]] |
 | Monte-Carlo path-integral propagation (rough surfaces, scattering) | `propagate_hfpi_*` — see [[Function Reference Advanced Propagators]] |
 | Large grids via patch decomposition | `propagate_subaperture_asymptotic` — see [[Function Reference Advanced Propagators]] |
@@ -47,6 +66,21 @@ The workhorse propagator.  Exact within scalar diffraction theory
 — no paraxial / Fresnel / small-angle approximation.  Output grid
 is the **same** as the input grid.
 
+> **What ASM physically does.**  Any field on a plane can be
+> written as a sum of tilted plane waves — that decomposition *is*
+> the 2-D Fourier transform, and each Fourier component `(kx, ky)`
+> is one plane wave heading in a particular direction.  ASM takes
+> the FFT of the input (split the field into directions, like a
+> prism), advances each plane wave by the phase it accumulates over
+> distance `z` — multiply by `exp(i·kz·z)` with
+> `kz = sqrt(k² − kx² − ky²)` — then inverse-FFTs to recombine them
+> (re-merge the directions).  Because the only approximation is
+> scalar (no vector coupling), it is **exact** for propagating
+> waves: reach for it as the default whenever the beam stays inside
+> the grid window, i.e. near and intermediate distances. For `z`
+> large enough that the beam diverges past the window, switch to
+> SAS or Fraunhofer, which let the output grid grow.
+
 **Parameters**
 
 - **`E_in`** — complex `(Ny, Nx)` field.  NumPy or CuPy.
@@ -60,6 +94,20 @@ is the **same** as the input grid.
   `f_max = L / (2λ|z|)`.  Recommended for long propagation; turn
   off only when you know the field's support is well inside the
   grid.
+
+  > **Why the mask exists (and the geometry of the cutoff).**  On a
+  > finite grid the transfer-function phase `kz·z` winds faster and
+  > faster as the spatial frequency rises; past a certain frequency
+  > it advances by more than π between adjacent pixels, so those
+  > high-angle plane waves can no longer be sampled — they *alias*
+  > and wrap around as fake content (typically a checkerboard or
+  > ringing artifact). The mask simply discards the plane-wave
+  > directions that would alias at this `z`.  The cutoff has a clean
+  > geometric meaning: a plane wave travelling at angle `θ` walks
+  > sideways by `z·tanθ` over distance `z`; once that lateral walk
+  > exceeds the grid half-width `L/2`, the wave has left the window
+  > entirely and is physically meaningless to keep — and that
+  > walk-off condition is exactly `f_max = L/(2λ|z|)`.
 - **`return_transfer_function`** *(bool)* — also return the ASM
   transfer function `H` (useful for caching repeated
   same-distance propagations).
@@ -78,7 +126,8 @@ where `d_min` is the smallest feature you need to resolve.
 
 ```python
 angular_spectrum_propagate_tilted(E_in, z, wavelength, dx, dy=None,
-                                  tilt_x=0.0, tilt_y=0.0, bandlimit=True)
+                                  tilt_x=0.0, tilt_y=0.0, bandlimit=True,
+                                  *, tilt_x_deg=None, tilt_y_deg=None)
 ```
 
 ASM with a carrier-tilt removal step.  Lets you propagate a beam
@@ -88,6 +137,11 @@ walking off the grid window between source and target.
 - **`tilt_x`, `tilt_y`** *(float, rad)* — propagation direction
   relative to the z-axis.  Carrier spatial frequencies are
   `fx0 = sin(tilt_x)/λ`, `fy0 = sin(tilt_y)/λ`.
+- **`tilt_x_deg`, `tilt_y_deg`** *(float, deg, keyword-only)* —
+  the same tilt expressed in **degrees**.  When supplied they take
+  precedence over the radian forms; `_deg` is the canonical
+  user-facing angle unit across LumenAiry, so prefer these for
+  hand-entered angles.
 
 The function demodulates `E_in` by the carrier, propagates the
 baseband with a frequency-shifted transfer function, then
@@ -109,9 +163,31 @@ plane:
 dx_out = λ z / (N · dx)
 ```
 
-Returns `(E_out, dx_out)`.  Use when the paraxial approximation
-holds and you want the natural Fresnel-scaled output grid.  For a
-constant-grid version use `scalable_angular_spectrum_propagate`.
+Returns `(E_out, dx_out, dy_out)`.  Use when the paraxial
+approximation holds and you want the natural Fresnel-scaled output
+grid.  For a constant-grid version use
+`scalable_angular_spectrum_propagate`.
+
+> **Fresnel vs Fraunhofer — the parabola-vs-point picture.**  The
+> exact spherical wavefront from a point on the aperture is
+> awkward; Fresnel *approximates that sphere by a parabola* (a
+> quadratic phase across the input), which is the paraxial
+> approximation — accurate for small angles. Fraunhofer goes one
+> step further and drops the input quadratic phase entirely, valid
+> only once you are so far away that the whole aperture looks like
+> a single point (`z >> a²/λ`); there the far field is *literally*
+> the Fourier transform of the aperture.  Both rescale the output
+> grid because, as the wave spreads, a fixed number of samples must
+> cover a physically larger region — so the output pitch
+> `dx_out = λz/(N·dx)` grows with `z`.
+
+> **Forward-only.**  `z` must be `> 0`; Fresnel is a
+> forward-propagating paraxial kernel and raises `ValueError` on
+> `z <= 0`.  Fresnel, Fraunhofer, RS, and SAS are *all* forward-only;
+> to back-propagate, use
+> [`angular_spectrum_propagate`](#angular_spectrum_propagate) (or
+> `angular_spectrum_propagate_mft` for a custom output pitch) — ASM
+> is the only family that handles negative `z` correctly.
 
 ---
 
@@ -126,10 +202,16 @@ transform of the input — drops the **input-plane** quadratic
 Fresnel phase $\exp(ik(\xi^2+\eta^2)/2z)$ that `fresnel_propagate`
 applies inside the integral.  The **output-plane** quadratic
 $\exp(ik(x^2+y^2)/2z)$ is still applied, just like in
-`fresnel_propagate`.  Returns `(E_out, dx_out)` with the
+`fresnel_propagate`.  Returns `(E_out, dx_out, dy_out)` with the
 same `dx_out = λ z / (N · dx)` scaling.  Use only when `z` is
 truly in the far field (`z >> N²·dx² / λ`, the Fraunhofer
 condition).
+
+> **Forward-only.**  Like `fresnel_propagate`, Fraunhofer requires
+> `z > 0` and raises `ValueError` on `z <= 0`; it is the far-field
+> limit of Fresnel and inherits the same forward-only restriction.
+> Back-propagate with ASM (the only family that accepts negative
+> `z`).
 
 ---
 
@@ -146,6 +228,18 @@ onto the FFT-natural sampling.
 Implementation is a **Bluestein chirp-Z transform** (O((N+M)·log(N+M))
 per axis), not a literal matrix-DFT — same effect, but ~50-1000×
 faster than the O(N²M²) direct MDFT once `N`, `M ≳ 256`.
+
+> **Why you would ever want this (the optical-loupe analogy).**  A
+> plain FFT does not let you choose the output pixel size — it is
+> locked to `λz/(N·dx)`.  So if you want to zoom into the bright
+> core of a focal spot and sample it finely, an FFT would force you
+> to zero-pad the input pupil to enormous sizes (a huge, mostly
+> wasted grid) just to make the output pitch small enough.  The
+> Bluestein/MFT trick instead lets you point a fine, arbitrarily
+> placed output window anywhere in the diffraction pattern, at
+> exactly the resolution you ask for, cheaply — like cropping and
+> zooming with an optical loupe instead of re-rendering the entire
+> scene at higher resolution.
 
 When to use the MFT family over the natural-grid version:
 
@@ -164,6 +258,13 @@ When to use the MFT family over the natural-grid version:
   a wildly different pitch (e.g. a 30 mm pupil at 5 µm pitch
   imaged onto a 50 µm detector at 4.5 µm pitch over 1 m), the MFT
   variants do that in one call.
+
+> **Forward-only (Fresnel/Fraunhofer MFT).**  `fresnel_propagate_mft`
+> and `fraunhofer_propagate_mft` inherit the forward-only
+> restriction of their natural-grid parents and raise `ValueError`
+> on `z <= 0`.  Only `angular_spectrum_propagate_mft` supports
+> negative `z` (back-propagation) — use it for MFT-style
+> back-propagation at a custom output pitch.
 
 Same physics, same conventions, same sign of the carrier as the
 natural-grid versions.  At the natural grid
@@ -286,6 +387,152 @@ E_out = la.angular_spectrum_propagate_mft(
 
 ---
 
+## Smart dispatch (`propagate`)
+
+```python
+propagate(E_in, *, z=None, wavelength, dx, prescription=None,
+          method='auto', accuracy='balanced',
+          output_grid=None, output_dx=None, return_result=False,
+          **method_kwargs)
+```
+
+The top-level one-call entry point.  You hand it a field and a
+geometry and it routes to the most appropriate propagator — the
+free-space kernels on this page (`asm` / `sas` / `fresnel` /
+`fraunhofer` / `rs`) plus the prescription-driven specialty
+methods documented in [[Function Reference Advanced Propagators]]
+(`maslov` / `asymptotic` / `gbd` / `hfpi` / `hf` / `mhs`).
+
+> **Note the signature.**  Everything after `E_in` is
+> **keyword-only**: `z`, `wavelength`, and `dx` must all be passed
+> by name (`propagate(E, z=..., wavelength=..., dx=...)`).  This is
+> a guardrail — it makes the unit of every scalar explicit at the
+> call site so you cannot accidentally swap `z` and `wavelength`.
+
+**Auto-select rules** (when `method='auto'`, no prescription):
+
+| Condition | Chosen method |
+|---|---|
+| `z` is `None` or `0` | `asm` |
+| `z < 0` (back-propagation) | `asm` (only ASM handles negative `z`) |
+| Fresnel number `N_F = a²/(λ·|z|) < 0.1` (far field) | `fraunhofer` |
+| Grid-Fresnel ratio `Q = λ·|z|/(N·dx²) > 1` | `sas` |
+| otherwise | `asm` |
+
+where `a = ½·N·dx` is the grid half-width.  The `Q > 1` test
+captures the regime where the plain ASM transfer function would
+alias on the grid, so SAS's variable output pitch is the right
+tool.  With a **prescription** the selector instead keys off the
+optics (DOE → `hfpi`; aspherics → `gbd`; hard apertures with
+`accuracy='accurate'` → `hf`; else `maslov`).  `accuracy` is a
+`'fast' | 'balanced' | 'accurate'` hint that only affects the
+prescription branch.
+
+**Requesting a different output grid.**  Pass `output_dx` (just the
+pitch; `N_out` defaults to the input `N`) or `output_grid`
+(a `(N_out, dx_out)` tuple or `{'N': ..., 'dx': ...}` dict):
+
+- `asm` / `fresnel` / `fraunhofer` **auto-promote** to their MFT
+  variants (`angular_spectrum_propagate_mft`,
+  `fresnel_propagate_mft`, `fraunhofer_propagate_mft`).
+- `sas` / `rs` have no MFT analogue and **raise `ValueError`**
+  pointing you at `method='asm'` (which promotes to ASM-MFT).
+- `gbd` / `hfpi` / `hf` forward the request to their own
+  prescription-driven propagators.
+
+**`return_result`** *(bool, default False)* — when `True`, wrap the
+output in a `PropagationResult` carrying `field`, `dx`, `dy`,
+`wavelength`, `z`, `method`, and a `metadata` dict (the wrapper
+correctly reports the *output* pitch for the tuple-returning
+kernels).  When `False`, return the bare propagator output for
+zero-overhead loops.
+
+`VALID_METHODS` is the canonical tuple of accepted `method`
+strings: `('auto', 'asm', 'sas', 'fresnel', 'fraunhofer', 'rs',
+'maslov', 'asymptotic', 'gbd', 'hfpi', 'hf', 'mhs')`.
+
+---
+
+## Auto-selecting an ASM-family propagator
+
+When you know you want a *free-space* (ASM-family) method but not
+which one, two helpers in `dispatch.py` choose for you without the
+prescription machinery of `propagate`:
+
+```python
+which_propagator(E_in, z, wavelength, dx, *, tilt_x=0.0, tilt_y=0.0,
+                 output_dx=None, aperture_radius=None, verbose=False)
+asm_propagate(E_in, z, wavelength, dx, *, tilt_x=0.0, tilt_y=0.0,
+              output_dx=None, output_N=None, aperture_radius=None,
+              bandlimit=True, verbose=False, **method_kwargs)
+```
+
+- **`which_propagator`** is a *dry-run advisor*: it runs nothing
+  and returns a dict
+  `{'method': str, 'reason': str, 'fresnel_number': float}`.  Use
+  it to document or surface a design choice in a notebook / GUI.
+- **`asm_propagate`** picks *and runs* the chosen propagator,
+  returning that propagator's native output (a bare `ndarray` for
+  plain ASM, a 3-tuple for the MFT/rescaling variants).
+
+The decision order: a requested `output_dx ≠ dx` → `asm_mft`;
+significant tilt (`> 1e-6` rad, or via `tilt_x`/`tilt_y`) →
+`asm_tilted`; `|z|` past `20×` the SAS threshold `L²/(N·λ)` →
+`fraunhofer`; past `2×` → `sas`; otherwise plain `asm`.
+
+`ASM_FAMILY` is the canonical name tuple
+`('asm', 'asm_tilted', 'asm_mft', 'sas', 'fresnel', 'fraunhofer')`.
+
+```python
+advice = la.which_propagator(E, z=2.0, wavelength=1.31e-6, dx=5e-6)
+# -> {'method': 'sas', 'reason': '... scalable ASM ...',
+#     'fresnel_number': ...}
+E_out = la.asm_propagate(E, z=2.0, wavelength=1.31e-6, dx=5e-6)
+```
+
+---
+
+## `propagate_ensemble`
+
+```python
+propagate_ensemble(ensemble, *, dx, wavelength, propagator='asm',
+                   propagator_kwargs=None, return_intensity=True,
+                   return_ensemble=False, show_progress=False,
+                   **kwargs)
+```
+
+Propagate a **partial-coherence** field ensemble through any
+coherent propagator and recover the mutually-incoherent intensity.
+The Schell-model factories (see [[Partial-Coherence-Sources]])
+return a `(n_realizations, Ny, Nx)` stack of coherent-mode /
+random-phase realisations; the coherent propagators on this page
+take 2-D inputs and reject 3-D ensembles.  This helper iterates
+each realisation through `propagator` and averages the
+intensities, giving the canonical Wolf coherence-theory result
+
+$$
+I_\text{partial}(\mathbf{r}) =
+\big\langle\, |E_k(\mathbf{r})|^2 \,\big\rangle_k .
+$$
+
+> **What this physically means.**  A partially-coherent source is
+> modelled as an *ensemble of fully-coherent fields* that never
+> interfere with one another.  Each member propagates by ordinary
+> diffraction; what a detector sees is the **incoherent sum of
+> their intensities**, not the (coherent) sum of their fields.
+> Averaging `|E_k|²` over the ensemble is exactly that detector
+> average.
+
+- **`propagator`** — a propagator name (`'asm'`, ...) or a callable
+  with the standard `(E, z, wavelength, dx)` signature.
+- **`return_intensity`** *(bool, default True)* — return the
+  averaged intensity map; set `False` to get the raw propagated
+  ensemble instead.
+- **`return_ensemble`** *(bool, default False)* — also return the
+  per-realisation propagated stack alongside the intensity.
+
+---
+
 ## `rayleigh_sommerfeld_propagate`
 
 ```python
@@ -295,14 +542,26 @@ rayleigh_sommerfeld_propagate(E_in, z, wavelength, dx, dy=None,
 ```
 
 First Rayleigh-Sommerfeld solution computed as a spatial-domain
-convolution with the free-space Green's function
+convolution with the free-space Green's function (Goodman,
+*Introduction to Fourier Optics*, eq. 3-43)
 
-```
-h(x, y, z) = (1 / 2π) · (z / r²) · (ik − 1/r) · exp(ikr)
-```
+$$
+h(x, y, z) = \frac{1}{2\pi}\,\frac{z}{r^{2}}
+             \left(\frac{1}{r} - ik\right) e^{ikr},
+\qquad r = \sqrt{x^{2}+y^{2}+z^{2}}
+$$
 
 via zero-padded FFT.  Captures near-field diffraction without
 ASM's band-limiting approximation, at ~4x ASM cost and ~6x memory.
+
+> **Mind the sign.**  The radial factor is `(1/r − ik)`, **not**
+> `(ik − 1/r)`.  The library carries an explicit note (`rs.py`) that
+> a pre-4.10 implementation flipped this to `(ik − 1/r) = −h`, which
+> left `|E|²` (intensity) correct but put any *coherent* sum of an
+> RS field with an ASM/Fresnel field 180° out of phase.  If you
+> superpose RS with another propagator, the `(1/r − ik)` form is the
+> one that agrees in phase.
+
 Use when:
 
 - Propagating a few wavelengths (where ASM band-limiting can
@@ -312,6 +571,12 @@ Use when:
 
 At long distances ASM (with `bandlimit=False`) and RS agree to
 machine precision.
+
+> **Forward-only.**  As of 4.12 RS requires `z > 0` and raises
+> `ValueError` on `z <= 0` (pre-4.12 it silently built a
+> 180°-wrong-phase kernel for back-propagation).  Use
+> `angular_spectrum_propagate` / `angular_spectrum_propagate_mft`
+> for negative `z`.
 
 - **`bandlimit`** *(bool, default False)* — apply a Matsushima-style
   frequency cutoff to the FFT'd kernel `H = FFT(h)`, computed on the
@@ -343,14 +608,32 @@ scalable_angular_spectrum_propagate(E_in, z, wavelength, dx,
 
 Heintzmann-Loetgering-Wechsler 2023 three-FFT kernel.  Produces a
 **variable output pitch** so you can propagate over distances that
-would require an impractical grid for plain ASM.  The output
-pitch is
+would require an impractical grid for plain ASM.
+
+> **Why a growing output pitch is the point.**  A beam that has
+> diverged over a long distance is physically much wider than the
+> input aperture.  To capture it with plain ASM at the original
+> fine pitch you would need an absurd number of samples (the window
+> has to grow but the pitch stays fixed).  SAS instead lets the
+> output *pixels* grow with `z` (`dx_out = λz/(pad·N·dx)`) so the
+> spread-out beam still fits inside the same `N×N` grid — while a
+> precompensation phase preserves the phase accuracy that a plain
+> Fresnel rescaling would lose.  Reach for SAS in the
+> "medium-to-far field" gap between ASM (output too small) and
+> Fraunhofer (not yet the true far field).
+
+The output pitch is
 
 ```
 dx_out = λ · z / (pad · N · dx)
 ```
 
 Returns `(E_out, dx_out, dy_out)`.  Input must be square.
+
+> **Forward-only.**  SAS requires `z > 0` and raises `ValueError`
+> on `z <= 0` (the variable-pitch rescaling and the `z_limit`
+> bound assume forward propagation).  Use ASM / ASM-MFT for
+> back-propagation.
 
 - **`pad`** *(int, default 2)* — zero-padding factor before the
   kernel.  Larger reduces aliasing at higher cost; the reference
@@ -374,7 +657,14 @@ discriminator (~2× warm-call speedup across N=512-2048).
 
 ---
 
-## `resample_field`
+## Grid utilities
+
+These are not propagators — they move a field between grids or
+between phase conventions, and naturally sit alongside the
+grid-rescaling propagators above (whose changing output pitch is
+exactly the problem they solve).
+
+### `resample_field`
 
 ```python
 resample_field(E_in, dx_in, dx_out, N_out=None, order=3)
@@ -391,7 +681,15 @@ Use when you need to register a propagated field onto a coarser
 sensor grid, or feed a fixed-grid downstream stage from a
 Fresnel-scaled output.
 
-> **Phase-ramp interpolation foot-gun.**  Separately interpolating
+> **Phase-ramp interpolation foot-gun.**  Physically: a tilted or
+> converging field has a phase that spins through many cycles per
+> pixel, so its real and imaginary parts are themselves fast sine
+> waves.  Interpolating those sine waves between samples is like
+> trying to redraw a fast oscillation from too few dots — you get
+> beat-frequency (aliasing) artifacts.  Subtracting the known
+> reference phase first makes the residual field smooth (slowly
+> varying), so interpolation becomes safe again.  Concretely:
+> separately interpolating
 > Re and Im is correct only when both are *slowly varying* on the
 > grid.  For fields with strong phase ramps (tilted plane waves,
 > converging beams, fields near a focus) Re and Im are rapidly
@@ -407,9 +705,65 @@ Fresnel-scaled output.
 > For fields that are already nearly real-valued or near the
 > waist, the direct call is fine.
 
+### `apply_fresnel_curvature`
+
+```python
+apply_fresnel_curvature(E, dx, wavelength, R, sign=+1, dy=None)
+```
+
+Multiply (or divide) a Fresnel quadratic phase
+$\exp(i\,\mathrm{sign}\cdot k\,r^{2}/(2R))$ into a field, where
+$r^{2}=x^{2}+y^{2}$ on a chief-centred grid.  This is the
+**inter-library convention bridge**: LumenAiry (and the standard
+Fresnel/ASM family — LightPipes, prysm, diffractio, POPPY, Zemax
+POP) keep the **full physical phase** at the output plane, whereas
+ray-trace-rooted aberration tools (OPDPy, Zemax `OPDX` operands)
+store the **chief-relative OPD**, which implicitly subtracts the
+natural Gaussian-beam wavefront curvature at the image plane.  The
+two differ by exactly this quadratic phase with `R` = the
+image-plane wavefront radius of curvature (for a thin-lens imager,
+`R = image_distance − focal_length`).
+
+> **Physical picture.**  "Chief-relative OPD" measures wavefront
+> error *against a perfectly focusing reference sphere*; "absolute
+> phase" measures it against a flat plane.  Adding back that
+> reference sphere (`sign=+1`) converts the former into the latter;
+> removing it (`sign=-1`) goes the other way.  Round-trip both
+> directions to compare a LumenAiry field against an OPDPy/Zemax
+> wavefront.
+
+- **`R`** *(float, m)* — wavefront radius of curvature.  `R = 0`,
+  `±inf`, or `NaN` is treated as a no-op (afocal sections pass
+  through unchanged).
+- **`sign`** *(int, ±1)* — `+1` adds curvature (chief-relative →
+  absolute), `-1` removes it (absolute → chief-relative).
+- **`dy`** *(float, optional)* — y pitch; defaults to `dx`.
+
+```python
+# OPDPy / Zemax-OPD  ->  LumenAiry / LightPipes (add curvature):
+E_absolute = la.apply_fresnel_curvature(
+    E_chief_relative, dx, wavelength, R=v - f, sign=+1)
+# LumenAiry / LightPipes  ->  chief-relative (remove curvature):
+E_chief_relative = la.apply_fresnel_curvature(
+    E_absolute, dx, wavelength, R=v - f, sign=-1)
+```
+
+See [[Phase-Conventions-and-Inter-Library-Comparison]] for the full
+derivation and worked OPDPy/Zemax cross-checks.
+
 ---
 
-## `angular_spectrum_propagate_batch`
+## `angular_spectrum_propagate_batch` (submodule-only)
+
+> **Not a top-level export.**  `angular_spectrum_propagate_batch`
+> is a power-user variant that is deliberately **excluded** from
+> the top-level `lumenairy.__all__` — `la.angular_spectrum_propagate_batch`
+> raises `AttributeError`.  Reach it from the submodule:
+>
+> ```python
+> from lumenairy.propagators.propagation import (
+>     angular_spectrum_propagate_batch)
+> ```
 
 ```python
 angular_spectrum_propagate_batch(
@@ -428,8 +782,10 @@ output.
 
 ```python
 import numpy as np
+from lumenairy.propagators.propagation import (
+    angular_spectrum_propagate_batch)
 E_stack = np.stack([E1, E2, E3])  # (3, 2048, 2048)
-E_out = la.angular_spectrum_propagate_batch(
+E_out = angular_spectrum_propagate_batch(
     E_stack, z=0.1, wavelength=1.064e-6, dx=1e-6)
 ```
 
@@ -441,6 +797,15 @@ broadcasting; this batch helper is the same-`z` shortcut).
 ---
 
 ## Cache and backend control
+
+> **Two homes.**  `set_default_complex_dtype` /
+> `set_asm_cache_size` / `clear_asm_caches` operate on the
+> transfer-function cache used by the propagators on *this* page.
+> The pyFFTW **planner** controls (`set_fft_plan_cache_size`,
+> `set_fft_threads`, `set_fft_fallback`, `reset_fft_backend`, and
+> the `set_pyfftw_planner` / `warmup_fft_plans` tuning ladder) are
+> documented in full on [[Function-Reference-Memory]]; they are
+> listed here only because they tune the same propagation calls.
 
 ```python
 set_default_complex_dtype(np.complex64)   # or complex128
@@ -500,21 +865,22 @@ configurations as descriptive errors before the FFT runs:
 
 | Garbage | What happens |
 |---|---|
-| `wavelength = 0` or negative | `ValueError("wavelength must be positive metres")` |
-| `wavelength = 1.31` (forgot to convert to metres) | `ValueError` with the suggestion to multiply by `1e-6` |
-| `dx = 0` or negative | `ValueError("dx must be positive metres")` |
-| `dx = 2.0` (probably mm) | `ValueError` flagging the > 1 m pitch as almost certainly a unit error |
-| 1-D or 3-D `E_in` | `ValueError("expected 2-D complex array, got shape (...)")` |
-| Empty array | `ValueError("E_in is empty")` |
-| Non-finite `z` | `ValueError("z must be finite")` |
+| `wavelength = 0` or negative | `ValueError("... wavelength must be positive [m]; ...")` |
+| `wavelength = 1.31` (forgot to convert to metres) | `ValueError` — `wavelength = 1.31 m looks suspicious (> 1 mm)`; the hard threshold is `> 1 mm` (`1310 nm -> 1.31e-6`) |
+| `dx = 0` or negative | `ValueError("... dx must be positive [m]; ...")` |
+| `dx = 2.0` (forgot metres) | `ValueError` — `dx = 2.0 m looks suspicious (> 100 mm)`.  The **hard** threshold is `> 100 mm`; between **1 mm and 100 mm** the helper emits a one-time `RuntimeWarning` and proceeds (to allow mm-scale large-telescope-pupil sampling), it does **not** error |
+| 1-D or 3-D `E_in` | `ValueError("... E_in must be a 2-D array of shape (Ny, Nx); got shape ...")` (the shared `_check_2d_scalar_field` guard fires first for `PartialCoherenceMCF` / 3-D ensemble inputs) |
+| Undersized array (`< 4` per axis) | `ValueError("... E_in is too small (NxN); each axis must be >= 4 samples ...")` (there is no separate "empty" message) |
+| Non-finite `z` | `ValueError("... z must be a finite real scalar; ...")` (any finite sign is allowed; `z = 0` returns the input unchanged) |
 
 The helper is prefixed with `_` because it's not intended to be
 called directly; consume the descriptive errors via the public
-propagators.  If you want to validate a prescription against the
-same rules ahead of time, use
+propagators.  If you want to validate a *prescription* dict against
+its own rules ahead of time, use the top-level
 [`validate_prescription`](Function-Reference-Prescriptions#validate_prescription)
-from `lumenairy.io` (a separate public helper for prescription
-dicts).
+(defined in `lumenairy.raytrace.trace` and re-exported as
+`lumenairy.validate_prescription` — it is **not** in
+`lumenairy.io`).
 
 ---
 
@@ -524,6 +890,14 @@ dicts).
   function.
 - [[Function Reference Lenses]] — what to do with a propagated
   field once it hits a lens.
+- [[Function Reference Advanced Propagators]] — the
+  prescription-driven specialty methods (`maslov` / `gbd` /
+  `hfpi` / `hf` / `mhs`) that `propagate` can also route to.
+- [[Partial-Coherence-Sources]] — the Schell-model factories that
+  feed `propagate_ensemble`.
+- [[Phase-Conventions-and-Inter-Library-Comparison]] — the
+  absolute-phase vs chief-relative-OPD bridge that
+  `apply_fresnel_curvature` implements.
 - `validation/test_propagation.py` in the repo has worked
   examples for every propagator above plus cross-checks between
   them.

@@ -49,6 +49,16 @@ downstream analysis.
 
 ### Physical picture
 
+**In one sentence.**  Think of the wavefront as the leading edge of the
+light -- like the crest of a water ripple spreading outward.  A perfect
+lens bends that crest into a sphere that collapses cleanly onto a single
+point.  Aberrations are the *dents* in that sphere.  The wavefront error
+$W(x, y)$ simply measures, at each point across the pupil, how far the
+real crest is ahead of (or behind) the ideal sphere -- usually reported
+in fractions of a wavelength.  A quarter-wave of dent is the rough
+threshold where the focused spot stops looking diffraction-limited
+(the Rayleigh / Marechal criterion, Section 4).
+
 The starting object is a *bundle of geometric rays* leaving a
 point source on the object plane, propagating through the
 prescription, and emerging into image space.  For a perfect (a.k.a.
@@ -93,7 +103,13 @@ Zemax sign by default.
 ### OPD vs OPL: two paths to W
 
 There are two equivalent recipes for $W(x, y)$ that come up
-constantly in practice:
+constantly in practice.  The intuition: **Path A is like measuring
+how far apart a row of runners are when they cross the lens-exit
+line; Path B is measuring how far apart they are right as they reach
+the curved finish-line tape (the reference sphere).**  Path B absorbs
+the bulk focusing that every runner shares and leaves only the genuine
+speed differences -- the aberrations -- which is why the classical
+literature always means Path B.
 
 **Path A (OPL integration).** Trace a ray bundle from a single
 object point through every refractive surface.  Each ray
@@ -103,8 +119,12 @@ $n_i$.  At the lens-exit plane, the chief-relative OPL is
 
 $$W_{\rm OPL}(x, y) = \mathrm{OPL}(x, y) - \mathrm{OPL}_{\rm chief}.$$
 
-This is what `apply_real_lens_traced` returns: per-pixel
-chief-relative OPL evaluated at the lens-exit plane.
+Path A is the OPL evaluated on a *flat plane at the last lens
+surface*.  Note that `apply_real_lens_traced` itself returns the
+propagated **field** (a complex `ndarray`), not an OPL map; to get a
+per-pixel OPL/OPD profile from that field, run `wave_opd_1d` /
+`wave_opd_2d` (which unwrap the field phase into OPL), or read the
+ray-traced OPL directly out of the image-plane machinery in Path B.
 
 **Path B (reference-sphere subtraction).** Continue each ray from
 the lens exit to a reference surface, typically a sphere centred
@@ -137,14 +157,20 @@ LumenAiry exposes both:
 ```python
 import lumenairy as la
 
-# Path A: chief-relative OPL at the lens exit
-E_out, opl_map = la.apply_real_lens_traced(
-    E_in, prescription, wavelength, dx, return_opl=True)
+# Path A: propagate the field through the traced lens, then unwrap
+# its phase into a per-pixel OPL/OPD map.  Note the KEYWORD-ONLY
+# signature (everything after E_in is keyword-only) and that the
+# function returns a single complex field, not a tuple.
+E_out = la.apply_real_lens_traced(
+    E_in, prescription=prescription, wavelength=wavelength, dx=dx)
+coord, opd_a = la.wave_opd_1d(           # 1-D OPL cut along x
+    E_out, dx, wavelength, axis='x',
+    aperture=4e-3, focal_length=19e-3)
 
-# Path B: image-plane reference-sphere OPD (waves)
+# Path B: image-plane reference-sphere OPD (waves), the standard WFE
 wfe = la.eval_image_plane_wfe(prescription, wavelength,
                                n_pupil=31)
-W_waves = wfe.opd_w  # 1-D per-ray array
+W_waves = wfe.opd_w  # 1-D per-ray array, rayoptics/Zemax sign
 ```
 
 ### Where does the reference sphere actually live?
@@ -158,14 +184,23 @@ the `sphere_tangent` kwarg of `eval_image_plane_wfe`:
 
 * **`sphere_tangent='vertex'`** -- the sphere is tangent to the
   last lens vertex.  Radius $R = d_{\rm img}$ (the chief-ray image
-  distance).  Simplest; the LumenAiry default and what the
-  `conv_a_to_rs_opd` helper uses.
+  distance).  Simplest; the LumenAiry default.
 * **`sphere_tangent='exit_pupil'`** -- the sphere is tangent at the
   exit pupil (XP), which is generally inside the lens for a
   stop-at-front singlet.  Radius $R = d_{\rm img} - z_{\rm XP}$
   where $z_{\rm XP}$ is the signed offset of the XP from the last
   surface (negative when the XP is inside the lens).  This is the
   convention rayoptics / Optiland / Zemax use internally.
+
+The XP offset $z_{\rm XP}$ is not a free parameter -- it comes
+straight from the system's paraxial first-order data.  Call
+`la.first_order_data(prescription, wavelength).xp_z`; by the
+`PupilInfo` sign convention a **positive** `xp_z` means the XP sits
+on the image side of the last surface, so the exit-pupil sphere
+radius is $R = d_{\rm img} - \mathtt{xp\_z}$.  (`first_order_data`
+also hands back `ep_z`, `ep_radius`, `efl`, `bfl`, `fnum`, and the
+full ABCD matrix, so you can reproduce every reference-sphere
+quantity in this section by hand.)
 
 Switching the tangent shifts every pixel of $W$ by the same
 defocus-like correction (a $\rho^2$ term in normalised pupil
@@ -177,6 +212,38 @@ that have no obvious XP).
 
 See `eval_image_plane_wfe` for the inner kernel that solves the
 ray-sphere quadratic and re-zeros on the chief.
+
+> **Two sign conventions live in the codebase -- don't cross them.**
+> `eval_image_plane_wfe.opd_w` follows the **rayoptics / Optiland /
+> Zemax** sign (positive at the marginal edge for an undercorrected
+> singlet -- marginal *lags* the reference).  The separate fan-OPD
+> path `opd_fan_data` / `plot_opd_summary` follows the **global
+> [[Theory-and-Conventions]] table** (`OPD > 0` -> wavefront *leads*
+> the reference, a phase advance).  These are two different code
+> paths with **opposite** signs.  If you difference an
+> `eval_image_plane_wfe` map against an `opd_fan_data` map, flip one
+> of them first or you will see twice the aberration, not zero.
+
+### Comparing only the higher-order residual
+
+When you cross-check WFE against another library, the low-order
+shapes (piston, tilt, defocus, even 4th-order spherical) are exactly
+the modes that the reference-sphere and focus conventions shuffle
+around freely -- so a raw difference is dominated by bookkeeping, not
+physics.  `remove_low_order_aberrations(opd_w, px, py, include_r4=True)`
+least-squares fits and subtracts $c_0 + c_1 r^2 + c_2 p_x + c_3 p_y
++ c_4 r^4$ and returns the residual, which is the genuinely
+higher-order content (6th-order spherical, residual coma /
+astigmatism) where independent ray-trace algorithms actually diverge:
+
+```python
+wfe = la.eval_image_plane_wfe(prescription, wavelength=587e-9)
+resid = la.remove_low_order_aberrations(wfe.opd_w, wfe.px, wfe.py)
+# resid is the apples-to-apples cross-library comparison metric
+```
+
+Set `include_r4=False` for the classic piston+tilt+defocus removal
+when you *want* to keep spherical in the residual.
 
 ## 2. Reference choices: paraxial / vertex / exit pupil / best-RMS / best-PV
 
@@ -225,18 +292,34 @@ in the residual.
   peak-to-valley of $W$.  No closed form exists for arbitrary
   aberration content, so LumenAiry runs a one-dimensional Brent
   search over a depth-of-focus window
-  $\pm 40 (f/\\#)^2 \lambda$ (i.e. 10x the Marechal DOF
-  $\pm 4 (f/\\#)^2 \lambda$, with the 10x as an empirically-safe
-  bracket).  Best-PV focus matters when the spec sheet defines
-  tolerance by PV rather than RMS -- common in laser systems
-  with sharp damage thresholds.
+  $\pm 40 (f/\#)^2 \lambda$ (i.e. 10x the Rayleigh quarter-wave DOF
+  $\pm 4 (f/\#)^2 \lambda$, with the 10x as an empirically-safe
+  bracket).  That $\pm 4 (f/\#)^2 \lambda$ half-window is exactly
+  `la.depth_of_focus(wavelength, f_number)` (the default
+  `formula='rayleigh'`), so the search bracket is literally
+  `10 * depth_of_focus(...)`.  Best-PV focus matters when the spec
+  sheet defines tolerance by PV rather than RMS -- common in laser
+  systems with sharp damage thresholds.
 
 ### The two sphere-tangent choices
 
-Already introduced in Section 1: vertex-tangent ($R = d_{\rm img}$)
-or exit-pupil-tangent ($R = d_{\rm img} - z_{\rm XP}$).  Vertex is
-LumenAiry's friendly default; exit-pupil is the cross-library
+Defined in Section 1 (vertex-tangent $R = d_{\rm img}$ vs
+exit-pupil-tangent $R = d_{\rm img} - z_{\rm XP}$); see there for the
+`xp_z` sign convention and the `first_order_data` accessor.  Vertex
+is LumenAiry's friendly default; exit-pupil is the cross-library
 convention.
+
+**Which focus to reach for, in plain terms:**
+
+* **best-RMS** is "where the spot looks brightest on a camera" --
+  what a lab tech dials in by maximising on-axis intensity.  Quote
+  this for published Strehl and bench checks.
+* **best-PV** is "where the worst single ray is least wrong" -- what
+  you want when one hot ray near the rim can exceed a damage
+  threshold, regardless of how the average looks.
+* **paraxial** is "the textbook focus every ray-tracer agrees on."
+  Use it only to compare libraries; it is rarely the focus you would
+  actually operate at.
 
 ### Numerical recipe
 
@@ -268,7 +351,7 @@ for image_plane, sphere_tangent in choices:
 ### Worked example: same WFE, five reference choices
 
 Run the snippet above on a fast N-BK7 singlet ($f = 50$ mm,
-$f/\\# = 5$, aperture 10 mm) at 588 nm.  Representative numbers
+$f/\# = 5$, aperture 10 mm) at 588 nm.  Representative numbers
 (your prescription will differ at the percent level depending on
 glass catalog conventions):
 
@@ -304,9 +387,11 @@ numbers.
 * Cross-library validation -> `paraxial` + `exit_pupil`.
 * Published Strehl, lab-bench checks -> `best_rms` + `vertex`.
 * Damage-threshold / sharp-tolerance specs -> `best_pv` + `vertex`.
-* The `conv_a_to_rs_opd` shorthand assumes `paraxial` + `vertex`;
-  call `eval_image_plane_wfe` directly when you need any other
-  combination.
+* `eval_image_plane_wfe` defaults to `paraxial` + `vertex`; pass the
+  `image_plane=` and `sphere_tangent=` kwargs for any other
+  combination.  The `ImagePlaneWFE` result records both choices in
+  its `image_plane` / `sphere_tangent` fields so the metadata travels
+  with the numbers.
 
 ## 3. Zernike decomposition: orthonormality on the unit disk
 
@@ -325,7 +410,7 @@ aberrations across designs.
 The Zernike polynomial $Z_n^m(\rho, \theta)$ is the product of a
 radial polynomial $R_n^{|m|}(\rho)$ and an angular factor:
 
-$$Z_n^m(\rho, \theta) = N_n^m   R_n^{|m|}(\rho) \times \begin{cases} \cos(m \theta), & m \ge 0 \\\\ \sin(|m| \theta), & m < 0 \end{cases}$$
+$$Z_n^m(\rho, \theta) = N_n^m   R_n^{|m|}(\rho) \times \begin{cases} \cos(m \theta), & m \ge 0 \\ \sin(|m| \theta), & m < 0 \end{cases}$$
 
 where the radial polynomial is
 
@@ -366,9 +451,17 @@ spherical:
 | 7 | (3, -1) | vertical coma |
 | 8 | (3, 1) | horizontal coma |
 | 9 | (3, 3) | vertical trefoil |
-| 10 | (4, 0) | primary spherical |
-| ... |   |   |
-| 12 | (4, 2) | secondary vertical astigmatism |
+| 10 | (4, -4) | oblique quadrafoil |
+| 11 | (4, -2) | oblique secondary astigmatism |
+| 12 | (4, 0) | primary spherical |
+| 13 | (4, 2) | vertical secondary astigmatism |
+| 14 | (4, 4) | vertical quadrafoil |
+
+(Beware the common slip of writing $j = 10$ for primary spherical:
+by $j = (n(n+2)+m)/2$ the spherical mode $(4, 0)$ is **$j = 12$**, and
+$j = 10$ is the oblique quadrafoil $(4, -4)$.  The table above mirrors
+`analysis/zernike.py`'s module docstring exactly; verify any index
+with `la.zernike_index_to_nm(j)` / `la.zernike_nm_to_index(n, m)`.)
 
 ### Decomposition
 
@@ -399,6 +492,18 @@ This is the *variance budget* identity that makes Zernike
 decomposition so useful for design analysis: kill the largest
 $|c_j|$ first.
 
+**The graphic-equalizer picture.**  Zernikes are to a wavefront what
+a graphic equalizer is to sound: each coefficient $c_j$ is one slider
+controlling one independent *kind* of distortion (defocus, coma,
+astigmatism, spherical, ...).  Because the modes are orthonormal, the
+total RMS wavefront error is just the quadrature sum of the sliders
+($\sigma_W = \sqrt{\sum_j c_j^2}$, the identity above) -- no
+cross-talk, no double counting.  So "fix the lens" becomes the
+concrete instruction: read off which slider is largest and push it
+down.  That single property -- a 2-D pupil map collapsed to a handful
+of independent, physically-named, quadrature-summable numbers -- is
+why every aberration spec sheet is written in Zernikes.
+
 Reconstruction is the matrix-vector product $W = A c$:
 
 ```python
@@ -410,7 +515,26 @@ residual = W - W_recon
 The library exposes the design matrix directly via
 `la.zernike_basis_matrix(n_modes, X, Y, pupil_radius)` for users
 who want to roll their own fitting (e.g. weighted least squares,
-regularised fits).
+regularised fits).  This matrix is **cached** (LRU, keyed on a
+content fingerprint of the grid) because it is rebuilt dozens of
+times per finite-difference Jacobian during `design_optimize`.  Two
+consequences: the returned `basis` / `pupil_mask` arrays are shared
+and should be treated as **immutable** (copy before mutating), and if
+you ever mutate a coordinate grid in place you must call
+`la.clear_zernike_basis_cache()` to force a rebuild.
+
+For common readouts you don't have to roll your own at all.  Two
+built-in conveniences on top of the fit:
+
+* `coeffs, names, residual, rms = la.zernike_decompose(opd, dx,
+  aperture, return_residual=True)` hands back the 2-D residual map and
+  its RMS in one call -- the higher-order content the requested modes
+  could not absorb.
+* `mag, theta = la.astigmatism_mag_angle(coeffs)` reduces the two
+  astigmatism coefficients ($c_3$ oblique, $c_5$ vertical) to a single
+  magnitude $\sqrt{c_3^2 + c_5^2}$ and a principal-axis angle
+  $\tfrac{1}{2}\,\mathrm{atan2}(c_3, c_5)$ -- the form a lab actually
+  reports astigmatism in.
 
 ### Fitting on annular or non-circular apertures
 
@@ -434,6 +558,20 @@ Two practical workarounds:
    non-orthogonal on the masked support, but the *reconstruction*
    is still least-squares-best.  Adequate for annular obscurations
    under ~30%.
+3. **Weight the fit.**  Pass `weighting=W` (a per-pixel non-negative
+   array matching `opd_map`) to `zernike_decompose`; each pupil row of
+   the design matrix and OPD sample is scaled by $\sqrt{w_i}$, the
+   canonical weighted-least-squares transform.  Use it to down-weight
+   an obstruction or noisy edge ring without hard-masking it, or to
+   weight by the pupil intensity $|E|^2$ so the fit honours where the
+   light actually is.
+
+`zernike_decompose` also takes a `normalization=` kwarg:
+`'OSA'`/`'Standard'` are the orthonormal default (RMS contribution =
+$|c_j|$); `'Noll'` flips the sign of the sine-like ($m < 0$) modes
+relative to OSA but keeps the same magnitudes (so RMS sums are
+unchanged); `'Fringe'` raises `NotImplementedError` (different mode
+set and peak-value-1 polynomials, not a per-mode rescale of OSA).
 
 ### Comment on the LumenAiry-Zemax pupil grid
 
@@ -517,6 +655,16 @@ same aperture.  A Strehl of 1.0 is diffraction-limited; 0.8 is
 "useful for most laser applications"; below 0.2 imaging quality
 falls off rapidly.
 
+**What it physically means.**  Strehl is just *how bright the real
+focal spot is compared to a flawless one*: a Strehl of 0.8 means you
+kept 80% of the ideal peak brightness, and the aberrations smeared
+the missing 20% out into the wings.  The three variants below are
+three ways to estimate that brightness: **(a)** build both spots and
+divide -- the most direct, but fooled when the spot wanders off-centre;
+**(b)** a back-of-envelope from the RMS wavefront error -- great for a
+quick gut check; **(c)** an exact integral over the pupil phase -- the
+trustworthy one when you actually have the phase map.
+
 LumenAiry ships three variants because each has its own
 applicability and its own failure mode.
 
@@ -533,27 +681,27 @@ on the chief ray; `strehl_ratio` uses each PSF's maximum, so for
 strongly displaced peaks it understates the Strehl.  Best used
 for axisymmetric residuals.
 
-**(b) Extended-Marechal (Mahajan) Strehl** -- the closed-form
-small-aberration expression
+**(b) Marechal Strehl** -- the closed-form small-aberration
+expression
 $S \approx \exp(-(2 \pi \sigma)^2)$, with $\sigma$ the RMS WFE
-in waves.  The original Maréchal approximation (Maréchal 1947)
-is the linear form $S \approx 1 - (2\pi\sigma)^2$, accurate to
-$\mathcal{O}(\sigma^4)$ for small $\sigma$.  Mahajan (1983)
-extended this to the exponential form by summing the
-higher-order terms of the Maréchal series, broadening the
-useful range to $\sigma \lesssim 0.2$ waves.  LumenAiry's
-`strehl_marechal` implements the **Mahajan / extended-Maréchal**
-exponential — the function name carries the original attribution
-for historical continuity:
+in waves.  This is the standard Maréchal exponential
+approximation; `strehl_marechal`'s own docstring states it is valid
+for $\sigma \ll 1$, **typically $\sigma < 0.1$ waves**, and
+recommends `strehl_phase_integral` / `strehl_ratio` beyond that.
+(Historically the linear Maréchal form is $S \approx 1 - (2\pi\sigma)^2$;
+the exponential form here resums that into a non-negative estimate.
+The code does not claim a validated extended regime past $\sim 0.1$
+waves, so neither do we.)
 
 ```python
 S = la.strehl_marechal(rms_waves)
 ```
 
 Failure mode: monotonically decreasing with $\sigma$, so for
-$\sigma \gtrsim 0.2$ waves it predicts $S \to 0$ asymptotically
+$\sigma \gtrsim 0.1$–$0.2$ waves it keeps marching toward $S \to 0$
 while the true Strehl plateaus near $0.1$ (the speckle-limited
-floor).  Do not use beyond the Marechal/Mahajan regime.
+floor).  Do not use it as a quantitative figure beyond the Marechal
+regime.
 
 **(c) Phase-integral Strehl** -- the exact small-aberration
 formula from Born & Wolf 9.1.10:
@@ -579,7 +727,7 @@ inside the aperture.
 | Method | Best for | Avoid when |
 |---|---|---|
 | `strehl_ratio` (peak ratio) | Symmetric aberrations (spherical, defocus) | Strong coma or off-axis fields where peak shifts |
-| `strehl_marechal` | Quick RMS-to-Strehl sanity check, $\sigma < 0.1$ wv | $\sigma > 0.2$ waves; gives misleading floor |
+| `strehl_marechal` | Quick RMS-to-Strehl sanity check, $\sigma < 0.1$ wv | $\sigma \gtrsim 0.1$ wv; marches to 0 past the floor |
 | `strehl_phase_integral` | Any pupil with known $\phi(x,y)$, any aberration | Pupils with structured amplitude (apodised) |
 
 In design optimisation the loop is usually:
@@ -594,6 +742,15 @@ In design optimisation the loop is usually:
 The Marechal form is mostly for documentation; the merit-function
 machinery in [[Function-Reference-Optimization]] uses the
 phase-integral form when the pupil aberration is available.
+
+> **For vector / Jones fields**, the scalar `strehl_*` functions
+> above collapse the polarisation.  Use `strehl_vector(Ex, Ey, Ez=None,
+> *, reference=...)` for a polarisation-aware peak-intensity Strehl
+> over the total vector intensity $|E_x|^2 + |E_y|^2 + |E_z|^2$ (the
+> `reference` diffraction-limited field tuple is *required*), and
+> `coupling_efficiency_vector(...)` for the vector mode-overlap
+> efficiency into a target Jones mode.  Both reduce exactly to their
+> scalar counterparts when $E_y = E_z = 0$.
 
 ## 5. Off-axis Seidel and the Welford expansion
 
@@ -613,21 +770,43 @@ infinity, linear in metres for finite conjugates).  Up to third
 order in the small parameters, **in strict Welford σ-explicit
 form**,
 
-$$W(\rho, \theta; \sigma) = \tfrac{1}{8} S_1^\text{W} \rho^4 + \tfrac{1}{2} S_2^\text{W} \sigma \rho^3 \cos\theta + \tfrac{1}{2} S_3^\text{W} \sigma^2 \rho^2 \cos^2\theta + \tfrac{1}{4} S_4^\text{W} \sigma^2 \rho^2 + \tfrac{1}{2} S_5^\text{W} \sigma^3 \rho \cos\theta.$$
+$$W(\rho, \theta; \sigma) = \tfrac{1}{8} S_1^\text{W} \rho^4 + \tfrac{1}{2} S_2^\text{W} \sigma \rho^3 \cos\theta + \tfrac{1}{2} S_3^\text{W} \sigma^2 \rho^2 \cos^2\theta + \tfrac{1}{4} S_3^\text{W} \sigma^2 \rho^2 + \tfrac{1}{4} S_4^\text{W} \sigma^2 \rho^2 + \tfrac{1}{2} S_5^\text{W} \sigma^3 \rho \cos\theta.$$
+
+(The fourth term $\tfrac{1}{4} S_3^\text{W} \sigma^2 \rho^2$ is the
+field-curvature DC companion to astigmatism, Welford eq. 7.11; it is
+present in the shipping `seidel_wfe` but is sometimes dropped in
+textbook quotations of the third-order polynomial.)
 
 LumenAiry's `seidel_coefficients` returns the **σ-absorbed**
 form where $S_2^\text{Lum} = \sigma S_2^\text{W}$,
 $S_3^\text{Lum} = \sigma^2 S_3^\text{W}$,
 $S_5^\text{Lum} = \sigma^3 S_5^\text{W}$, and $S_4^\text{Lum} = S_4^\text{W}$ (Petzval has no chief-ray dependence so no
-absorption).  In that absorbed form `seidel_wfe` evaluates
+absorption).  In that absorbed form `seidel_wfe` evaluates the
+**six-term** Hopkins / Welford expansion
 
-$$W(\rho, \theta) = \tfrac{1}{8} S_1 \rho^4 + \tfrac{1}{2} S_2 \rho^3 \cos\theta + \tfrac{1}{2} S_3 \rho^2 \cos^2\theta + \tfrac{1}{4} S_4 \sigma^2 \rho^2 + \tfrac{1}{2} S_5 \rho \cos\theta,$$
+$$W(\rho, \theta) = \tfrac{1}{8} S_1 \rho^4 + \tfrac{1}{2} S_2 \rho^3 \cos\theta + \tfrac{1}{2} S_3 \rho^2 \cos^2\theta + \tfrac{1}{4} S_3 \rho^2 + \tfrac{1}{4} S_4 H^2 \rho^2 + \tfrac{1}{2} S_5 \rho \cos\theta,$$
 
-equivalent to the strict-Welford form on substitution.  See
-[[Physics-V-Ray-Optics-and-Paraxial#math-the-hopkins-welford-expansion]]
+where $H$ is the **Lagrange invariant** carried in the
+`seidel_coefficients` result under the key `'lagrange_invariant'`.
+Two things in this form are easy to miss and both are in the shipping
+code:
+
+* The astigmatism term $\tfrac{1}{2} S_3 \rho^2 \cos^2\theta$ has a
+  rotationally-symmetric **field-curvature DC companion**
+  $\tfrac{1}{4} S_3 \rho^2$ (Welford eq. 7.11).  Astigmatism never
+  comes alone -- it always drags a defocus offset with it.
+* The Petzval term is scaled by $H^2$, **not** $\sigma^2$.  These
+  coincide ($H^2 = \sigma^2 f_{\rm eff}^2$) only in the small-angle,
+  infinite-conjugate limit; for finite conjugates or stop-shifted
+  systems $H^2$ is the right invariant and bare $\sigma^2$ is
+  dimensionally wrong.
+
+See
+[[Physics-V-Ray-Optics-and-Paraxial#math-the-hopkins--welford-expansion]]
 for the convention rationale and the per-surface
 $A_m, A_c, h, \Delta(u/n)$ inputs from which both forms are
-computed.
+computed.  (Note the double hyphen in the anchor -- GitHub turns the
+` / ` in the "Hopkins / Welford" heading into `--`.)
 
 The five Seidel sums encode:
 
@@ -638,16 +817,37 @@ The five Seidel sums encode:
   $\theta$ dependence).
 * $S_5$ -- distortion (cubic in field, linear in $\rho$).
 
+**What each one does to your image** (the picture behind the math):
+
+* **Spherical ($S_1$)** -- the rim rays focus shorter than the
+  centre rays, so even a perfectly on-axis point grows a soft halo;
+  the sharpest "focus" is a compromise plane, never a true point.
+* **Coma ($S_2$)** -- off-axis points smear into little comet tails
+  (hence the name), brighter at the head, fanning toward or away from
+  the axis.
+* **Astigmatism ($S_3$)** -- a single point becomes a short line that
+  rotates 90° as you rack through focus (radial line on one side of
+  focus, tangential on the other, a blur disk in between).
+* **Field curvature ($S_4$)** -- the sharp image lands on a curved
+  bowl, not your flat sensor, so the centre and the corners can't both
+  be in focus at once.
+* **Distortion ($S_5$)** -- every point stays sharp, but straight
+  lines bow (barrel or pincushion); it's a geometry error, not a
+  blur.
+
 For a given surface, the per-surface Seidel contribution is a
 function of the paraxial heights and angles at that surface
 (Welford ch. 8); the total $S_i$ is the sum over surfaces.  In
-LumenAiry,
+LumenAiry, **`seidel_coefficients` returns a 2-tuple
+`(result_dict, abcd)`** -- always unpack it before indexing (indexing
+the bare tuple with `['total']` raises `TypeError`):
 
 ```python
-seidel = la.seidel_coefficients(surfaces, wavelength,
-                                  field_angle=0.05)  # 50 mrad
+seidel, abcd = la.seidel_coefficients(surfaces, wavelength,
+                                       field_angle=0.05)  # 50 mrad
 print(seidel['total'])    # {'S1': ..., 'S2': ..., ...}
 print(seidel['S1'])       # per-surface array, shape (n_surfaces,)
+print(seidel['lagrange_invariant'])  # H, used by seidel_wfe's S4 H^2
 ```
 
 The per-surface array lets you identify which surface is
@@ -657,10 +857,17 @@ moves what" intuition that drives manual lens optimisation.
 ### Sagittal vs tangential foci
 
 The astigmatism term $S_3 \sigma^2 \rho^2 \cos^2\theta$ does not
-just defocus the image; it focuses *differently* along the
-sagittal ($\theta = 0$, $\pi/2$) and tangential ($\theta = \pi/4$,
-$3\pi/4$) meridians.  An astigmatic field point shows two distinct
-axial foci, with the tangential focus closer to the lens by
+just defocus the image; it focuses *differently* along the two
+meridians.  With the chief ray tilted in the $+y$ (meridional)
+plane, the $\cos^2\theta$ factor is **maximal on the tangential
+(meridional) meridian $\theta = 0, \pi$** and **zero on the sagittal
+meridian $\theta = \pi/2, 3\pi/2$** -- so the tangential rays (the fan
+in the meridional plane, spread along $y$) feel the full astigmatic
+power while the sagittal rays (the fan perpendicular to it, spread
+along $x$) do not.  This is exactly the
+sagittal-fan-along-$x$ / tangential-fan-along-$y$ convention that
+`field.py` traces.  An astigmatic field point therefore shows two
+distinct axial foci, with the tangential focus closer to the lens by
 
 $$\Delta z_{T} = \frac{(S_3 + S_4 / 2)   \sigma^2   d_{\rm img}^2}{n_{\rm img}   r_{\rm pup}^2}$$
 
@@ -707,8 +914,11 @@ sometimes lumped separately from the cubic-in-$h$ pure distortion
 ("third-order distortion") for accounting purposes.  When
 optimising a designer for low distortion the right merit is the
 *deviation* between the actual chief-ray landing and the linear
-extrapolation from on-axis -- this is what the `field_aberration_sweep`
-helper provides as a real-ray companion.
+extrapolation from on-axis; you build that from real chief-ray
+landings traced with `la.trace` (or read $S_5$ vs field directly out
+of `seidel_field_sweep`).  Note `field_aberration_sweep` is **not**
+the distortion tool -- it reports sagittal/tangential focus shifts and
+astigmatism, the field-curvature companion, not distortion.
 
 ### Field sweeps: the wave-tracer view
 
@@ -724,18 +934,30 @@ result, abcd = la.seidel_field_sweep(
 (`field_heights` is the kwarg name — for an object at infinity
 the values are interpreted as angles in radians; for finite
 conjugates they are lateral object-plane heights in metres).
-Returns per-surface Seidel arrays of shape
-`(n_surfaces, n_fields)` plus total-over-surfaces curves of
-shape `(n_fields,)`.  Plotting $|S_3|$ and $|S_4|$ vs
-`field_angles` is the canonical "where does astigmatism
-dominate over Petzval?" plot used during the field-flattening
-stage of design optimisation.
+Like `seidel_coefficients`, `seidel_field_sweep` returns a 2-tuple
+`(result, abcd)` (the snippet above unpacks it correctly).  The
+`result` dict carries `'S1'..'S5'` as per-surface arrays of shape
+`(n_surfaces, n_fields)`, `result['total']` as a dict of
+`(n_fields,)` total-over-surface curves, plus `'y_chief'`
+`(n_surfaces, n_fields)`, `'y_marginal'`, `'field_heights'`,
+`'labels'`, and `'stop_index'`.  Plotting `result['total']['S3']`
+and `result['total']['S4']` vs `field_angles` is the canonical
+"where does astigmatism dominate over Petzval?" plot used during the
+field-flattening stage of design optimisation.
 
-A real-ray companion `field_aberration_sweep` does the same scan
-with a full ray trace per field point (no third-order assumption),
-producing chief-ray landings, marginal-ray clouds, and WFE
-statistics.  Use Seidel sweeps for fast survey work, real-ray for
-high-precision validation.
+A real-ray companion `field_aberration_sweep(system, wavelength,
+fields_deg, *, semi_aperture=None, dz_search=None, n_z=51, n_fan=15)`
+does the same astigmatism / field-curvature scan with a full ray
+trace per field point (no third-order assumption).  Note its field
+argument `fields_deg` is in **degrees**, and it returns a
+`FieldAberrationSweep` carrying `sagittal_focus_shift`,
+`tangential_focus_shift`, `astigmatism`
+(= sagittal − tangential focus shift), and the paraxial
+`petzval_radius` -- it is the real-ray companion to
+`seidel_field_sweep` **for astigmatism and field curvature**, not for
+distortion, and it does not produce chief-ray clouds or generic WFE
+statistics.  Use Seidel sweeps for fast survey work, the real-ray
+sweep for high-precision astigmatism / Petzval validation.
 
 ### Reconstructing W from S_i
 
@@ -743,20 +965,28 @@ The `seidel_wfe` helper reconstructs the third-order WFE from a
 Seidel-sum dict:
 
 ```python
-seidel = la.seidel_coefficients(surfaces, wavelength,
-                                  field_angle=0.05)
+seidel, abcd = la.seidel_coefficients(surfaces, wavelength,
+                                       field_angle=0.05)
 rho_grid = np.linspace(0, 1, 64)
 theta_grid = np.linspace(0, 2 * np.pi, 96)
 RHO, THETA = np.meshgrid(rho_grid, theta_grid)
 W_third_order = la.seidel_wfe(seidel, RHO, THETA)
 ```
 
+(`seidel` here is the unpacked result dict -- it carries the
+`'field_angle'` and `'lagrange_invariant'` metadata that `seidel_wfe`
+needs to scale the $S_4 H^2$ Petzval term.  Passing the bare
+2-tuple instead misbehaves.)
+
 Compare $W_{\rm third order}$ to the full ray-traced
 $W$ (`eval_image_plane_wfe`); the residual is the higher-order
 aberration content that third-order theory misses.  For a typical
-fast singlet the residual is mostly 5th- and 7th-order spherical,
-clearly visible in a Zernike decomposition as $c_{10}$, $c_{20}$,
-$c_{35}$.
+fast singlet the residual is mostly higher-order spherical, clearly
+visible in a Zernike decomposition as the rotationally-symmetric
+spherical series $c_{12}$ (primary), $c_{24}$ (secondary, 5th-order),
+$c_{40}$ (tertiary, 7th-order).  (The spherical modes are the $(n, 0)$
+Zernikes: defocus $c_4$, then $c_{12}, c_{24}, c_{40}$ -- *not*
+$c_{10}/c_{20}/c_{35}$, none of which are rotationally symmetric.)
 
 ## 6. The LG aberration tensor: phase-space view of off-axis aberrations
 
@@ -768,6 +998,18 @@ modal expansion of the diffraction integral whose indices
 correspond one-for-one to the named Seidel/Zernike aberrations.
 
 ### Concept
+
+**Why bother, when Seidel already names these aberrations?**  Seidel
+theory is a Taylor expansion of *ray geometry* -- it knows nothing
+about diffraction and quietly fails at fast f-numbers or anywhere near
+a focus (a caustic), where ray density blows up.  The LG aberration
+tensor recovers the **same named aberrations** (spherical, coma,
+astigmatism, ...) but computes them straight from the diffraction
+integral, so it stays honest exactly where Seidel lies.  The price is
+a one-time polynomial fit of the system; after that, each field point
+is cheap (comparable to a single ray trace).  Reach for it when your
+design is fast, near-diffraction-limited, or has output planes sitting
+on a caustic.
 
 The wave-optical propagator through a prescription (full theory in
 [[Physics-VII-Phase-Space-and-Asymptotic]]) admits a closed-form
@@ -897,6 +1139,22 @@ the `aberration_tensor` path, the LG modal expansion turns this
 into a Wick-moment sum that runs ~10^3-10^4 times faster per
 output pixel and produces interpretable Seidel-named outputs.
 
+**Locating the caustics that motivate all this.**  To find *where*
+along a prescription the geometric approximation breaks -- and thus
+where you actually need the Maslov propagator -- use
+`la.caustic_diagnostic(prescription, wavelength, ...)`.  It traces a
+small ray fan, evaluates the geometric Jacobian determinant
+$\det(\partial s_{\rm out} / \partial s_{\rm in})$ at a grid of
+$z$-planes, and returns a `CausticDiagnostic` with the raw `det_J`
+curve, the `caustic_z` crossings (where `det_J` flips sign -- the
+on-axis sagittal/tangential foci), and the integer `maslov_index`
+(total sign flips, the count of $-\pi/2$ phase jumps the Maslov
+propagator adds).  `la.plot_caustic_diagnostic(diag)` plots `det_J`
+and the chief-ray height vs $z$ with the crossings and surface
+positions annotated.  This is the concrete tool behind the argument
+"Seidel is paraxial and aliases near a caustic; switch to the Maslov
+path there."
+
 ### Why the LG basis and not Zernikes?
 
 A natural question: if Zernikes are already orthonormal on the
@@ -955,20 +1213,29 @@ chief-ray landing of each field point of interest:
 
 ```python
 fit = la.fit_canonical_polynomials(prescription, wavelength)
+s2_centre = (fit.s2x_centre, fit.s2y_centre)  # fit's image-plane anchor
 
-# Sweep across field points
+# Sweep across object-plane field points
 field_points = [(0, 0), (1e-3, 0), (0, 1e-3), (1e-3, 1e-3)]
 for src in field_points:
-    # Find the chief image of src by tracing chief rays
-    chief = la.trace_chief_ray(prescription, src, wavelength)
-    s2_img = (chief.x_at_image, chief.y_at_image)
+    # Evaluate the tensor at the fit's centre image with this source
+    # point.  The envelope-stationary solve inside aberration_tensor
+    # lands the chief ray for `src` itself -- exactly how
+    # aberration_summary anchors its own tensor (no separate chief-ray
+    # trace needed).
     result = la.aberration_tensor(
-        fit, s2_image=s2_img, source_point=src,
+        fit, s2_image=s2_centre, source_point=src,
         w_s=50e-6, w_p=0.05)
     # Read out per-aberration magnitudes at this field
     for k, l_k in zip(result.output_modes, result.L[:, 0]):
         print(f"{src!r}  {la.lg_seidel_label(*k):>10s}  |L|={abs(l_k):.3e}")
 ```
+
+(If you do need the explicit chief-ray landing for a field point --
+e.g. to compute distortion -- build a chief-ray bundle and call
+`la.trace(rays, surfaces, wavelength)`, then read the landing off the
+returned `image_rays`.  There is no `trace_chief_ray` convenience
+wrapper.)
 
 The tensor captures field dependence the same way Seidel sums do
 (astigmatism scales as $\sigma^2$, coma as $\sigma$, etc.) but
@@ -1135,8 +1402,11 @@ second order.  At fast F-numbers (below f/4 for a singlet) or
 wide field angles (above 10 deg), the next-order terms become
 non-negligible:
 
-* *Fifth-order spherical* -- $\rho^6$ contribution; LumenAiry
-  Zernike index $j = 22$.  Visible on uncorrected fast singlets.
+* *Fifth-order spherical* -- $\rho^6$ contribution; the
+  rotationally-symmetric Zernike $(n, m) = (6, 0)$, OSA index
+  $j = 24$ (verify with `la.zernike_nm_to_index(6, 0)`; $j = 22$ is
+  the $(6, -4)$ mode, not spherical).  Visible on uncorrected fast
+  singlets.
 * *Linear coma* (true comatic shift) -- $\sigma \rho^5 \cos\theta$.
 * *Cubic astigmatism* -- $\sigma^3 \rho^3$.
 

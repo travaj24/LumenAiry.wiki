@@ -30,7 +30,11 @@ for coronagraphic high-contrast imaging:
    ([`la.apply_lyot_focal_plane_mask`](Function-Reference-Coronagraphs),
    [`la.apply_lyot_stop`](Function-Reference-Coronagraphs)).
 2. The **vortex coronagraph** — an azimuthal-phase focal-plane mask
-   ([`la.apply_vortex_phase_mask`](Function-Reference-Coronagraphs)).
+   ([`la.apply_vortex_phase_mask`](Function-Reference-Coronagraphs)),
+   plus its piecewise-constant cousins, the **four-quadrant** and
+   **eight-octant phase masks**
+   ([`la.create_four_quadrant_phase_mask`](Function-Reference-Coronagraphs),
+   [`la.create_eight_octant_phase_mask`](Function-Reference-Coronagraphs)).
 3. **Apodized pupils** — graded-transmission entrance masks that
    suppress sidelobes at the source
    ([`la.apply_apodized_pupil`](Function-Reference-Coronagraphs)).
@@ -64,6 +68,17 @@ at $r = 10   \lambda f / D$ the envelope is approximately
 $10^{-4}$ of the peak; at $r = 30   \lambda f / D$ it is
 $10^{-6}$.  This is the **unmodified diffraction floor** — the
 contrast you get with no coronagraph at all.
+
+The star is not a problem because it is bright *per se* — it is a
+problem because its own diffraction rings, set by the sharp edge of
+the telescope pupil, are still $\sim 10^{-4}$ of the peak out where
+the planet lives, and the planet is $10^{-10}$.  So you are trying to
+spot a candle sitting next to a searchlight, where the searchlight's
+stray glow *at the candle's position* is already a million times
+brighter than the candle itself.  Every coronagraph architecture
+below is a different way to soften or steer that pupil-edge glow — not
+to dim the searchlight (you cannot), but to keep its scattered light
+out of the patch of sky where the candle sits.
 
 ### Where the bar is set
 
@@ -131,7 +146,10 @@ $1/\sqrt{\tau}$ shot-noise scaling explicit.  This sets the
 **deepest contrast** achievable for fixed observing time; the
 coronagraph's job is to reduce $I_{\text{star}}(r)$ at the science
 separations so that this shot-noise floor reaches the planet level
-in a reasonable number of hours.
+in a reasonable number of hours.  [Section 5](#photon-noise-and-observation-time-scaling)
+rederives this same floor in the contrast variables $C(r)$ and
+$N_\star$ used by the contrast-curve API; the two forms are
+identical.
 
 ---
 
@@ -164,7 +182,7 @@ outside, illuminated by an on-axis plane wave of unit amplitude.
 The focal-plane field is the Fourier transform of the pupil:
 
 $$
-E_{f}(u, v) = \mathcal{F}\\{A\\} \left( \frac{u}{\lambda f}, \frac{v}{\lambda f} \right)
+E_{f}(u, v) = \mathcal{F}\{A\} \left( \frac{u}{\lambda f}, \frac{v}{\lambda f} \right)
 $$
 
 For a circular pupil this is the Airy function
@@ -173,21 +191,21 @@ $E_f \propto J_1(\pi r D / \lambda f) / r$.
 The occulter $M(u, v)$ is a hard-edge mask:
 
 $$
-M(u, v) = \begin{cases} 0 & r < R_{\text{mask}} \\\\ 1 & r \geq R_{\text{mask}} \end{cases}
+M(u, v) = \begin{cases} 0 & r < R_{\text{mask}} \\ 1 & r \geq R_{\text{mask}} \end{cases}
 $$
 
 After the occulter the focal-plane field is $E_f \cdot M$.
 Fraunhofer-back-propagating to the Lyot pupil:
 
 $$
-E_{\text{Lyot}}(x, y) = \mathcal{F}^{-1}\\{E_f \cdot M\\}(x, y) = A(x, y) - \mathcal{F}^{-1}\\{E_f \cdot (1 - M)\\}(x, y).
+E_{\text{Lyot}}(x, y) = \mathcal{F}^{-1}\{E_f \cdot M\}(x, y) = A(x, y) - \mathcal{F}^{-1}\{E_f \cdot (1 - M)\}(x, y).
 $$
 
 The second term is the **inverse Fourier transform of the blocked
 core**.  Because the blocked core is compact and centred, its
 inverse transform is a smooth function that spreads across the
 entire Lyot pupil.  The key insight: the difference
-$A(x, y) - \mathcal{F}^{-1}\\{E_f (1 - M)\\}$ is **enriched at the
+$A(x, y) - \mathcal{F}^{-1}\{E_f (1 - M)\}$ is **enriched at the
 pupil edge** — the un-occulted Lyot field is dominated by rim
 diffraction.
 
@@ -280,6 +298,17 @@ Lyot stop is in the wrong plane to block it; it only blocks
 spatial-frequency content above $D_L / 2 \lambda f$, which is the
 high end of the Airy ring sequence, not the core).
 
+A plumbing analogy makes the two-stage logic stick.  The
+focal-plane mask is a drain cover placed under the main jet of water
+(the PSF core): it stops the jet from hitting the floor (the science
+camera) directly.  But the jet splashes off the rim of the cover and
+runs outward along the pupil edge.  The Lyot stop is a second,
+slightly smaller drain that catches that rim runoff before it can
+spread back across the floor.  Neither drain alone keeps the floor
+dry — the cover stops the jet but not the splash, and the second
+drain catches splash that, without the cover, would be drowned by the
+full jet anyway.  You need both, in that order.
+
 ---
 
 ## 3. Vortex coronagraphs
@@ -310,6 +339,19 @@ all of it.  For an off-axis source the OAM-imprinted field is
 shifted by the source position, so a fraction of its energy survives
 the Lyot stop and reaches the science camera.
 
+A more visceral way to see it: think of the vortex as a **swizzle
+stick** that spins the on-axis starlight's phase one full turn around
+the optical axis (charge 2 = two full turns).  For a perfectly
+centred point source this twist makes the relayed pupil field pile up
+entirely in a thin ring *just outside* the original pupil rim — like
+water spun to the edge of a glass, leaving the middle empty.  A
+slightly undersized Lyot stop ($D_L \leq D$) sits inside that ring
+and catches none of it.  A planet sits off-centre, so its twisted
+field lands partly back **inside** the stop and survives.  That one
+geometric fact — on-axis light flung out of the pupil, off-axis light
+not — is the whole trick, and unlike the Lyot occulter it throws the
+starlight out *without blocking any focal-plane light at all*.
+
 ### Mathematical derivation (charge l = 2)
 
 Consider the simplest non-trivial case, $\ell = 2$, applied to a
@@ -331,7 +373,7 @@ Inverse-Fourier-transforming to the Lyot pupil
 ($x = r_p \cos\phi_p, y = r_p \sin\phi_p$):
 
 $$
-E_{\text{Lyot}}(r_p, \phi_p) = \mathcal{F}^{-1}\\{E_f e^{i 2 \theta_f}\\}(r_p, \phi_p).
+E_{\text{Lyot}}(r_p, \phi_p) = \mathcal{F}^{-1}\{E_f e^{i 2 \theta_f}\}(r_p, \phi_p).
 $$
 
 A standard identity for Fourier transforms in polar coordinates
@@ -343,7 +385,7 @@ $A(r_p)$ the result of charge-2 transformation is a function with
 **all of its energy outside the original pupil radius $a$**:
 
 $$
-E_{\text{Lyot}}^{\ell=2}(r_p, \phi_p) = \begin{cases} 0 & r_p \leq a \\\\ \text{some smooth function} & r_p > a \end{cases}
+E_{\text{Lyot}}^{\ell=2}(r_p, \phi_p) = \begin{cases} 0 & r_p \leq a \\ \text{some smooth function} & r_p > a \end{cases}
 $$
 
 (See the appendix for the explicit calculation.)  A Lyot stop with
@@ -370,21 +412,33 @@ not identical:
 
 | Quantity | Small-$\alpha$ scaling | Reference |
 |---|---|---|
-| **Field amplitude** in the Lyot plane at separation $\alpha$ | $\alpha^{\ell/2}$ | Foo, Palacios & Swartzlander 2005 |
-| **PSF-peak intensity throughput** (planet-PSF peak / no-coronagraph peak) | $\alpha^{2(\ell - 1)}$ for $\ell \ge 2$ even | Mawet et al. 2010 (review) |
+| **Field amplitude** in the Lyot plane at separation $\alpha$ | $\alpha^{\ell}$ | Foo, Palacios & Swartzlander 2005 |
+| **PSF-peak intensity throughput** (planet-PSF peak / no-coronagraph peak) | $\alpha^{2\ell}$ for $\ell \ge 2$ even | Mawet et al. 2010 (review) |
 | **PSF-core integrated throughput** | depends on planet-image footprint integration domain | Ruane et al. 2018 |
+
+Physically the two rows are the same statement seen twice: a
+charge-$\ell$ vortex twists the on-axis field so hard that an
+*on-axis* source ($\alpha = 0$) is dumped entirely outside the Lyot
+stop.  An off-axis source escapes the trap only because it is
+displaced; close to the axis the surviving field amplitude grows
+linearly-to-the-$\ell$-th-power in the displacement, $\sim
+\alpha^{\ell}$, and the **intensity** (amplitude squared) therefore
+grows as $\alpha^{2\ell}$.  This is why higher charges null harder
+but cost inner working angle: a charge-4 vortex's planet light is
+choked off as $\alpha^{8}$, vanishing far faster near the axis than
+a charge-2's $\alpha^{4}$.
 
 LumenAiry's `coronagraph_contrast_curve` reports the PSF-peak
 intensity throughput convention (row 2).  For a charge-2 vortex this
-reduces to $\alpha^2$:
+reduces to $\alpha^{4}$:
 
 $$
-T_{\text{vortex},\,\ell=2}(\alpha) \approx \left( \frac{\alpha}{\alpha_{\text{IWA}}} \right)^{2}
+T_{\text{vortex},\,\ell=2}(\alpha) \approx \left( \frac{\alpha}{\alpha_{\text{IWA}}} \right)^{4}
 $$
 
-For higher even charges the PSF-peak scaling is
-$\alpha^{2(\ell - 1)}$, **not** the simpler $\alpha^{\ell}$ form
-that appears in early (Mawet et al. 2005) papers and which mixes
+For higher even charges the PSF-peak scaling is $\alpha^{2\ell}$
+(so $\alpha^{8}$ for charge 4), **not** the field-amplitude form
+$\alpha^{\ell}$ that appears in some early write-ups and which mixes
 the field-amplitude and intensity scalings.  Quote the convention
 explicitly whenever you cite a throughput number.
 
@@ -409,8 +463,9 @@ $\ell = 6, 8$ for ultra-deep nulls at the cost of larger IWAs.
 
 The headline advantage of a vortex mask over a Lyot occulter is
 **throughput**: the vortex is phase-only, so for a perfectly
-imaged off-axis source the throughput is 100%, modulated by the
-$\alpha^{\ell}$ rolloff close to the IWA.  A hard-edge Lyot
+imaged off-axis source well outside the IWA the throughput
+approaches 100%, modulated by the $\alpha^{2\ell}$ intensity rolloff
+close to the IWA.  A hard-edge Lyot
 occulter blocks **all** light inside the mask diameter, so a planet
 landing within $4 \lambda f / D$ of the chief sees zero
 throughput regardless of its angular separation.  For close-in
@@ -433,13 +488,105 @@ deliver their full contrast potential.
 E_foc = la.apply_vortex_phase_mask(E_foc, dx_focal, charge=2)
 ```
 
-Only the centre pixel needs special handling — the $e^{i \ell \theta}$
-phase is undefined at $r = 0$, where LumenAiry sets the phase to
-zero.  Use an oversampled focal-plane grid
+Only the central cell needs special handling — the $e^{i \ell \theta}$
+phase is undefined at $r = 0$, so LumenAiry forces the phase to zero
+on every cell within half a pixel of the centre.  Concretely the
+mask sets `phase = 0` wherever both $|x - x_c| < \tfrac12 dx$ and
+$|y - y_c| < \tfrac12 dy$.  On an odd-$N$ grid the centre sits on a
+single pixel and exactly one cell is zeroed; on an **even-$N$** grid
+the centre falls on a cell boundary, so up to a $2\times 2$ block of
+cells can satisfy the half-pixel test and be forced to zero phase.
+Either way, use an oversampled focal-plane grid
 ([`fraunhofer_propagate_mft`](Function-Reference-Propagation) with a
-small `dx_out`) to keep this single-pixel anomaly from leaking
-energy back to the Lyot pupil — at high resolution the central pixel
-contains a negligible fraction of the total focal-plane energy.
+small `dx_out`, or the `centre_out=` off-axis sampling below) to keep
+this central anomaly from leaking energy back to the Lyot pupil — at
+high resolution the central cell(s) contain a negligible fraction of
+the total focal-plane energy.
+
+> **Tip — zoom onto the planet.**  `fraunhofer_propagate_mft` accepts
+> a `centre_out=(x, y)` argument (physical metres) that re-centres the
+> Bluestein chirp-Z output grid on an arbitrary off-axis point without
+> re-gridding or zero-padding the pupil.  Set it to a planet's
+> $(\alpha f, 0)$ image location to sample the far field densely around
+> the companion — exactly the high-contrast use case the docstring
+> calls out — instead of paying for a fine grid across the whole field.
+
+---
+
+## 3b. Quadrant and octant phase masks (FQPM / 8OPM)
+
+### Physical picture
+
+The vortex's azimuthal ramp $e^{i \ell \theta}$ is a *continuous*
+twist.  The **four-quadrant phase mask** (FQPM, Rouan et al. 2000)
+and **eight-octant phase mask** (8OPM, Murakami et al. 2008) are its
+piecewise-constant cousins: instead of a smooth spiral they chop the
+focal plane into angular sectors and stamp a flat $\pi$ phase step on
+alternating ones.  Think of the vortex as a smoothly wound helical
+staircase and the FQPM as the same staircase replaced by four flat
+landings, two of them lifted by half a wavelength.
+
+For an azimuthally symmetric on-axis PSF the $\pi$-shifted sectors
+carry light that is exactly out of phase with the un-shifted sectors,
+and because the geometry is balanced the two halves cancel on the
+optical axis — a perfect on-axis null, just like the even-charge
+vortex.  An off-axis (planet) source breaks that balance and survives.
+The trade is the reverse of the vortex's smoothness: the sector
+*edges* are hard discontinuities, so FQPM/8OPM null deeply on a clean
+circular pupil but leak along the quadrant boundaries and on
+non-circular (spider/obstructed) pupils.  The 8OPM's finer eight-way
+chop tightens the inner working angle and suppresses some of that
+boundary leakage relative to the FQPM, at the cost of more dead
+diagonal area where a planet can hide.
+
+### Mathematical model
+
+FQPM transmission, with $(x, y)$ measured from the chief:
+
+$$
+M_{\text{FQPM}}(x, y) = \begin{cases} e^{i \pi} & x\,y < 0 \\ 1 & x\,y \geq 0 \end{cases}
+$$
+
+i.e. a $\pi$ step on the two diagonal quadrants where $x$ and $y$
+have opposite signs.  The 8OPM bins the polar angle
+$\theta = \mathrm{atan2}(y, x)$ into eight $45^\circ$ octants and
+alternates $0 / \pi$ between adjacent octants:
+
+$$
+M_{\text{8OPM}}(r, \theta) = \exp\!\left(i \pi \cdot \big(\lfloor (\theta + \pi)/(\pi/4) \rfloor \bmod 2\big)\right).
+$$
+
+Both are **unit-magnitude** everywhere (pure phase masks, like the
+vortex) — no light is blocked at the focal plane; the on-axis
+extinction happens by destructive interference and is finished off by
+the downstream Lyot stop.
+
+### Code: la.create_four_quadrant_phase_mask / create_eight_octant_phase_mask
+
+Unlike `apply_lyot_focal_plane_mask` and `apply_vortex_phase_mask`
+(which take the focal field `E_in` and return the masked field), the
+quadrant/octant builders are **mask factories**: they return a
+complex `(N, N)` array that you multiply into the focal-plane field
+yourself.  Note the different signature — `(N, dx)` rather than
+`(E_in, dx)`:
+
+```python
+# Build the mask once, then multiply it into the focal field.
+N = E_foc.shape[0]
+fqpm = la.create_four_quadrant_phase_mask(N, dx_focal)   # (N, N) complex
+E_foc = E_foc * fqpm
+
+# Eight-octant variant (tighter IWA, less boundary leakage):
+opm8 = la.create_eight_octant_phase_mask(N, dx_focal)
+E_foc = E_foc * opm8
+```
+
+Both accept a `phase_step=` kwarg (default $\pi$; other values give
+partial nullers) and a `center=(row, col)` pixel index (default the
+grid centre `(N // 2, N // 2)`).  The returned mask is plain NumPy;
+the multiplication site dispatches to whatever backend `E_foc` lives
+on.  Drop either in where the vortex `apply_*` call sits in the Lyot
+pipeline.
 
 ---
 
@@ -454,6 +601,17 @@ graded-transmission **apodiser**.  A smooth-edged pupil produces a
 smooth-edged PSF with vastly reduced sidelobe levels — the PSF of
 $\cos^2$-apodised pupil has first sidelobes ~30 dB below peak
 (versus ~18 dB for the unapodised Airy).
+
+The intuition is the same one a photographer uses with a **soft
+vignette**: a hard-edged aperture rings (the sharp pupil rim is
+exactly what produces the bright Airy sidelobes in Section 1), whereas
+fading the transmission smoothly to zero at the rim removes the edge
+that does the ringing.  The price is paid in the same currency every
+time — a softer edge means a slightly wider, dimmer PSF core (lower
+resolution and lower throughput) in exchange for far fainter wings.
+You are trading sharpness for cleanliness, deliberately blurring the
+star a little so its scattered light no longer reaches the planet's
+patch of sky.
 
 Two related but distinct architectures use pupil-plane apodisation:
 
@@ -497,6 +655,19 @@ null) and effective area (Strehl reduces by the squared-mean of
 $A$) for sidelobe suppression.
 
 ### Optimal apodisers: prolate spheroidals
+
+**Why prolate spheroidals (in one paragraph).**  You want a pupil
+shading that is simultaneously confined to the finite telescope
+aperture *and* whose diffraction pattern is as confined as possible
+to a small focal-plane region (the dark hole where you hope to find
+the planet).  The uncertainty principle says you cannot perfectly
+localise in both the pupil and the focal plane at once — squeezing
+one spreads the other.  The prolate-spheroidal function is *literally
+the best possible compromise*: the single shape that packs the most
+energy into both regions at the same time.  That is what "optimal"
+means here, and it is why everything else in the table above
+($\cos^2$, Gaussian, Sonine) is just a cheaper, easier-to-machine
+approximation to the same ideal.
 
 The **optimal** apodiser that maximises the energy concentrated
 within a target focal-plane region (the "dark hole") subject to a
@@ -554,7 +725,7 @@ any photon-budget calculation.
 |---|---|---|---|
 | Where the contrast work happens | Focal-plane mask + Lyot stop | Focal-plane phase mask + Lyot stop | Entrance pupil |
 | IWA (charge 2 / 0.85 D / cos^2) | 2-4 $\lambda/D$ | 0.5-1 $\lambda/D$ | 1.5 $\lambda/D$ (PSF first null) |
-| Throughput off-axis | 0 inside mask | 100% modulo $\alpha^\ell$ rolloff | Reduced by apodiser area |
+| Throughput off-axis | 0 inside mask | 100% modulo $\alpha^{2\ell}$ rolloff | Reduced by apodiser area |
 | Wavefront sensitivity | Moderate | High | Low (PSF is intrinsically clean) |
 | Hardware complexity | Simple (amplitude mask + stop) | Custom (subwavelength grating or LC vortex) | Custom (graded-density apodiser) |
 
@@ -589,33 +760,45 @@ visible at that separation.
 
 The numerator $\langle I_{\text{coro}}(r) \rangle$ is an azimuthal
 reduction of the focal-plane intensity inside a radial annulus
-centred at $r$.  Three reductions are standard:
+centred at $r$.  Four reductions are available
+(`azimuthal=` kwarg):
 
 | Reduction | Formula | Interpretation |
 |---|---|---|
 | `'mean'` | $\frac{1}{N_{\text{ann}}} \sum_p I_p$ | Average contrast — the textbook curve.  Dominated by bright residual speckles when present. |
-| `'median'` | $\text{median}(\\{I_p\\})$ | Robust against bright speckles; reports the "typical" residual.  Used in survey papers. |
-| `'rms'` | $\sqrt{\frac{1}{N_{\text{ann}}} \sum_p I_p^2}$ | RMS speckle intensity — the 1-sigma noise floor.  Used to set detection thresholds. |
+| `'median'` | $\text{median}(\{I_p\})$ | Robust against bright speckles; reports the "typical" residual.  Used in survey papers. |
+| `'rms'` | $\sqrt{\frac{1}{N_{\text{ann}}} \sum_p I_p^2}$ | Raw second moment $\sqrt{\langle I^2 \rangle}$.  Includes any non-zero residual *bias* (a static dark-hole floor), so it overstates the noise when the mean is not zero. |
+| `'std'` | $\sqrt{\frac{1}{N_{\text{ann}}} \sum_p (I_p - \langle I \rangle)^2}$ | Mean-subtracted standard deviation — the **true 1-sigma speckle-noise floor**.  This is what to use for detection thresholds (v4.10). |
 
-The `'mean'` and `'rms'` curves differ at separations where the
-PSF is dominated by a few bright speckles: `'rms'` is larger because
-$\langle x^2 \rangle \geq \langle x \rangle^2$ with equality only
-for constant intensity.  For a Gaussian-distributed speckle pattern
-$\langle I^2 \rangle = 2 \langle I \rangle^2$ so `'rms'` is about
-$\sqrt{2}$ above `'mean'`.
+The four curves coincide for a flat annulus and diverge wherever the
+PSF is dominated by a few bright speckles.  `'rms'` is the largest
+because $\langle I^2 \rangle \geq \langle I \rangle^2$, with equality
+only for constant intensity.  The distinction between `'rms'` and
+`'std'` is exactly the bias term:
+$\langle I^2 \rangle = \mathrm{std}^2 + \langle I \rangle^2$, so
+`'rms'` lumps the *static* residual floor $\langle I \rangle$ in with
+the *fluctuating* speckle noise, whereas `'std'` isolates the
+fluctuation alone.  For a zero-mean Gaussian-distributed speckle
+pattern $\langle I^2 \rangle = 2 \langle I \rangle^2$, so `'rms'` is
+about $\sqrt{2}$ above `'mean'`.
 
 ### Statistical interpretation: when is C(r) = 1-sigma?
 
-The conventional convention is: **`'rms'` reports the 1-sigma
-noise floor**.  A planet of contrast $C_{\text{planet}}$ at
-separation $r$ is detected at $n\sigma$ significance when
+The correct 1-sigma metric is **`'std'`** (the mean-subtracted
+standard deviation), since it measures the *fluctuation* about the
+local mean and excludes any static residual bias.  (Through v4.9 this
+chapter and the library docstring described `'rms'` as the 1-sigma
+floor; v4.10 corrected that — `'rms'` $=\sqrt{\langle I^2\rangle}$
+still carries the bias term, so use `'std'` for detection
+thresholds.)  A planet of contrast $C_{\text{planet}}$ at separation
+$r$ is detected at $n\sigma$ significance when
 
 $$
-C_{\text{planet}} > n \cdot C_{\text{rms}}(r).
+C_{\text{planet}} > n \cdot C_{\text{std}}(r).
 $$
 
 The standard threshold for an exoplanet "detection" claim is
-$5 \sigma$, so $C_{\text{planet}}(r) > 5   C_{\text{rms}}(r)$.
+$5 \sigma$, so $C_{\text{planet}}(r) > 5   C_{\text{std}}(r)$.
 
 A subtlety: the speckle distribution in a coronagraphed PSF is
 **not Gaussian**.  Aime & Soummer (2004) and Marois et al. (2008)
@@ -629,25 +812,34 @@ contrasts.
 
 ### Photon-noise and observation-time scaling
 
-The deepest **achievable** contrast at separation $r$ is set by
-photon shot noise on the residual stellar light:
+This is the same photon-shot-noise floor introduced in Section 1
+($C_{\text{photon}}$ there), now written in the contrast variables of
+this section.  The deepest **achievable** contrast at separation $r$
+is set by photon shot noise on the residual stellar light:
 
 $$
-C_{\text{lim}}(r) = n_\sigma \sqrt{\frac{C_{\text{rms}}(r)}{N_\star \cdot \tau}}
+C_{\text{lim}}(r) = n_\sigma \sqrt{\frac{C(r)}{N_\star \cdot \tau}}
 $$
 
-where $\tau$ is the integration time, $N_\star$ is the photon flux
-from the star in photons/s/$\lambda/D$, $C_{\text{rms}}(r)$ is the
-fractional residual-speckle contrast at $r$ (the post-coronagraph
-intensity normalised by the no-coronagraph peak), and $n_\sigma$ is
-the detection significance.
+where $\tau$ is the integration time ($=\tau_{\text{exp}}$ of
+Section 1), $N_\star$ is the photon flux from the star in
+photons/s/$\lambda/D$, $C(r)$ is the fractional residual-speckle
+contrast at $r$ (the post-coronagraph intensity normalised by the
+no-coronagraph peak — for a detection threshold use the `'std'`
+reduction, $C_{\text{std}}(r)$), and $n_\sigma$ is the detection
+significance.  Section 1 wrote the identical relation as
+$C_{\text{photon}} = n_\sigma \sqrt{I_{\text{star}}(r) /
+(I_{\text{star, peak}}^2\,\tau_{\text{exp}})}$; identifying
+$C(r) = I_{\text{star}}(r)/I_{\text{star, peak}}$ and
+$N_\star \propto I_{\text{star, peak}}$ shows they are the same
+result.
 
 **Derivation.**  The residual stellar photon count in one resolution
-element at $r$ over time $\tau$ is $N_\star\,C_{\text{rms}}(r)\,\tau$;
+element at $r$ over time $\tau$ is $N_\star\,C(r)\,\tau$;
 its shot noise is the square root of that.  A planet signal must
 exceed $n_\sigma$ times the noise:
-$N_\star\,C_{\text{planet}}\,\tau \ge n_\sigma \sqrt{N_\star\,C_{\text{rms}}\,\tau}$,
-giving $C_{\text{planet}} \ge n_\sigma \sqrt{C_{\text{rms}} / (N_\star\,\tau)}$.
+$N_\star\,C_{\text{planet}}\,\tau \ge n_\sigma \sqrt{N_\star\,C(r)\,\tau}$,
+giving $C_{\text{planet}} \ge n_\sigma \sqrt{C(r) / (N_\star\,\tau)}$.
 
 Doubling the integration time pushes the detection threshold down
 by $\sqrt{2}$; for an ideal speckle-free coronagraph the limiting
@@ -665,20 +857,24 @@ to subtract the speckle pattern.
 ### Code: la.coronagraph_contrast_curve
 
 ```python
-# Compute the coronagraphed and reference PSFs:
-psf_coro, _ = la.compute_psf(E_after_coro, wl, f, dx, normalize='none')
-psf_ref, _ = la.compute_psf(E_pupil_clean, wl, f, dx, normalize='none')
+# Compute the coronagraphed and reference PSFs.  compute_psf returns
+# (psf, dx_focal) -- dx (here) is the PUPIL pitch, but the contrast
+# curve needs the FOCAL-plane pitch, so keep the second return value.
+psf_coro, dx_psf = la.compute_psf(E_after_coro, wl, f, dx, normalize='none')
+psf_ref,  _      = la.compute_psf(E_pupil_clean, wl, f, dx, normalize='none')
 
 # Reduce to a radial contrast curve.  Default azimuthal='mean'
 # gives the smooth-line summary that matches the visual eye; for
-# publication-grade reporting use 'rms', which is the 1-sigma noise
-# floor used in high-contrast papers (Mawet et al. 2014).
+# publication-grade reporting use 'std', which is the true 1-sigma
+# speckle-noise floor (variance about the local mean).
 curve = la.coronagraph_contrast_curve(
-    psf_coro, psf_ref, dx_focal=dx,
+    psf_coro, psf_ref,
+    dx_focal=dx_psf,            # FOCAL pitch = wl*f/(N*dx), NOT the pupil pitch
     wavelength=wl, f_eff=f,
+    pupil_diameter_m=D,         # REQUIRED for a correct lambda/D x-axis
     n_radii=64,
     max_lam_over_D=20.0,
-    azimuthal='rms')       # 'mean' (default), 'median', or 'rms'
+    azimuthal='std')           # 'mean' (default), 'median', 'rms', or 'std'
 
 import matplotlib.pyplot as plt
 plt.loglog(curve['r_lam_over_D'], curve['contrast'])
@@ -686,13 +882,30 @@ plt.xlabel(r'Angular separation [$\lambda f / D$]')
 plt.ylabel(r'Contrast $C(r)$')
 ```
 
+Two arguments are easy to get wrong and both silently mis-scale the
+x-axis if omitted:
+
+- **`pupil_diameter_m=D`** is keyword-only and *required for correct
+  scaling* (as of v4.9).  Omitting it emits a `RuntimeWarning` and
+  falls back to the legacy `pix_per_lam_over_D = N` approximation,
+  which is correct only when the pupil fills the grid.  For a pupil
+  that under-fills the grid (e.g. `D = 0.8 * N * dx`, giving a true
+  `pix_per_lam_over_D = lambda*f/(D*dx_focal) = 1.25`, not `N = 256`)
+  the $\lambda/D$ axis is mis-labelled by ~200x.
+- **`dx_focal` must be the focal-plane pitch** `wl*f/(N*dx)` (the
+  second value `compute_psf` returns), *not* the pupil pitch `dx`.
+  Passing the pupil pitch puts the radial bins on the wrong physical
+  scale.
+
 The function automatically infers the chief location from the
 brightest pixel of `psf_ref` (override with the `center=` kwarg if
 the coronagraphed chief is not at the centre of the grid).  Note
 that both PSFs must use the **same normalisation** — for absolute
 contrast in the science-paper sense, pass `normalize='none'` to
 both `compute_psf` calls so the intensities are directly
-comparable.
+comparable.  This call mirrors `examples/10_coronagraph_workflow.py`,
+which passes `pupil_diameter_m=D` and the focal `dx_focal` the same
+way.
 
 ---
 
@@ -748,9 +961,12 @@ psf_ref, _ = la.compute_psf(E_pup_ref, wl, f, dx, normalize='none')
 print(f"on-axis intensity ratio:  {psf_coro.max() / psf_ref.max():.3e}")
 
 # --- 7. Contrast curve. ---
+# dx_focal (= wl*f/(N*dx)) is the FOCAL pitch already computed above --
+# it matches compute_psf's focal pitch.  Pass pupil_diameter_m=D so the
+# lambda/D x-axis is scaled correctly (omitting it warns and mis-scales).
 curve = la.coronagraph_contrast_curve(
-    psf_coro, psf_ref, dx_focal=dx, wavelength=wl, f_eff=f,
-    azimuthal='mean')
+    psf_coro, psf_ref, dx_focal=dx_focal, wavelength=wl, f_eff=f,
+    pupil_diameter_m=D, azimuthal='mean')
 ```
 
 Typical output:
@@ -917,10 +1133,12 @@ zero to $10^{-6} - 10^{-9}$ depending on these three factors.
 - [[Function-Reference-Coronagraphs]] — API reference for
   `apply_lyot_focal_plane_mask`, `apply_vortex_phase_mask`,
   `apply_lyot_stop`, `apply_apodized_pupil`,
-  `coronagraph_contrast_curve`.
+  `create_four_quadrant_phase_mask`, `create_eight_octant_phase_mask`,
+  and `coronagraph_contrast_curve` (the canonical contrast-curve tool).
 - [[Function-Reference-Propagation]] — the MFT family
-  (`fraunhofer_propagate_mft`) that makes coronagraph-grid
-  propagation tractable.
+  (`fraunhofer_propagate_mft`, including `centre_out=` off-axis
+  far-field sampling) that makes coronagraph-grid propagation
+  tractable.
 - [[Function-Reference-Analysis]] — `compute_psf`,
   `radial_power_bands`, `polychromatic_psf` for broadband
   chromatic contrast.
@@ -969,3 +1187,21 @@ zero to $10^{-6} - 10^{-9}$ depending on these three factors.
 [10] **Soummer, R., Pueyo, L., Sivaramakrishnan, A., Vanderbei, R.J.**
     (2007). Fast computation of Lyot-style coronagraph propagation.
     *Opt. Express* **15**, 15935.
+
+[11] **Rouan, D., Riaud, P., Boccaletti, A., Clenet, Y., Labeyrie, A.**
+    (2000). The Four-Quadrant Phase-Mask Coronagraph. I. Principle.
+    *PASP* **112**, 1479.
+
+[12] **Murakami, N., Nishikawa, J., Yokochi, K., Tamura, M.,
+    Baba, N., Abe, L.** (2008). Eight-Octant Phase-Mask Coronagraph.
+    *PASP* **120**, 1112.
+
+[13] **Mawet, D., Serabyn, E., Liewer, K., Burruss, R., Hickey, J.,
+    Shemo, D.** (2010). The Vector Vortex Coronagraph: Laboratory
+    Results and First Light at Palomar Observatory. *ApJ* **709**,
+    53.  (Throughput-convention review used in Section 3.)
+
+[14] **Ruane, G., Riggs, A., Mazoyer, J., et al.** (2018).
+    Review of high-contrast imaging systems for current and future
+    ground- and space-based telescopes. *Proc. SPIE* **10698**,
+    106982S.  (Integrated-throughput convention used in Section 3.)

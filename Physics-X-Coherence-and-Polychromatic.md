@@ -20,7 +20,13 @@ The two enabling ideas are:
    second-order correlation function $\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t)  E^*(\mathbf{r}_2, t + \tau)\rangle$ that describes how
    correlated the field is between two space–time points.  For a
    fully coherent monochromatic field, $\Gamma$ factorises:
-   $\Gamma = E(\mathbf{r}_1) E^*(\mathbf{r}_2) e^{-i\omega\tau}$.
+   $\Gamma = E(\mathbf{r}_1) E^*(\mathbf{r}_2)\, e^{+i\omega\tau}$.
+   (The $+i\omega\tau$ sign follows directly from the definition
+   $\Gamma(\tau)=\langle E(t) E^*(t+\tau)\rangle$ and the library's
+   $\exp(-i\omega t)$ time convention: a monochromatic field
+   $E\propto e^{-i\omega t}$ gives
+   $E(t)E^*(t+\tau)\propto e^{-i\omega t}e^{+i\omega(t+\tau)} = e^{+i\omega\tau}$.
+   See [[Theory-and-Conventions]] §1.)
    For an arbitrarily partial coherence state, $\Gamma$ carries
    the full statistical content.
 2. **Linear superposition of intensities**: a stochastic source
@@ -30,12 +36,30 @@ The two enabling ideas are:
    $|E_\mathrm{mode}|^2$ for each mode and adds the intensities.
    This is the *modal decomposition* of partial coherence.
 
-LumenAiry's coherence and polychromatic tools (in
-`lumenairy.analysis.coherence` and the polychromatic helpers in
-`lumenairy.analysis.analysis`) implement this strategy: each
-coherent / monochromatic mode is propagated by the standard
-deterministic propagators, and intensities are accumulated on a
-common detector grid.
+LumenAiry's coherence and polychromatic tools implement this
+strategy: each coherent / monochromatic mode is propagated by the
+standard deterministic propagators, and intensities are accumulated
+on a common detector grid.  They live in three places:
+
+- `lumenairy.sources` — the *source side*: factories that
+  manufacture partially-coherent ensembles (Schell-model,
+  annular-incoherent, LED) and the `PartialCoherenceMCF` mutual-
+  coherence dataclass.  See [[Partial-Coherence-Sources]] for the
+  full subsystem.
+- `lumenairy.analysis.coherence` — the *analysis side* for spatial
+  coherence: `mutual_coherence`, `koehler_image`,
+  `extended_source_image`.
+- `lumenairy.analysis.polychromatic` — the *analysis side* for
+  spectral coherence: `polychromatic_psf`, `polychromatic_strehl`,
+  `chromatic_focal_shift`, `ee_polychromatic`, `radial_power_bands`.
+
+**Roadmap for this chapter.**  Sections 1–3 cover **spatial**
+partial coherence (the coherence functions and extended-source
+imaging); Section 4 covers the **spectral** extension (polychromatic
+PSFs / Strehl).  Both are instances of the same incoherent-sum
+strategy — modes that do not interfere have their *intensities*
+added — applied to two different degrees of freedom (transverse
+position vs. wavelength).
 
 ---
 
@@ -79,12 +103,26 @@ $$
 with $\nabla_i^2$ acting on the $\mathbf{r}_i$ coordinate.  This
 means **$\Gamma$ propagates by the same machinery the field
 $E$ does** — angular spectrum, Fresnel, Fraunhofer — but with two
-copies of the propagator, one for each spatial argument.  In a
-numerical setting this is $O(N^4)$ memory and is rarely the
-practical computational tool.  Instead, in practice we *sample*
-the underlying stochastic process: draw realisations of $E$,
-propagate each, and accumulate the appropriate second-moment
-diagnostic.
+copies of the propagator, one for each spatial argument.
+
+**Why correlation diffracts like a field.**  Each spatial argument
+of $\Gamma$ propagates *exactly* like an ordinary field because the
+correlations are carried by the same waves that carry energy.  Freeze
+one observation point and let the other roam: the correlation pattern
+you trace out diffracts and refracts through lenses and apertures just
+as a real field would.  That is why you can reuse every propagator you
+already have — you simply run it *twice*, once per leg
+$(\mathbf{r}_1, \mathbf{r}_2)$.
+
+**The cost of doubling the propagator.**  Running the propagator on
+each leg means the state is now a *matrix*, not a vector.  For an
+$N$-pixel transverse line that is $N^2$ complex numbers per plane;
+for a full 2-D $(\mathbf{r}_1, \mathbf{r}_2)$ pair it is $N^4$ —
+quartic in the grid size.  In a numerical setting this $O(N^4)$
+memory is rarely the practical tool, which is why we almost always
+*sample realisations* instead: draw realisations of $E$, propagate
+each (one vector apiece), and accumulate the appropriate
+second-moment diagnostic.
 
 ### Van Cittert–Zernike theorem
 
@@ -118,26 +156,59 @@ memory:
 
 ### Computing $\Gamma$ from an ensemble
 
-LumenAiry exposes a Monte-Carlo estimator:
+LumenAiry exposes a Monte-Carlo estimator, `mutual_coherence`,
+which consumes an *ensemble* of field realisations.  The cleanest
+way to get a physically-correct ensemble is to ask the library to
+manufacture one for you: the native partial-coherence source
+factories in `lumenairy.sources` (Schell-model, annular-incoherent,
+LED) return a `(n_realizations, Ny, Nx)` stack of random-phase
+realisations whose ensemble statistics match a prescribed mutual
+coherence function.  That stack is exactly the input
+`mutual_coherence` expects.
 
 ```python
 import lumenairy as la
 import numpy as np
 
-# Build an ensemble of field realisations -- e.g. for an extended
-# source with N_src independent points
-fields = []
-for i in range(N_src):
-    angle = source_angles[i]
-    E = object_field * np.exp(1j*k*(np.sin(angle[0])*X + np.sin(angle[1])*Y))
-    E = la.apply_real_lens(E, prescription, wl, dx)
-    E = la.angular_spectrum_propagate(E, z=focal_length, wavelength=wl, dx=dx)
-    fields.append(E)
+N, dx, wl = 64, 5e-6, 550e-9
 
-# Mutual coherence along the central row of the image plane
+# Native Gaussian-Schell source: Gaussian intensity envelope of
+# 1/e^2 radius w0 and Gaussian transverse coherence length sigma_g.
+# Default return_kind='ensemble' yields (E_ensemble, dx, dy, wl);
+# E_ensemble has shape (n_realizations, N, N).
+E_ensemble, dx_e, dy_e, wl_e = la.create_gaussian_schell_source(
+    N=N, dx=dx, wavelength=wl,
+    w0=80e-6,            # beam envelope 1/e^2 radius
+    sigma_g=20e-6,       # transverse coherence length
+    n_realizations=2000,
+    seed=0)
+
+# A simple imaging lens to relay each realisation to its focus.
+lens = la.make_singlet(R1=25e-3, R2=np.inf, d=2e-3,
+                       glass='N-BK7', aperture=8e-3)
+focal_length = 50e-3
+
+# Propagate every realisation through the optical system (each is an
+# ordinary coherent field).  Here we just relay through a lens.
+fields = [
+    la.angular_spectrum_propagate(
+        la.apply_real_lens(E, prescription=lens, wavelength=wl, dx=dx),
+        z=focal_length, wavelength=wl, dx=dx)
+    for E in E_ensemble
+]
+
+# Mutual coherence along the central row of the image plane.
 Gamma, x = la.mutual_coherence(fields, dx)
-# Gamma[i, j] = mean(E[i] * conj(E[j])) over ensemble
+# Gamma[i, j] = mean(E[i] * conj(E[j])) over the ensemble
 ```
+
+(If you already have your own ensemble — e.g. tilted plane waves
+for a discrete extended source, or stochastic phase screens for
+turbulence — just pass that list of 2-D complex arrays to
+`mutual_coherence` directly; it does not care where the
+realisations came from.)  The [[Partial-Coherence-Sources]] page
+documents every source factory and the `PartialCoherenceMCF`
+class.
 
 `mutual_coherence` returns the full $(N_x, N_x)$ correlation
 matrix along the central row $y = 0$, which is the most common
@@ -175,7 +246,22 @@ realisations are typical.
 
 ## 2. Köhler illumination and partial coherence
 
-The most common practical partial-coherence setup is the
+**The "clean sky" picture.**  Köhler illumination is the trick
+that makes a lamp behave like a clean, uniform patch of sky.  If you
+imaged the lamp *onto the sample* (this is *critical illumination*),
+you would see the bumpy, structured filament — the coils — printed
+on top of your specimen.  Köhler instead images the lamp onto the
+**pupil**, so that every point of the sample is lit by the *whole*
+lamp arriving from a controlled cone of directions.  The structure
+of the source is washed out; what survives is a smooth, angularly
+diverse illumination cone.  **When to reach for it:** use
+`koehler_image` whenever your source is an extended incoherent
+emitter (an LED, an arc lamp, the sun) and you care how partial
+coherence softens edges and shifts resolution — i.e. microscopy,
+lithography, and any imaging-quality study where the coherence
+ratio $\sigma$ matters.
+
+Concretely: the most common practical partial-coherence setup is the
 **Köhler illumination** scheme: an extended incoherent source is
 imaged by a **condenser** lens onto the entrance pupil of the
 imaging system, so that each source point produces a uniformly
@@ -230,18 +316,45 @@ treats $h$ as the on-axis paraxial PSF for every source angle; this
 is the **isoplanatic** assumption.  `koehler_image` implements the
 Hopkins / isoplanatic form: a single on-axis $h$ is reused for
 every source point.  This is exact for a small condenser cone
-($\sigma \lesssim 0.7$) on a slow ($f/\\# > 4$) system and a
+($\sigma \lesssim 0.7$) on a slow ($f/\# > 4$) system and a
 near-axial field, and degrades smoothly outside that regime.
 
-In the **coherence ratio** parameter $\sigma = \mathrm{NA}_\mathrm{condenser}/\mathrm{NA}_\mathrm{objective}$:
+**What $\sigma$ physically means.**  The **coherence ratio**
+$\sigma = \mathrm{NA}_\mathrm{condenser}/\mathrm{NA}_\mathrm{objective}$
+is just *how fat the illumination cone is compared to the lens's own
+acceptance cone*.  $\sigma \to 0$ is a single, laser-like direction:
+sharp but ringy edges, because the field interferes with itself.
+$\sigma \to \infty$ floods every direction at once: no ringing but
+softer.  $\sigma \approx 0.7$ is the sweet spot microscopists settle
+on — enough angular diversity to kill the coherent fringes, not so
+much that you throw away resolution.
+
+In terms of $\sigma$:
 
 - $\sigma \to 0$: a single on-axis plane wave, fully coherent
-  imaging.  Edges show ringing; resolution limit $0.5\lambda/\mathrm{NA}_\mathrm{obj}$.
+  imaging.  Edges show ringing.  The coherent two-point cutoff is
+  $\lambda/(2\,\mathrm{NA}_\mathrm{obj})$ (the coherent transfer
+  function passes spatial frequencies only up to $\mathrm{NA}/\lambda$).
 - $\sigma \to \infty$: an isotropic source, fully incoherent
-  imaging.  No ringing; resolution limit $0.61\lambda/\mathrm{NA}_\mathrm{obj}$.
+  imaging.  No ringing.  The incoherent cutoff is finer,
+  $\lambda/(4\,\mathrm{NA}_\mathrm{obj})$ (the incoherent OTF passes
+  spatial frequencies up to $2\,\mathrm{NA}/\lambda$ — twice the
+  coherent cutoff, because intensity is the *autocorrelation* of the
+  pupil).  Equivalently, the Rayleigh two-point resolution is
+  $0.61\lambda/\mathrm{NA}_\mathrm{obj}$ for incoherent imaging
+  vs. the *coarser* $0.77\lambda/\mathrm{NA}_\mathrm{obj}$ for
+  coherent imaging — coherent imaging always resolves a *larger*
+  (worse) minimum separation under the same criterion.
 - $\sigma \approx 0.7$: a "matched" condenser-to-objective NA
   ratio that maximises image SNR for typical extended sources.
   The classical microscopy default.
+
+(Note the three constants $\tfrac12$, $0.61$ and $0.77$ above each
+attach to a *different* criterion — the two-beam cutoff frequency,
+the incoherent Rayleigh radius, and the coherent Rayleigh radius
+respectively — so they are not interchangeable.  What is invariant
+is the *ordering*: for any one criterion, the coherent limit is
+always coarser than the incoherent one.)
 
 ### Code: `koehler_image`
 
@@ -249,9 +362,15 @@ In the **coherence ratio** parameter $\sigma = \mathrm{NA}_\mathrm{condenser}/\m
 import lumenairy as la
 import numpy as np
 
-# Object: an amplitude USAF target
+# Object: a user-supplied amplitude transmittance.  There is no
+# library "object builder" -- you provide the 2-D complex
+# transmittance as plain numpy.  Here a simple 3-bar amplitude
+# target (1 inside the bars, 0 outside); swap in your own pattern.
 N, dx, wl = 512, 1e-6, 550e-9
-object_field = la.create_amplitude_object(N, dx, ...)  # user-supplied
+x = (np.arange(N) - N / 2) * dx
+X, Y = np.meshgrid(x, x)
+bars = ((np.floor(X / (8 * dx)).astype(int) % 2) == 0)
+object_field = bars.astype(complex)
 
 # Imaging system: a 4f relay through a simple objective
 lens = la.make_singlet(R1=2.5e-3, R2=np.inf, d=2e-3,
@@ -266,15 +385,16 @@ image = la.koehler_image(
     focal_length=5e-3)
 ```
 
-`koehler_image` iterates over a grid of $n_\mathrm{source\\_points}^2$
+`koehler_image` iterates over a grid of `n_source_points`$^2$
 illumination angles inside the condenser cone, propagates each as
 a coherent sub-image through the prescription, and accumulates the
-intensities.  Source points outside the condenser cone are
+intensities (each weighted by $\cos\theta$ for a uniform-radiance /
+Lambertian condenser).  Source points outside the condenser cone are
 skipped, so the actual number of evaluations is $\sim \pi/4 \cdot n_\mathrm{src}^2$ for a circular condenser.
 
 ### Source-grid sampling
 
-The choice of $n_\mathrm{source\\_points}$ is a convergence
+The choice of `n_source_points` is a convergence
 parameter.  Too few sources, and the image has artefacts from
 under-sampling the angular spectrum (ripple at spatial frequencies
 related to the source spacing).  Too many, and the cost runs away
@@ -342,12 +462,15 @@ The coherent profile shows **edge ringing** (Gibbs-style
 oscillations) and a slow rise across roughly $\lambda/\mathrm{NA}$.
 The partially-coherent profile rises monotonically with no
 ringing, and the rise is **faster** (the edge-spread function is
-narrower) than the coherent case — the resolution limit shifts
-from $\lambda/(2 \mathrm{NA})$ to $\lambda/(2 (1+\sigma) \mathrm{NA})$
+narrower) than the coherent case — in the **two-beam cutoff** sense
+the resolution limit shifts from the coherent cutoff
+$\lambda/(2 \mathrm{NA})$ to $\lambda/(2 (1+\sigma) \mathrm{NA})$
 as $\sigma$ increases (valid for $\sigma \le 1$; for $\sigma > 1$
 the source already overfills the objective pupil, and the
-resolution saturates at the fully-incoherent limit
-$\lambda/(4 \mathrm{NA})$ rather than continuing to shrink).
+resolution saturates at the fully-incoherent cutoff
+$\lambda/(4 \mathrm{NA})$ rather than continuing to shrink).  This
+is the *same* criterion as the cutoff numbers in §2 above, so the
+coherent end ($\sigma\to0$) is correctly the coarser of the two.
 
 This is the canonical demonstration of why microscopists pick
 $\sigma \in [0.6, 0.8]$ for general-purpose imaging: it trades a
@@ -448,11 +571,43 @@ An alternative is the **stochastic decomposition**: draw random
 realisations of the field at the input plane (with prescribed
 ensemble statistics matching the source's mutual coherence) and
 propagate each.  This is Monte-Carlo wave-optics and is the right
-tool for sources that are *not* spatially incoherent (laser
-speckle, thermal partial coherence, atmospheric turbulence).
-LumenAiry's coherence module focuses on the modal path; turbulence
-and Monte-Carlo are covered in
+tool for sources that are *not* perfectly spatially incoherent
+(laser speckle, thermal partial coherence, atmospheric turbulence).
+
+LumenAiry ships these stochastic sources natively in
+`lumenairy.sources`.  `create_gaussian_schell_source`,
+`create_schell_model_source`, and `create_annular_incoherent_source`
+each return (by default, `return_kind='ensemble'`) a
+`(n_realizations, Ny, Nx)` stack of random-phase realisations with
+the prescribed mutual coherence, ready to feed `mutual_coherence`,
+`koehler_image`, or any coherent propagator one realisation at a
+time.  `create_led_source` and `create_multi_field_sources` build
+broadband / multi-component ensembles.  See
+[[Partial-Coherence-Sources]] for the full subsystem; only
+*turbulence-specific* propagation (phase-screen transport, Fried-
+parameter models) lives in
 [[Function-Reference-Advanced-Propagators]].
+
+**The coherent-mode decomposition, materialised.**  The modal
+picture this section motivates — writing the mutual coherence as a
+sum of orthogonal coherent modes — has a concrete home in the
+`PartialCoherenceMCF` dataclass.  Pass any source factory
+`return_kind='mcf'` (or call `PartialCoherenceMCF.from_ensemble(...)`
+on your own ensemble) and then `.coherent_modes()` returns
+`(modes, eigenvalues)`: the leading Wolf–Mandel / Karhunen–Loeve
+modes $\phi_k(\mathbf{r})$ and weights $\lambda_k$ such that
+
+$$
+J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_k \lambda_k\, \phi_k(\mathbf{r}_1)\, \phi_k^*(\mathbf{r}_2),
+$$
+
+truncated to the smallest $K$ whose cumulative eigenvalue mass
+exceeds `energy_threshold` (default 99%).  A nearly-coherent source
+collapses to one dominant mode ($\lambda_1 \gg \lambda_2$); a fully
+incoherent one spreads its energy across many.  This *is* the
+"each source point is a coherent mode" statement made rigorous —
+the modes are the eigenfunctions of the mutual coherence operator,
+not the (generally non-orthogonal) raw source points.
 
 ---
 
@@ -485,7 +640,7 @@ $$
 I_\mathrm{poly}(x, y) = \sum_i w_i |E_i(x, y; z_\mathrm{image})|^2,
 $$
 
-where $\\{(\lambda_i, w_i)\\}$ is the wavelength weighting (e.g. a
+where $\{(\lambda_i, w_i)\}$ is the wavelength weighting (e.g. a
 blackbody spectrum, an LED emission curve, AM1.5 solar), and
 $E_i(x, y; z_\mathrm{image})$ is the field at the **same** image
 plane $z_\mathrm{image}$ for every wavelength.  The crucial
@@ -493,6 +648,19 @@ plane $z_\mathrm{image}$ for every wavelength.  The crucial
 **chromatic defocus** relative to the paraxial focus at the
 centroid wavelength — which is exactly what a real broadband
 detector sees.
+
+**The fixed-sensor picture (PSF) vs. the best-focus picture
+(Strehl).**  A real camera sensor sits at *one fixed plane*.  Blue
+and red light from a simple lens focus at slightly different depths
+(the chromatic focal shift), so at that one sensor plane each colour
+is out of focus by a *different* amount.  `polychromatic_psf` bakes
+this in by evaluating every wavelength at the same plane — it answers
+**"what does my actual camera see"**, blur and all.  By contrast
+`polychromatic_strehl` *moves the sensor to each colour's own best
+focus*, answering the different question **"how good is the wavefront
+for each colour, independent of where it lands"**.  Pick by whether
+your detector plane is fixed (use the PSF) or you are diagnosing lens
+quality (use the Strehl).
 
 ```python
 import lumenairy as la
@@ -517,9 +685,11 @@ psf_poly, dx_psf, info = la.polychromatic_psf(
     return_components=False)
 ```
 
-The returned `psf_poly` is the accumulated intensity on the
-input pupil grid (the ASM propagation preserves the grid pitch),
-and `info` is a dict with diagnostic metrics:
+The returned `psf_poly` is the accumulated intensity **at the common
+image plane**, on a grid with the **same pitch** `dx` as the input
+(`dx_psf == dx`, because the ASM propagation preserves the grid
+pitch — it is the detector-plane intensity, not a pupil quantity).
+`info` is a dict with diagnostic metrics:
 
 - `info['centroid_wavelength']` — the spectral centroid
   $\sum_i w_i \lambda_i$.
@@ -533,10 +703,29 @@ and `info` is a dict with diagnostic metrics:
   centroid and $D_{4\sigma}$ widths of the accumulated PSF.
 
 The `normalize` argument controls the output scaling:
+
 - `'power'` (default): $\int I dx dy = 1$, correct for
   relative-throughput and encircled-energy calculations.
 - `'peak'`: $\max I = 1$, useful for PSF-shape visualisations.
 - `'none'`: raw weighted-sum, in the units of the input.
+
+**Keyword-only boundary and two omitted kwargs.**  In the
+signature, only `prescription, wavelengths, weights, N, dx` are
+positional; everything after them follows a bare `*` and is
+**keyword-only** (`E_in`, `image_distance`, `normalize`,
+`bandlimit`, `return_components`, `dy`).  Two of these are easy to
+miss:
+
+- `bandlimit=True` (default) forwards the Matsushima–Shimobaba
+  band-limit to the internal ASM step, suppressing the aliased
+  wrap-around that otherwise contaminates long propagations.  Leave
+  it on unless you are deliberately comparing against an un-band-
+  limited transfer function.
+- `dy=None` lets you specify an anamorphic pixel pitch in $y$
+  (defaults to `dx`).  It is threaded through the
+  `'power'`-normalisation pixel area ($dx \cdot dy$) and the
+  centroid / $D_{4\sigma}$ diagnostics, so on a non-square grid you
+  must pass it to get the correct integrated power.
 
 ### Chromatic focal shift
 
@@ -559,6 +748,16 @@ wavelength (cheap — milliseconds per wavelength).  The returned
 i.e. the axial chromatic aberration.  For a singlet, this scales
 as the dispersion of the glass; for an achromat, the shift can be
 reduced by an order of magnitude.
+
+**Run it first to size the problem.**  Because this is a paraxial
+*ray* calculation — no wave grid, milliseconds total — run it
+*before* any expensive PSF accumulation.  The spread $\Delta z$ it
+reports is exactly what you need to choose the rest of the
+analysis: it tells you how many wavelength samples you need (so
+adjacent foci differ by less than a Rayleigh range — see "choosing
+$n_\mathrm{wavelengths}$" below) and how wide a through-focus window
+to scan.  It is the cheapest possible sanity check on whether
+chromatic blur even matters for your system.
 
 For an N-BK7 singlet with $f = 50 $mm over the O-band, the BFL
 shifts by $\sim 150 \mu$m peak-to-valley — enough to broaden the
@@ -586,14 +785,17 @@ in two important ways:
    evaluated at *its own* best focus, not at a common image
    plane.  This isolates wavefront-quality content from
    chromatic-defocus content.
-2. **Through-focus scan**: each wavelength does a 21-point scan
-   around its paraxial BFL and picks the best-Strehl plane.  The
-   default half-window is $\pm 4(f/\\#)^2 \lambda$ — the Marechal
-   depth of focus, which already covers $\sim 80\%$ Strehl on a
-   diffraction-limited system.  For strongly chromatic singlets
-   where the BFL drifts past this window, pass `z_scan_range=`
-   explicitly with a larger half-width (e.g. `2e-4` for $\pm 200 \mu$m).  Out-of-window foci would otherwise be flagged with a
-   `RuntimeWarning` and the boundary returned.
+2. **Through-focus scan**: for each wavelength the routine scans 21
+   planes over $\pm \mathrm{BFL}/20$ (floored at 1 mm) around that
+   wavelength's paraxial back focal length, i.e.
+   `z = np.linspace(bfl - half, bfl + half, 21)` with
+   `half = max(abs(bfl)/20, 1e-3)`, and keeps the best-Strehl plane.
+   The returned `z_bests` array reports the chosen plane per
+   wavelength, so you can see directly whether any wavelength's true
+   focus drifted toward the edge of its $\pm \mathrm{BFL}/20$ window
+   (a sign the scan window is too narrow for a very chromatic
+   singlet — in that case widen the band or split it before
+   interpreting the result).
 
 `polychromatic_strehl` answers "what is the wavefront quality
 across the band?".  `polychromatic_psf`'s Strehl entry answers
@@ -610,7 +812,33 @@ P(r) = \int_0^r 2\pi r' I_\mathrm{poly}(r') dr'
 $$
 
 is often the bottom-line metric for fibre coupling or pixel-binning
-budgets:
+budgets.
+
+**One-shot path: `ee_polychromatic`.**  If the encircled-energy
+*curve* is all you want, `ee_polychromatic` does the whole thing in
+one call — it builds the polychromatic PSF on a common image plane
+and evaluates the normalised encircled-energy fraction at your
+radii:
+
+```python
+radii = np.linspace(5e-6, 50e-6, 50)   # strictly increasing, > 0
+r, ee = la.ee_polychromatic(
+    lens, wavelengths, weights, radii,
+    N=512, dx=2e-5)        # or output_grid=/output_dx= aliases
+# ee in [0, 1]; ee is monotonically non-decreasing in r
+r_80 = np.interp(0.8, ee, r)
+print(f"80% EE radius: {r_80*1e6:.1f} um")
+```
+
+It accepts the same `image_distance`, `bandlimit`, and `dy`
+keywords as `polychromatic_psf`, plus a `source` / `E_in` pupil
+field and a `centroid` override for the circle centre (it defaults
+to the PSF intensity centroid).  Note the radii must be strictly
+positive and strictly increasing.
+
+**Manual path: `radial_power_bands`.**  If you instead want the raw
+power-vs-radius bands (or want to reuse an already-computed PSF),
+build the curve by hand:
 
 ```python
 psf_poly, dx_psf, info = la.polychromatic_psf(lens, wavelengths,
@@ -631,7 +859,8 @@ print(f"80% EE radius: {r_80*1e6:.1f} um")
 `radial_power_bands` returns the integrated power inside each of
 a sequence of circular apertures, centred at the grid origin (or
 at a user-supplied offset).  Combined with the polychromatic PSF,
-it gives the polychromatic encircled-energy curve directly.
+it gives the polychromatic encircled-energy curve directly — this
+is exactly what `ee_polychromatic` wraps.
 
 ### Worked example: O-band polychromatic PSF with chromatic blur
 
@@ -726,16 +955,21 @@ $n_\lambda \in [15, 25]$ is typical.
   designed at a single wavelength, but used over a band.  A
   polychromatic-PSF analysis is the right tool for evaluating their
   off-design behaviour.
+- [[Partial-Coherence-Sources]] — the source-side subsystem:
+  `create_gaussian_schell_source`, `create_schell_model_source`,
+  `create_annular_incoherent_source`, `create_led_source`,
+  `create_multi_field_sources`, the `PartialCoherenceMCF` / `MCF`
+  dataclass, and `propagate_ensemble`.
 - [[Function-Reference-Analysis]] — `polychromatic_psf`,
   `polychromatic_strehl`, `chromatic_focal_shift`,
-  `radial_power_bands`, plus the encircled-energy and Strehl
-  helpers.
+  `ee_polychromatic`, `radial_power_bands`, plus the
+  encircled-energy and Strehl helpers.
 - [[Theory-and-Conventions]] — sign convention, units, ASM
   propagation, all in one page.
 - `la.mutual_coherence`, `la.koehler_image`,
   `la.extended_source_image`, `la.polychromatic_psf`,
   `la.polychromatic_strehl`, `la.chromatic_focal_shift`,
-  `la.radial_power_bands`.
+  `la.ee_polychromatic`, `la.radial_power_bands`.
 
 ---
 
@@ -774,7 +1008,7 @@ the time integral), so their *intensities* add.
 ### A.2 Discretisation
 
 A continuous spectrum is replaced by a finite sample:
-$\\{(\lambda_i, w_i)\\}_{i = 1}^{N_\lambda}$ with
+$\{(\lambda_i, w_i)\}_{i = 1}^{N_\lambda}$ with
 $w_i = S(\omega_i) \Delta\omega_i$, where $\Delta\omega_i$ is the
 spectral bin width.  The discrete polychromatic PSF is
 
@@ -809,13 +1043,16 @@ centroid wavelength $\bar\lambda = \sum_i w_i \lambda_i$.
 
 ### A.4 The accumulator
 
-For each wavelength $\lambda_i$:
+The following is the **internal** per-wavelength loop that
+`polychromatic_psf` runs (illustrative pseudocode — the variable
+names are loop-local, not a public call sequence).  For each
+wavelength $\lambda_i$:
 
 1. Propagate the input field through the prescription:
-   $E_\mathrm{exit, i} = \mathtt{apply\\_real\\_lens}(E_\mathrm{in}, \mathrm{rx}, \lambda_i, dx)$.
+   $E_{\mathrm{exit},i} = $ `apply_real_lens`$(E_\mathrm{in}, \mathrm{rx}, \lambda_i, dx)$.
 2. ASM-propagate to the common image plane:
-   $E_\mathrm{image, i} = \mathtt{angular\\_spectrum\\_propagate}( E_\mathrm{exit, i}, z_\mathrm{image}, \lambda_i, dx)$.
-3. Square: $I_i = |E_\mathrm{image, i}|^2$.
+   $E_{\mathrm{image},i} = $ `angular_spectrum_propagate`$(E_{\mathrm{exit},i}, z_\mathrm{image}, \lambda_i, dx)$.
+3. Square: $I_i = |E_{\mathrm{image},i}|^2$.
 4. Accumulate: $I_\mathrm{acc} \mathrel{+}= w_i I_i$.
 
 After the loop, $I_\mathrm{acc}$ is the unnormalised polychromatic
@@ -839,7 +1076,11 @@ image distance.  Two things to note:
    (the `polychromatic_strehl` output).  For wavefront-quality
    diagnosis, use the latter.
 
-In code:
+In code (again, the **internal** reference computation — `E_exit_i`,
+`lambda_i`, `per_peak_i` are loop-local variables, not a user-facing
+recipe; the public Strehl number lands in
+`info['per_wavelength_strehl']`):
+
 ```python
 peak_ref_i = la.diffraction_limited_peak(
     E_exit_i, lambda_i, image_distance, dx, bandlimit=True)
@@ -878,7 +1119,7 @@ The polychromatic optical transfer function is the Fourier
 transform of the polychromatic PSF:
 
 $$
-\mathrm{OTF}_\mathrm{poly}(f_x, f_y) = \mathcal{F}\\{I_\mathrm{poly}\\}(f_x, f_y).
+\mathrm{OTF}_\mathrm{poly}(f_x, f_y) = \mathcal{F}\{I_\mathrm{poly}\}(f_x, f_y).
 $$
 
 This is **not** the spectrally-weighted sum of per-wavelength

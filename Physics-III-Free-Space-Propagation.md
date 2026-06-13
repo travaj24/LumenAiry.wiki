@@ -57,6 +57,19 @@ support of the field.  This is the regime where you need either
 **band-limited ASM** (Matsushima-Shimobaba 2009) or **Scalable ASM**
 (Heintzmann-Loetgering-Wechsler 2023).
 
+*Intuition - $Q$ is a sampling-budget gauge.*  Of the three numbers
+$Q$ is the most abstract, so picture it this way.  The ASM transfer
+function is a chirp whose phase winds faster and faster toward the
+spectrum edge; $Q$ measures how many $2\pi$ twists fall between two
+adjacent FFT pixels at the worst (band-limit) edge.  $Q < 1$ means
+under one twist per pixel - the grid can follow the chirp, like a
+camera fast enough to freeze a spinning wheel.  $Q > 1$ means the
+chirp out-runs the pixel grid and the wheel appears to spin
+backwards (aliasing): high-frequency content folds back as fake
+low-frequency rings.  Doubling $N$ or halving $z$ both buy you
+sampling headroom and push $Q$ down - which is exactly the lever the
+band-limit mask, SAS padding, and grid-zero-padding all pull.
+
 **Talbot length.**  For a periodic input of period $d$, the field
 self-images at integer multiples of
 $$z_T \;=\; \frac{2 d^2}{\lambda}.$$
@@ -205,21 +218,26 @@ about.
 
 ### Mathematical model
 
-Let $\tilde E(f_x, f_y) = \mathcal F\\{E(x, y; 0)\\}$ be the Fourier
+Let $\tilde E(f_x, f_y) = \mathcal F\{E(x, y; 0)\}$ be the Fourier
 transform of the input field, and define the transfer function
 $$\boxed{\;H(f_x, f_y; z) \;=\; \exp \left(i z \sqrt{k^2 - (2\pi f_x)^2 - (2\pi f_y)^2}\right)\;}$$
 The propagated field is
-$$E(x, y; z) \;=\; \mathcal F^{-1} \left\\{ \tilde E(f_x, f_y) \cdot H(f_x, f_y; z) \right\\}.$$
+$$E(x, y; z) \;=\; \mathcal F^{-1} \left\{ \tilde E(f_x, f_y) \cdot H(f_x, f_y; z) \right\}.$$
 
 Two practical details:
 
 1. **Evanescent waves.**  When $f_x^2 + f_y^2 > 1/\lambda^2$ the
    argument of the square root is negative and $k_z$ is purely
-   imaginary, giving exponential decay along $+z$.  The library casts
-   to `complex` so the square root is well-defined and the decay is
-   correctly reproduced.  In practice these modes are dead within a
-   few wavelengths, so they only contribute when $z$ is itself only a
-   few wavelengths.
+   imaginary, so the corresponding modes decay exponentially along
+   $+z$.  In practice these modes are dead within a few wavelengths,
+   so LumenAiry's transfer-function builder simply **zeros** the
+   evanescent band ($k_z^2 \le 0 \Rightarrow H = 0$; see `asm.py`)
+   rather than carrying the (numerically delicate) decaying
+   exponential.  This is exact for any $z$ more than a few wavelengths
+   and avoids amplifying the would-be-growing root under
+   back-propagation.  If you genuinely need the sub-wavelength
+   evanescent tail, use `rayleigh_sommerfeld_propagate`, which builds
+   the kernel in real space (Section 5).
 2. **Band-limit (Matsushima-Shimobaba 2009).**  At long $z$ the
    transfer function's phase varies faster than one cycle per pixel
    at the spectrum edges (Section 1.2), and the inverse FFT folds
@@ -244,6 +262,20 @@ E_out = la.angular_spectrum_propagate(
 # E_out has the same (Ny, Nx) and dx as E_in.
 ```
 
+**Inspecting the transfer function.**  Pass
+`return_transfer_function=True` to get the field *and* the
+(band-limited) transfer function $H$ back as a tuple, so you can
+visualise the chirp, reuse $H$ at a fixed geometry, or roll your own
+band-limit mask:
+
+```python
+E_out, H = la.angular_spectrum_propagate(
+    E_in, z=10e-3, wavelength=1550e-9, dx=1e-6,
+    return_transfer_function=True,
+)
+# H is the (Ny, Nx) complex transfer function actually applied.
+```
+
 **Cost.**  Two 2-D FFTs ($O(N^2 \log N)$) and one elementwise
 multiply by the cached transfer function $H$.  On 4096^2 grids with
 pyFFTW + 24 threads, expect ~150 ms; with CuPy on an A6000, ~10 ms.
@@ -251,6 +283,24 @@ pyFFTW + 24 threads, expect ~150 ms; with CuPy on an A6000, ~10 ms.
 **Memory.**  Roughly 3x the input array (input, FFT, $H$).  $H$ is
 cached by `(shape, dx, λ, z, bandlimit, dtype)` so repeat calls at
 the same geometry skip its construction.
+
+**Batched ASM.**  To push a whole stack of fields the *same*
+distance - e.g. the (Ex, Ey) components of a `JonesField`, or a
+through-focus slice set that shares one geometry -
+`lumenairy.propagators.asm.angular_spectrum_propagate_batch(E_stack,
+z, wavelength, dx)` takes a `(B, Ny, Nx)` stack and runs one fused
+forward/inverse FFT pair instead of `2*B` separate 2-D FFTs.  The
+transfer function $H$ is built once and broadcast, which is ~30-60%
+faster than looping the scalar propagator.  (It is reachable through
+the `propagators.asm` module rather than the top-level namespace.)
+
+**Partial coherence.**  ASM is a *coherent* propagator.  For a
+partially-coherent (Schell-model) source, draw a Monte-Carlo ensemble
+and push each realisation through a coherent propagator with
+`la.propagate_ensemble(ensemble, dx=..., wavelength=...,
+propagator='asm')`, which averages the per-realisation intensities to
+recover $I(r) = \langle |E_k(r)|^2 \rangle_k$.  See
+[[Partial-Coherence-Sources]].
 
 **Worked example: round-trip recovers the field.**  ASM is
 unitary on the propagating modes, so forward + backward by `z`
@@ -328,6 +378,24 @@ The output grid expands as $z$ grows: small `z` keeps you near the
 input pitch, large `z` zooms out.  Compare to ASM, which always
 returns the input grid.
 
+*Intuition - why does the grid grow, and why forward-only?*  Fresnel
+trades a *fixed grid* for *fixed angular content*.  Because the
+single FFT samples the field at output pixel pitch
+$\lambda z/(N\,dx)$, the window automatically zooms out as you
+propagate - like stepping back from a wall so a widening flashlight
+beam still fits in frame.  ASM, by contrast, keeps the same window
+and eventually lets the beam walk off the edge.  So: reach for
+Fresnel precisely when your beam has diverged past the input window
+and you do not mind resampling; reach for ASM when you must stay on a
+fixed grid (e.g. multiplying by a fixed pupil mask at every plane).
+One practical gotcha that the algebra hides: because the output pitch
+$\lambda z/(N\,dx)$ is only meaningful for $z > 0$, `fresnel_propagate`
+(like `fraunhofer_propagate`, `scalable_angular_spectrum_propagate`,
+and `rayleigh_sommerfeld_propagate`) is **forward-only** and raises
+`ValueError` on $z \le 0$.  Back-propagation must go through ASM,
+which is why the `propagate()` auto-selector routes every $z < 0$ to
+`'asm'` (Section 9).
+
 ### When to use Fresnel over ASM
 
 - You're going far enough that the output beam has diverged past the
@@ -361,10 +429,10 @@ window (use `la.fresnel_propagate_mft` for that - Section 8).
 
 **Validity boundary.**  Fresnel's paraxial $k_z$ expansion drops
 the $\theta^4$ term of the radical $\sqrt{1 - \theta^2}$.  The
-half-wave phase-error bound is therefore $z \theta^4 \lesssim 8\lambda/\pi$, i.e. for marginal-ray angle $\theta = \mathrm{NA}$ the distance budget is $z \lesssim \lambda / \mathrm{NA}^4$ (up to small order-unity prefactors).  A 0.1 NA system at 1550 nm tolerates Fresnel out to $\sim 16$ mm before the missing $\theta^4$ term dominates; at 0.3 NA the budget collapses to $\sim 200$ um.  For higher NA, use ASM or one of the asymptotic methods (Chapter VII).  Note: the original $z \theta^3 \lesssim \lambda$ scaling that appeared in earlier wiki revisions was
-incorrect — it dropped an exponent in the derivation.  The
-$\theta^4$ scaling is the correct boundary; see Appendix A for
-the full Taylor expansion.
+half-wave phase-error bound is therefore $z \theta^4 \lesssim 8\lambda/\pi$, i.e. for marginal-ray angle $\theta = \mathrm{NA}$ the distance budget is $z \lesssim \lambda / \mathrm{NA}^4$ (up to small order-unity prefactors).  A 0.1 NA system at 1550 nm tolerates Fresnel out to $\sim 16$ mm before the missing $\theta^4$ term dominates; at 0.3 NA the budget collapses to $\sim 200$ um.  For higher NA, use ASM or one of the asymptotic methods (Chapter VII).
+[Appendix A](#appendix-a-deriving-fresnel-from-asm) derives this
+$z\theta^4 \lesssim 8\lambda/\pi$ bound from the full Taylor
+expansion of the radical.
 
 ### See also
 
@@ -386,7 +454,7 @@ across the input aperture.  This holds when
 $$\frac{k   a^2}{2 z} \;\ll\; 2\pi \quad\Leftrightarrow\quad \frac{a^2}{\lambda z} \;=\; F \;\ll\; 1.$$
 In that limit the input chirp drops out and we land at the
 remarkably clean identity:
-$$\boxed{\;E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)}\;\mathcal F\\{E(x_1, y_1; 0)\\}\Big|_{f_x = x_2/(\lambda z),\;f_y = y_2/(\lambda z)}\;}$$
+$$\boxed{\;E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)}\;\mathcal F\{E(x_1, y_1; 0)\}\Big|_{f_x = x_2/(\lambda z),\;f_y = y_2/(\lambda z)}\;}$$
 **The far field is the Fourier transform of the aperture, with an
 output-plane quadratic phase wrapper and a $1/(i\lambda z)$
 amplitude prefactor.**  This is the single most-cited result of
@@ -461,12 +529,32 @@ grid they handle the near-field and aliasing-prone regimes
 differently, and Rayleigh-Sommerfeld is preferred when you need the
 exact Green's function with no band-limit smearing.
 
+Concretely: where ASM asks *"what bundle of plane waves is this
+field?"*, RS asks *"what does each point on the input plane
+radiate?"*  It places a tiny spherical-wavelet emitter at every
+input pixel (the Green's function $h$ above) and sums their
+contributions at every output pixel - literally Huygens' principle
+made discrete.  That is why RS shines in the near field (a few
+wavelengths): it never approximates the wavelet, so it keeps the
+steep, high-angle content that ASM's band-limit would trim.  The
+price is the $2N \times 2N$ padded FFT (~4x ASM) because each
+emitter reaches the *whole* output plane, so the convolution kernel
+spans twice the grid in each direction.
+
 ### Mathematical model
 
 The first Rayleigh-Sommerfeld solution is the convolution
 $$E(x_2, y_2; z) \;=\; \iint E(x_1, y_1; 0)\;h(x_2 - x_1, y_2 - y_1; z)\;dx_1 dy_1$$
 with the impulse response
-$$\boxed{\;h(x, y; z) \;=\; \frac{1}{2\pi} \frac{z}{r^2} \left(i k - \frac{1}{r}\right) e^{i k r},\qquad r = \sqrt{x^2 + y^2 + z^2}\;}$$
+$$\boxed{\;h(x, y; z) \;=\; \frac{z}{2\pi r^2} \left(\frac{1}{r} - i k\right) e^{i k r},\qquad r = \sqrt{x^2 + y^2 + z^2}\;}$$
+This is the gradient of the free-space Green's function,
+$h = -\tfrac{1}{2\pi}\,\partial_z\!\left[e^{i k r}/r\right]$, and it
+matches the kernel built in `rs.py` verbatim (Goodman, *Introduction
+to Fourier Optics*, 3rd ed., eq. 3-43).  The $(1/r - ik)$ ordering
+is load-bearing: the pre-v4.10 form $(ik - 1/r)$ is $-h$, so a field
+propagated with the flipped sign comes back 180 degrees out of phase
+and cannot be coherently summed with an ASM or Fresnel result.
+
 The convolution is evaluated via FFT on a **zero-padded** $2N \times 2N$
 grid to avoid the circular wrap-around that a plain FFT-convolution
 would introduce.
@@ -607,6 +695,12 @@ E_out = la.angular_spectrum_propagate_tilted(
 # Same grid as plain ASM; tilt is built into H.
 ```
 
+The `tilt_x` / `tilt_y` arguments are in **radians**.  If you would
+rather pass degrees directly, the keyword-only convenience args
+`tilt_x_deg=15.0` / `tilt_y_deg=0.0` accept degrees and override the
+radian forms - so `tilt_x_deg=15.0` is exactly equivalent to
+`tilt_x=np.deg2rad(15.0)`.
+
 **Cost.**  Same as ASM: 2 FFTs + 2 elementwise carrier multiplies
 (input demod + output remod).  Negligible overhead.
 
@@ -660,14 +754,26 @@ gracefully to plain Fresnel as $z$ grows further).
 ### Mathematical model
 
 The kernel is
-$$E(x_2, y_2; z) \;=\; \frac{1}{i\lambda z}\;e^{i k (x_2^2 + y_2^2)/(2z)}\;\mathcal F \left\\{e^{i k (x_1^2 + y_1^2)/(2z)} \mathcal F^{-1}\\{\tilde E(f_x, f_y) \Delta H(f_x, f_y; z)\\}\right\\}$$
+$$E(x_2, y_2; z) \;=\; \frac{1}{i\lambda z}\;e^{i k (x_2^2 + y_2^2)/(2z)}\;\mathcal F \left\{e^{i k (x_1^2 + y_1^2)/(2z)} \mathcal F^{-1}\{\tilde E(f_x, f_y) \Delta H(f_x, f_y; z)\}\right\}$$
 with the precompensation
 $$\Delta H(f_x, f_y; z) \;=\; W(f_x, f_y; z) \exp \left(i k z \left[\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2} - \left(1 - \tfrac{1}{2}(\lambda f_x)^2 - \tfrac{1}{2}(\lambda f_y)^2\right)\right]\right).$$
 The bracketed term is exactly $k_z(f_x, f_y) - k_{z,\text{paraxial}}(f_x, f_y)$
-divided by $k$ - the residual the paraxial expansion misses.  The
-mask $W$ is the region where the Matsushima-Shimobaba-style sampling
-inequalities hold for *both* the ASM and Fresnel pieces:
-$$W = \left\\{ (f_x, f_y) : \frac{(\lambda f_x)^2 \left(1 + t_x^2\right)}{t_x^2} + (\lambda f_y)^2 \le 1 \;\;\text{and the } x \leftrightarrow y \text{ analogue}\right\\},$$
+divided by $k$ - the residual the paraxial expansion misses.
+
+*Intuition - $\Delta H$ is the phase screen Fresnel forgot.*  Fresnel
+keeps only the first two terms of the $\sqrt{\,\cdot\,}$; SAS computes
+the **full** square root, subtracts the Fresnel two-term version, and
+stamps the leftover phase ($\Delta H$) onto the spectrum *before*
+running the cheap single-FFT Fresnel step.  So you pay Fresnel's
+grid-rescaling price (the diverged beam fits the output window) but
+recover ASM-quality phase (no $\theta^4$ error) - the best of both.
+The correction holds only inside the band-limit mask $W$; once $z$
+grows so large that $W$ starves of modes, $\Delta H \to 1$ there and
+SAS quietly degrades back to plain Fresnel.
+
+The mask $W$ is the region where the Matsushima-Shimobaba-style
+sampling inequalities hold for *both* the ASM and Fresnel pieces:
+$$W = \left\{ (f_x, f_y) : \frac{(\lambda f_x)^2 \left(1 + t_x^2\right)}{t_x^2} + (\lambda f_y)^2 \le 1 \;\;\text{and the } x \leftrightarrow y \text{ analogue}\right\},$$
 with $t_x = L_{\text{pad}}/(2z) + |\lambda f_x|$ and $L_{\text{pad}} = pad \cdot N \cdot dx$ the padded grid extent.  The output grid pitch
 is
 $$\boxed{\;dx_{\text{out}} \;=\; \frac{\lambda z}{pad \cdot N \cdot dx}\;}$$
@@ -717,7 +823,7 @@ factor of $Q / pad^2$.
 
 **Worked example: a hard regime SAS handles cleanly.**  A 1 mm
 aperture at $\lambda = 1550$ nm propagating 1 m.  $L = 1$ mm,
-$Q = 1\text{e-9} \cdot 1 / (1024 \cdot (1\text{e-6})^2) \approx 10^3$.
+$Q = 1550\text{e-9} \cdot 1 / (1024 \cdot (1\text{e-6})^2) \approx 1.5\times 10^3$.
 Plain ASM needs $N \sim 30$k.  SAS at $N = 1024$, $pad = 2$ gives
 $dx_{\text{out}} = 1550\text{e-9} \cdot 1 / (2 \cdot 1024 \cdot 1\text{e-6}) = 0.76$ um/pix, output extent 0.78 mm - exactly the right zoom to
 view the divergent far field.
@@ -739,6 +845,16 @@ transform somewhere in their pipeline.  The FFT is fast but
 inflexible: it samples the transform on a grid determined entirely
 by the input grid (`dx_out = λz/(N dx_in)` for Fresnel-style;
 `dx_out = dx_in` for ASM).  Often that's the wrong sampling.
+
+*Intuition - the FFT is a fixed-zoom lens; the MFT is a zoom lens.*
+The FFT always samples the focal plane at one specific magnification
+set by your input grid.  The MFT/Bluestein transform lets you dial in
+exactly the output pixel pitch (`dx_out`), grid size (`N_out`), and
+even an off-axis centre (`centre_out`) you want, and pay only for the
+pixels you actually keep.  That is why coronagraph dark-hole codes
+live on it: they need ~1000x finer sampling at the Airy core than the
+pupil ever required, and zero-padding the FFT to get there would be
+astronomically wasteful.
 
 **Two motivating cases:**
 
@@ -843,6 +959,27 @@ and `centre_out == (0, 0)`, the MFT result agrees with the
 corresponding plain-FFT propagator to ~1e-12 (float64 round-off).
 This is a useful unit test before relying on a focal-zoom result.
 
+### Bridging grids between propagators
+
+The MFT variants change the *output* pitch inside the propagation, but
+sometimes you have a field on one grid and need it on another grid
+*before* the next step - e.g. feeding a Fresnel output (pitch
+$\lambda z/(N\,dx)$) into an ASM step that expects a particular pitch,
+or vice versa.  `la.resample_field(E_in, dx_in, dx_out, N_out=None,
+order=3)` is the grid-bridge helper: it interpolates both amplitude
+and phase (via `scipy.ndimage.map_coordinates`) onto a new pitch and
+returns `(E_out, dx_out)` so you can chain calls.
+
+```python
+# Re-grid a Fresnel output (dx_fres) onto a 1 um ASM grid:
+E_asm_grid, dx = la.resample_field(E_fres, dx_in=dx_fres, dx_out=1e-6)
+```
+
+With `N_out=None` the output covers the same physical extent as the
+input (`N_out = round(N_in * dx_in / dx_out)`).  It is the natural
+companion to the tuple-returning Fresnel / Fraunhofer / SAS
+propagators, which hand you a field on a pitch you did not choose.
+
 ### See also
 
 - [[Function-Reference-Propagation#fraunhofer_propagate_mft]],
@@ -891,11 +1028,24 @@ fire when you pass a `prescription` and are covered in
 [[Physics-VII-Phase-Space-and-Asymptotic]], and
 [[Physics-VIII-Diffractive-Optical-Elements]].
 
+For the ASM family specifically there is a lighter-weight
+auto-selector, `la.asm_propagate(E_in, z, wavelength, dx, ...)`, which
+calls `which_propagator` internally and routes among the ASM-family
+variants only - `ASM_FAMILY = ('asm', 'asm_tilted', 'asm_mft', 'sas',
+'fresnel', 'fraunhofer')`.  It is the convenient entry point when you
+already know you are inside the angular-spectrum world and just want
+the right tilted / MFT / SAS variant chosen for you (it accepts
+`tilt_x` / `tilt_y`, `output_dx` / `output_N`, and `bandlimit`).
+
 ### Auto-select logic (no prescription)
 
 ```
 if z is None or z == 0:
     return 'asm'                # no-op fallback
+
+if z < 0:
+    return 'asm'                # back-propagation: Fresnel/Fraunhofer/SAS/RS
+                                # are all forward-only and raise on z <= 0
 
 N_max = max(Ny, Nx)
 a     = 0.5 * dx * N_max
@@ -908,6 +1058,13 @@ if Q > 1.0:                     # ASM kernel aliases on this grid
     return 'sas'
 return 'asm'                    # everything else
 ```
+
+The `z < 0` branch is load-bearing: `fresnel`, `fraunhofer`, `sas`,
+and `rs` are all **forward-only** kernels that raise `ValueError` on
+non-positive `z`, so the auto-selector routes *every* back-propagation
+to ASM (the only auto-selectable kernel that runs both directions).
+If you need a custom output pitch on a back-propagated field, call
+`angular_spectrum_propagate_mft` directly.
 
 When `Q > 1` the ASM transfer function chirps faster than the
 FFT grid can sample (Section 1.2), so the dispatcher routes to
@@ -955,7 +1112,7 @@ res = la.propagate(
 )
 print(res.method)        # 'fraunhofer'   (far-field regime)
 print(res.dx)            # output pitch, possibly != input dx
-print(res.metadata)      # {}  (free-space methods carry no extra)
+print(res.metadata)      # {'native_return': (E, dx_out, dy_out)}
 E_out = res.field
 ```
 
@@ -965,45 +1122,128 @@ E_out = res.field
 tuple for grid-rescaling propagators), preserving zero-overhead
 fast loops.
 
-### Worked example: dispatch a singlet prescription
+`metadata` is **not** always empty.  For the bare-ndarray kernels
+(`asm`, `rs`, tilted-ASM) it is `{}`; for the tuple-returning kernels
+(`fresnel`, `fraunhofer`, `sas`) the dispatcher records the kernel's
+raw output as `metadata={'native_return': (E, dx_out, dy_out)}`.  The
+example above resolves to `'fraunhofer'` (a tuple kernel), so its
+`metadata` carries the `native_return` triple.  Use an ASM-regime call
+(moderate `z`, $Q \lesssim 1$) if you want a case where `metadata` is
+genuinely `{}`.
+
+### `which_propagator()` - inspect the decision without running it
+
+If all you want is to *see* what `'auto'` would pick - for a notebook,
+a design note, or a unit test - call the public dry-run selector
+instead of running a full propagation:
+
+```python
+advice = la.which_propagator(E_in, z=10.0, wavelength=1550e-9, dx=1e-6)
+print(advice)
+# {'method': 'fraunhofer',
+#  'reason': 'extreme far field; closed-form Fraunhofer is cheapest.',
+#  'fresnel_number': ...}
+```
+
+It returns `{'method', 'reason', 'fresnel_number'}` and runs **no**
+FFT.  Optional keyword args (`tilt_x`, `tilt_y`, `output_dx`,
+`aperture_radius`, `verbose`) let it advise the tilted / MFT variants
+too: a non-zero `output_dx` steers it to `'asm_mft'`, a non-zero tilt
+to `'asm_tilted'`.
+
+### Requesting a custom output grid via `output_grid` / `output_dx`
+
+Passing `output_grid` or `output_dx` to `la.propagate` does **not**
+just resample after the fact - it changes *which kernel runs*.  For
+the ASM / Fresnel / Fraunhofer methods the dispatcher auto-promotes to
+the corresponding Bluestein-MFT variant so the transform is evaluated
+directly on your requested grid:
+
+| `method` | with `output_grid`/`output_dx` runs |
+| --- | --- |
+| `'asm'` | `angular_spectrum_propagate_mft` (forward or back) |
+| `'fresnel'` | `fresnel_propagate_mft` (forward-only) |
+| `'fraunhofer'` | `fraunhofer_propagate_mft` (forward-only) |
+| `'sas'` | raises `ValueError` - output pitch is fixed at $\lambda z/(pad\,N\,dx)$ |
+| `'rs'` | raises `ValueError` - no MFT variant; use `'asm'` |
+
+```python
+# Zoom the far field onto a 256x256 grid at 50 nm/pixel:
+E_zoom, dx_out, dy_out = la.propagate(
+    E_in, z=10e-3, wavelength=1550e-9, dx=1e-6,
+    method='fraunhofer', output_dx=50e-9, output_grid=(256, 50e-9),
+)
+```
+
+`output_grid` is a `(N_out, dx_out)` tuple (or a `{'N': ..., 'dx': ...}`
+dict); `output_dx` is the bare output pitch.  SAS and RS reject the
+request because neither has a Bluestein form - the error message
+points you at `method='asm'` (which auto-promotes to
+`angular_spectrum_propagate_mft`) for explicit output-pitch sampling.
+
+### Worked example: pure free-space auto-dispatch
+
+This chapter owns the *free-space* branch, so the canonical worked
+example is a bare field + distance with no prescription - the
+dispatcher reads off the regime numbers and routes.
 
 ```python
 import lumenairy as la
 import numpy as np
 
-# Build a 10 mm focal-length BK7 plano-convex singlet
-prescription = la.build_singlet(
-    focal_length=10e-3,
-    diameter=4e-3,
-    glass='N-BK7',
-    wavelength=1550e-9,
-)
-
-# Input pupil field
-N, dx = 1024, 5e-6
+# A diverging Gaussian beam on a 1024^2 grid
+N, dx, wl = 1024, 1e-6, 1550e-9
 x = (np.arange(N) - N/2) * dx
 X, Y = np.meshgrid(x, x)
-E_in = (np.hypot(X, Y) < 2e-3).astype(np.complex128)
+E_in = np.exp(-(X**2 + Y**2) / (30e-6)**2).astype(np.complex128)
 
-# Auto-dispatch
-res = la.propagate(
-    E_in, dx=dx, wavelength=1550e-9,
-    prescription=prescription,
-    method='auto', accuracy='balanced',
-    return_result=True,
-)
-print(f"Dispatcher chose: {res.method}")
-# -> 'maslov'  (singlet, no aspherics, no DOE, no hard-aperture-and-accurate)
+# Same field, three distances -> three regimes:
+for z in (2e-3, 0.5, -2e-3):
+    res = la.propagate(E_in, z=z, wavelength=wl, dx=dx,
+                       method='auto', return_result=True)
+    print(f"z = {z:+.0e} m  ->  {res.method}")
+# z = +2e-03 m  ->  asm          (Q <~ 1, near/intermediate field)
+# z = +5e-01 m  ->  sas          (Q > 1, ASM kernel would alias)
+# z = -2e-03 m  ->  asm          (back-propagation: forward-only kernels excluded)
 ```
 
-For a free-space-only call, the analogous example lands on
-`'asm'` for moderate $z$ or `'fraunhofer'` for far field; the
-choice depends on grid extent and $z$ via the Fresnel-number
-threshold.
+The exact method depends on grid extent and `z` through the
+Fresnel-number and `Q` thresholds (Section 1); shrink the grid or
+push `z` further out and the same field will instead land on
+`'fraunhofer'`.  Negative `z` always routes to `'asm'`, since the
+other kernels are forward-only.
+
+### And here's how a prescription routes
+
+When you attach a `prescription` the same call hands off to the
+lens-aware branch ([[Physics-IV-Lenses-and-Refraction]]).  Build a
+singlet with `la.make_singlet(R1, R2, d, glass, aperture=...)` - note
+it takes surface **radii of curvature** and **center thickness**, not
+focal length or wavelength:
+
+```python
+# Plano-convex N-BK7 singlet: curved front (R1 = 10.3 mm), flat back,
+# 2 mm thick, 4 mm clear aperture.
+prescription = la.make_singlet(
+    R1=10.3e-3, R2=float('inf'), d=2e-3,
+    glass='N-BK7', aperture=4e-3,
+)
+res = la.propagate(E_in, dx=dx, wavelength=wl,
+                   prescription=prescription,
+                   method='auto', return_result=True)
+print(res.method)   # -> 'maslov' (singlet: no aspherics / DOE / hard-aperture)
+```
+
+The full prescription-branch logic (Maslov / GBD / HF / HFPI) lives
+in [[Physics-IV-Lenses-and-Refraction]].
 
 ### See also
 
 - [[Function-Reference-Advanced-Propagators#propagate]].
+- [[Partial-Coherence-Sources]] - `la.propagate_ensemble(...)` is the
+  natural next step from coherent ASM: it pushes a Schell-model
+  ensemble through any of these propagators and averages intensities
+  to get the partial-coherence PSF.
 - Source: `lumenairy/propagators/dispatch.py`.
 
 ---
@@ -1027,16 +1267,18 @@ $$h_{\text{Fresnel}}(x, y; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x^2 + 
 Convolving the input field with $h_{\text{Fresnel}}$ and expanding
 the $(x_2 - x_1)^2$ binomial gives the single-FFT Fresnel formula in
 Section 3:
-$$E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)} \mathcal F \left\\{E(x_1, y_1) e^{i k (x_1^2 + y_1^2)/(2z)}\right\\} \Big|_{f_{x,y} = (x_2, y_2)/(\lambda z)}.$$
+$$E(x_2, y_2; z) \;=\; \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)} \mathcal F \left\{E(x_1, y_1) e^{i k (x_1^2 + y_1^2)/(2z)}\right\} \Big|_{f_{x,y} = (x_2, y_2)/(\lambda z)}.$$
 Dropping the input-plane chirp (valid when $k a^2 / (2z) \ll 2\pi$)
 gives Fraunhofer.
 
 The next correction, $-(1/8) u^2$, contributes the leading
 non-paraxial phase error.  Its magnitude scales as
 $\pi \lambda z (\lambda f)^4 / 8$; for the marginal ray of a NA-$\theta$
-beam this is $\pi z \theta^4 / (8 \lambda)$, which sets the validity
-boundary quoted in Section 3 ($z \theta^3 \lesssim \lambda$ for
-sub-radian phase error per unit $\theta$).
+beam this is $\pi z \theta^4 / (8 \lambda)$.  Requiring this leftover
+phase to stay below ~1 radian, $\pi z \theta^4 / (8\lambda) \lesssim 1$,
+gives the validity boundary $z \theta^4 \lesssim 8\lambda/\pi$ that
+Section 3 cites - self-consistent with the $\theta^4$ scaling derived
+here.
 
 ---
 

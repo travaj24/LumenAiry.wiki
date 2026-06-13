@@ -26,20 +26,39 @@
 
 - [[Function Reference]] (index)
 - [[Function Reference Sources]]
+- [[Partial-Coherence-Sources]]
 - [[Function Reference Prescriptions]]
 - [[Function Reference Lenses]]
-- [[Function Reference Propagation]]
-- [[Function Reference Advanced Propagators]]
 - [[Function Reference Raytrace]]
 - [[Function Reference Analysis]]
 - [[Function Reference Through-Focus]]
 - [[Function Reference Optimization]]
+- [[Function-Reference-Constraints-and-Multi-Objective]]
 - [[Function Reference Asymptotic]]
 - [[Function Reference Adaptive Optics]]
 - [[Function Reference Polarization]]
 - [[Function Reference Coronagraphs]]
+- [[Function-Reference-Operator-Algebra]]
+- [[Function-Reference-Materials-and-Coatings]]
 - [[Function Reference Storage]]
+- [[Function-Reference-Memory]]
 - [[Function Reference Backend]]
+
+#### Propagators
+
+- [[Function Reference Propagation]]
+- [[Function Reference Advanced Propagators]]
+- [[Gaussian-Beamlet-Decomposition]]
+- [[Huygens-Fresnel-Path-Integration]]
+- [[Multi-Huygens-Surface-and-Patches]]
+- [[Phase-Space-Asymptotic-Propagator]]
+
+### Rigorous Gratings (RCWA / PMM)
+
+- [[Function-Reference-RCWA]]
+- [[Function-Reference-PMM]]
+- [[Function-Reference-Grating-Geometry]]
+- [[Internal-Field-Reconstruction]]
 
 ### Guides
 
@@ -55,7 +74,7 @@
 ### Reference
 
 - [[Glossary]]
-- [[Validation and Accuracy]]
+- [[Validation-and-Accuracy]]
 - [[Release Notes]]
 - [[Release Notes Archive]] (3.x)
 

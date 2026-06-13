@@ -12,6 +12,17 @@ the difference appears, and how to convert between conventions.
 
 ## TL;DR
 
+**The everyday-language version.**  Two libraries can compute the *same*
+light field and still print different phase maps — the way two people can
+give the same location as either GPS coordinates or as a distance-and-bearing
+from city hall.  Lumenairy reports the absolute phase a real detector at that
+plane would actually see (the GPS reading).  Aberration tools like OPDPy and
+Zemax wavefront operands report the phase *relative to* an ideal
+perfect-imager reference sphere (the bearing-from-city-hall reading).  Neither
+is wrong; they are two coordinate systems for the same physics, and you
+convert between them with a single function, `apply_fresnel_curvature`.  Keep
+this picture in mind and the rest of the page is just the detailed map.
+
 Lumenairy returns the **absolute physical complex field** at the output
 plane — the actual phase that a co-propagating plane-wave reference
 (or a coherent receiver) would measure.  This is the convention shared
@@ -34,11 +45,9 @@ decomposition, the standard quantities you compare against a flat
 reference sphere.  The two outputs differ by exactly a Fresnel
 quadratic phase
 
-```
-exp( i · k · r² / (2 · R) )
-```
+$$\exp\!\left(i\,\frac{k\,r^2}{2R}\right)$$
 
-with `R = v − f` for a thin-lens imager (predictable from
+with $R = v - f$ for a thin-lens imager (predictable from
 Gaussian-beam ABCD theory).  Each form is excellent for what it is
 designed to do; you just need to know which form you have when
 combining results across libraries.
@@ -55,13 +64,11 @@ combining results across libraries.
 
 Lumenairy's `angular_spectrum_propagate` uses the **exact ASM kernel**
 
-```
-H(kx, ky) = exp( i · kz · z ),   kz = sqrt(k² − kx² − ky²)
-```
+$$H(k_x, k_y) = e^{\,i k_z z}, \qquad k_z = \sqrt{k^2 - k_x^2 - k_y^2}$$
 
 This is the textbook angular-spectrum transfer function for the
 Helmholtz equation; it accumulates the full physical phase
-`k · OPL` along every plane-wave component of the angular
+$k \cdot \mathrm{OPL}$ along every plane-wave component of the angular
 spectrum.  (Strictly, the *real-space* Helmholtz Green's function
 is $G(R) = e^{ikR}/(4\pi R)$ — the diverging spherical wave;
 $H(k_x, k_y) = e^{i k_z z}$ is its transverse Fourier transform
@@ -84,12 +91,10 @@ Ray-trace-rooted aberration tools (OPDPy, Zemax wavefront operands
 like `OPDX` and `RWFE`) work in a **chief-relative OPD** formalism.
 They store
 
-```
-OPD(ray) = OPL(ray) − OPL(chief_ray)
-```
+$$\mathrm{OPD}(\mathrm{ray}) = \mathrm{OPL}(\mathrm{ray}) - \mathrm{OPL}(\mathrm{chief\ ray})$$
 
 and build the diffractive field at the image plane via FFT of
-`exp(2πi · OPD / λ)`.  The chief OPL is a large constant that gets
+$\exp(2\pi i\,\mathrm{OPD}/\lambda)$.  The chief OPL is a large constant that gets
 subtracted; the residual is the wavefront aberration you'd compare
 against a perfect reference sphere.  This is the natural and
 physically-meaningful quantity for Strehl ratio, RMS WFE, and Zernike
@@ -102,6 +107,20 @@ Fresnel-diffraction phase that is not in the geometric OPL.  At the
 conjugate image plane, a Gaussian beam still has finite waist and its
 wavefront has curvature `R = v − f` (from Gaussian-beam ABCD
 propagation past the focal point).
+
+**The physical picture.**  A camera focused at infinity still produces a
+*curved* (not flat) wavefront at its sensor, because a focused beam is
+converging just before focus and diverging just after — the wavefront is
+only momentarily flat exactly at the waist.  $R = v - f$ is literally the
+radius of that residual *curvature bubble* left over at the image plane:
+how much the converging/diverging cone is still bending the wavefront where
+the detector sits.  Ray-trace OPD tools throw this curvature away **on
+purpose**, because when you are grading a lens against an ideal sphere it is
+a giant constant nuisance that swamps the tiny aberrations you care about.
+Field-propagation tools **keep** it, because the very next optic downstream
+physically feels that curvature and will refract the beam accordingly.  The
+rigorous version below shows the bubble's radius depends only on the imaging
+geometry, not on the input beam.
 
 > **One-line derivation.**  The imaging-system ABCD matrix at
 > the geometric image plane satisfies $B = 0$ (the lens
@@ -181,9 +200,9 @@ pattern.  All five libraries are in the absolute-phase convention.
 | Library | Propagator | Time convention | Convention | Complex correlation vs Lumenairy (post-alignment) |
 |---|---|---|---|---|
 | **Lumenairy** | exact ASM `exp(i·kz·z)` | $e^{-i\omega t}$ | absolute physical phase | (reference) |
-| **prysm** | `Wavefront.free_space` (paraxial Fresnel ASM) | $e^{-i\omega t}$ | absolute physical phase | **1.00000** for this paraxial test (1 mm Gaussian, 100 mm propagation, NA ≲ 0.05).  prysm's paraxial Fresnel kernel $\exp(-i\pi\lambda z (f_x^2 + f_y^2))$ differs from LumenAiry's exact $\exp(ik_z z)$ by $\exp(iz(k_z - k + (k_x^2+k_y^2)/(2k)))$ per spatial-frequency component — relative error $\sim \lambda z \sin^4\theta / 8$.  At NA = 0.1 that's ~3 nrad (negligible); at NA = 0.5 that's ~2 rad (very significant).  Use prysm's form only in the paraxial regime where it is intended. |
+| **prysm** | `Wavefront.free_space` (paraxial Fresnel ASM; *as of prysm v1.x*) | $e^{-i\omega t}$ | absolute physical phase | **1.00000** for this paraxial test (1 mm Gaussian, 100 mm propagation, NA ≲ 0.05).  prysm's paraxial Fresnel kernel $\exp(-i\pi\lambda z (f_x^2 + f_y^2))$ differs from LumenAiry's exact $\exp(ik_z z)$ by $\exp(iz(k_z - k + (k_x^2+k_y^2)/(2k)))$ per spatial-frequency component — relative error $\sim \lambda z \sin^4\theta / 8$.  At NA = 0.1 that's ~3 nrad (negligible); at NA = 0.5 that's ~2 rad (very significant).  Use prysm's form only in the paraxial regime where it is intended. |
 | **LightPipes** | `Forvard` (exact ASM) | $e^{-i\omega t}$ | absolute physical phase | **0.996** (sub-pixel grid offset) |
-| **POPPy** | `FresnelWavefront.propagate_fresnel` | $e^{-i\omega t}$ | absolute physical phase | qualitative match (see row note in §2) |
+| **POPPy** | `FresnelWavefront.propagate_fresnel` | $e^{-i\omega t}$ | absolute physical phase | qualitative match on its native (auto-rescaled) grid — see the diffractio/POPPy note below |
 | **diffractio** | `Scalar_field_XY.fft` (single-FFT Fresnel) | $e^{-i\omega t}$ | grid-rescaling propagator | not directly comparable on same grid |
 | **HCIPy** | `MatrixFourierTransform` family | $e^{-i\omega t}$ | absolute physical phase | (predicted to match; verify on round-trip) |
 | **PROPER** (Krist et al.) | Fresnel diffraction with auto-grid | $e^{-i\omega t}$ | absolute physical phase | (predicted to match; convention compatible with Lumenairy) |
@@ -209,20 +228,53 @@ precision), LightPipes (0.996 — sub-pixel grid offset), and POPPy
 the predicted Fresnel correction `R = v − f` agrees at 0.99996 — the
 only difference is the chief-OPL-subtraction convention, not physics.
 
-A note on prysm: prysm's `Wavefront.free_space` uses the
-**paraxial** Fresnel transfer function
-``exp(-i·π·λ·z·(fx²+fy²))`` -- a fast, well-tested form that's the
-right choice for the paraxial-imaging applications prysm is built for.
-For paraxial systems (small NA, slow optics) prysm and Lumenairy agree
-to float64 precision once you restore the constant carrier
-``exp(i·k·z)`` that the paraxial form omits.  Lumenairy's exact ASM
-kernel ``exp(i·kz·z)`` exists for the high-NA / strongly-diverging
-regimes where ``λ·z·sin⁴(θ)/8`` per spatial-frequency component
-becomes meaningful; for everything else prysm's paraxial form is
-faster and equivalent.  prysm also has `focus_fixed_sampling` for
-arbitrary-output-grid focal-zoom -- the standard tool in coronagraph
-codes and one of the inspirations for Lumenairy's
-`fresnel_propagate_mft` family.
+### Grid-origin / half-pixel convention
+
+The LightPipes correlation lands at **0.996, not 1.000**, because of a
+*sub-pixel grid-origin* difference — not a physics disagreement.  Lumenairy
+places the centre pixel of every array at coordinate $(0, 0)$ using the
+convention $x = (\text{arange}(N) - N/2)\,\Delta x$ — i.e. **no** $+0.5$
+offset.  This same origin is shared by `angular_spectrum_propagate`, the MFT
+family, and `apply_fresnel_curvature` (the last of which was explicitly
+fixed in v4.10 to drop a spurious $+0.5$ that had produced a half-pixel
+walk-off, visible as a small coma-like residual in OPDPy cross-checks).
+
+In plain terms: if two libraries disagree on whether the array's centre sits
+*on* a pixel or *between* two pixels, their fields are offset by a fraction
+of a pixel, and a complex correlation reads slightly below 1.0 even though
+the underlying physics is identical.  When you cross-validate a library that
+uses a $+0.5$-shifted origin (centre between pixels), resample or re-grid it
+onto the no-$+0.5$ convention first; `resample_field` (above) assumes this
+same centred grid, so it is the natural bridge.
+
+A note on prysm (external-library behaviour, *as of prysm v1.x* — prysm's
+API can drift independently of LumenAiry, so re-verify against your installed
+version): prysm's `Wavefront.free_space` uses the **paraxial** Fresnel
+transfer function $\exp(-i\pi\lambda z (f_x^2 + f_y^2))$ -- a fast,
+well-tested form that's the right choice for the paraxial-imaging
+applications prysm is built for.  For paraxial systems (small NA, slow
+optics) prysm and Lumenairy agree to float64 precision once you restore the
+constant carrier $\exp(i k z)$ that the paraxial form omits.  Lumenairy's
+exact ASM kernel $\exp(i k_z z)$ exists for the high-NA / strongly-diverging
+regimes where $\lambda z \sin^4\theta / 8$ per spatial-frequency component
+becomes meaningful; for everything else prysm's paraxial form is faster and
+equivalent.
+
+**When to reach for which (the NA rule of thumb).**  In plain terms,
+prysm's fast paraxial kernel and Lumenairy's exact kernel agree right up
+until the beam diverges steeply — i.e. high NA / fast optics.  Below
+NA ≈ 0.1 they are identical to float precision; near NA ≈ 0.5 they differ
+by *radians*.  So: use the paraxial form for slow imaging systems, and use
+Lumenairy's exact `angular_spectrum_propagate` (or, when the beam diverges
+past the input window and plain ASM would need impractical zero-padding,
+`scalable_angular_spectrum_propagate`) for fast / short-focal-length
+systems.  See [[Function-Reference-Propagation]] for the full propagator
+list and the regime guidance baked into `scalable_angular_spectrum_propagate`.
+
+prysm also has `focus_fixed_sampling` for arbitrary-output-grid focal-zoom
+-- the standard tool in coronagraph codes and one of the inspirations for
+Lumenairy's `fresnel_propagate_mft` family (see [§MFT chief-pixel
+centring](#mft-chief-pixel-centring) below).
 
 A note on diffractio and POPPy: both libraries use single-FFT Fresnel /
 Fraunhofer propagators that automatically rescale the output grid to
@@ -235,7 +287,13 @@ covers only via split-step phase screens.  POPPy's astropy-units
 integration is great for astronomical wavelength-and-units
 bookkeeping.  When pixel-by-pixel comparison against same-grid
 libraries is needed, a resampling step bridges the conventions
-cleanly.
+cleanly: `resample_field(E_in, dx_in, dx_out, N_out=None, order=3)`
+interpolates a complex field (amplitude and phase together, via cubic
+`scipy.ndimage.map_coordinates` by default) from one centred grid onto
+another, returning `(E_out, dx_out)` so you can chain it directly into a
+same-grid comparison.  This is the concrete tool for landing a
+grid-rescaling propagator's native output onto whatever common grid your
+reference library uses.
 
 ## When to use which convention
 
@@ -320,7 +378,44 @@ Both rows describe the same physical handedness — conjugate the
 imported Jones vector ($E_y \to -E_y$, or flip $V \to -V$) to
 move between them.
 
+**Why the sign even differs.**  The handedness *label* is purely a naming
+choice about where you stand: whether you sit behind the wave looking along
+its direction of travel, or out in front looking back at the source.  The
+physics is identical — the same screw of the electric field in space — only
+the bookkeeping tag, $(1, +i)$ versus $(1, -i)$, flips.  Because nothing
+physical changes, the conversion is always the same single operation: one
+conjugation of the $y$-component, $E_y \to -E_y$ (equivalently $V \to -V$).
+That is why the table above looks like an abstract sign flip and yet the fix
+is a one-line code change.
+
 ## MFT chief-pixel centring
+
+Lumenairy ships a **matrix-Fourier-transform (MFT) propagator family** that
+samples the output field directly onto an arbitrary, user-chosen grid — a
+Bluestein chirp-Z transform replaces the inverse FFT, so you get
+focal-plane *zoom* without zero-padding the input pupil to enormous sizes.
+This is the standard machinery in coronagraph / high-contrast-imaging codes
+(and the role prysm's `focus_fixed_sampling` plays).  All three members
+share the same calling convention — an output grid parameterised by
+`dx_out` (output pixel pitch, in metres) and `N_out` (output grid size),
+plus an optional `centre_out`:
+
+- `fraunhofer_propagate_mft(E_in, z, wavelength, dx_in, dx_out, N_out, *, dy_in=None, dy_out=None, centre_out=(0.0, 0.0), use_gpu=False)`
+  — far-field (skips the input-plane quadratic phase).
+- `fresnel_propagate_mft(...)` — near-field counterpart (includes the
+  input-plane quadratic phase).
+- `angular_spectrum_propagate_mft(..., bandlimit=True, ...)` — exact ASM
+  onto an arbitrary grid, for the high-NA / evanescent regime where the
+  paraxial Fresnel assumption breaks.
+
+In **all three**, `centre_out` is the **physical $(x, y)$ centre of the
+output grid, in metres** — not a focal-pixel count.  The output coordinates
+are $x_\text{out} = (j - N_\text{out}/2)\,\Delta x_\text{out} + x_c$, so to
+sample an off-axis region (an exoplanet / dark-hole location relative to the
+stellar chief image) you pass the metric offset, e.g. `centre_out=(n*dx_out, 0.0)`
+for an $n$-pixel shift.  All MFT outputs carry the same **absolute physical
+phase** (including natural Fresnel curvature) as every other Lumenairy
+propagator.
 
 When comparing coronagraph dark-hole results across libraries, the
 chief-pixel offset (whether the on-axis PSF lands on a single
@@ -329,7 +424,7 @@ difference that can move features by exactly one focal-pixel.
 
 | Library | MFT chief location |
 |---|---|
-| **LumenAiry** `fraunhofer_propagate_mft` | by default the chief lands at $(N/2, N/2)$; pass `centre_out=(R, 0)` to shift by `R` focal-pixels for dark-hole sampling. |
+| **LumenAiry** `fraunhofer_propagate_mft` | by default (`centre_out=(0, 0)`) the chief lands at the grid centre $(N/2, N/2)$; pass `centre_out=(x_c, y_c)` in **metres** — e.g. `(n*dx_out, 0.0)` for an $n$-pixel offset — to sample an off-axis region such as an exoplanet / dark-hole location. |
 | **HCIPy** `MatrixFourierTransform` | chief at $(N/2, N/2)$ for even $N$; integer-pixel offset by changing the focal-plane grid origin. |
 | **POPPy** `FraunhoferWavefront` (when used with MFT) | chief location depends on the `wavefront_centered` flag; verify per-instance. |
 
@@ -344,6 +439,25 @@ one focal-pixel shift in any feature you measure downstream.
 - [`apply_real_lens_traced`](Function-Reference-Lenses) — what
   Lumenairy's per-pixel ray-traced lens does to the carrier phase.
 - [`angular_spectrum_propagate`](Function-Reference-Propagation) —
-  the exact ASM kernel.
+  the exact ASM kernel (with the `bandlimit=True` default that
+  suppresses Fresnel aliasing).
+- [`scalable_angular_spectrum_propagate`](Function-Reference-Propagation)
+  (SAS) — the recommended propagator for the high-NA / long-$z$ /
+  strongly-diverging regime, where plain ASM would need impractical
+  zero-padding to span the geometric cone of the beam.
+- [`fraunhofer_propagate_mft` / `fresnel_propagate_mft` /
+  `angular_spectrum_propagate_mft`](Function-Reference-Propagation) — the
+  MFT family for arbitrary-output-grid focal zoom; all share the
+  `centre_out=(x, y)`-in-metres convention.
+- [`resample_field`](Function-Reference-Propagation) — bridge a
+  grid-rescaling propagator (diffractio / POPPy) onto a common grid for
+  pixel-by-pixel cross-library comparison.
+- [`apply_fresnel_curvature`](Function-Reference-Propagation) — add or
+  remove the natural Fresnel curvature to convert between the absolute and
+  chief-relative phase conventions.
 - [Theory and Conventions](Theory-and-Conventions) — sign of
   `exp(−iωt)`, units, etc.
+
+---
+
+*Verified against LumenAiry v5.14.3.*

@@ -1,20 +1,29 @@
 # Validation and Accuracy
 
-Lumenairy ships with **34 validation files** containing **~700
-numerical-tolerance test invocations** (via the per-file `Harness`),
-plus a **119-test unit suite** in `tests/unit/` that runs in
-under one second on a fresh checkout.  Each integration test states
-a quantitative tolerance against a reference (analytic, NumPy,
-finite-difference, or experimental).  This page is the single index
-of what's verified, where, and to what tolerance — point to it when
+Lumenairy (published on PyPI — `pip install lumenairy`) ships with
+**35 validation files** containing **~707 numerical-tolerance test
+invocations** (via the per-file `Harness`), plus a **~5,100-test unit
+suite** in `tests/unit/`.  Each integration test states a quantitative
+tolerance against a reference (analytic, NumPy, finite-difference,
+cross-engine, or experimental).  This page is the single index of
+what's verified, where, and to what tolerance — point to it when
 reviewers ask "how do we know this is correct?"
+
+There are two complementary bodies of evidence. The **validation/
+suite** (`Harness`-based, one file per subsystem) answers *"is the
+physics right?"* — every row compares to a closed-form or
+independently-coded reference. The **`tests/unit/` suite** answers
+*"does the code do what the API promises, byte-for-byte, on every
+backend?"* — contracts, shapes, cache idempotency, and NumPy/JAX/CuPy
+parity. Reviewers gate on both.
 
 > **Reproducing the counts:** the validation-suite numbers are
 > regenerated mechanically from the source tree at release time via
 > `find validation -name 'test_*.py' | wc -l` (file count) and
 > `grep -rE "H\.run\(|H\.check\(" validation/ -h | wc -l` (test-call
-> count).  Unit count is `pytest tests/unit -q --co | wc -l`.
-> The three numbers are 34 / 697 / 170.
+> count).  Unit count is `pytest tests/unit -q --co | tail -1`.
+> As of v5.14.3 these are **35 / 707 / 5106**.  Always regenerate
+> them from the tree — do not trust a hard-coded figure in prose.
 
 [← back to Function Reference](Function-Reference)
 
@@ -22,24 +31,54 @@ reviewers ask "how do we know this is correct?"
 
 ```bash
 cd /path/to/Lumenairy
-python validation/run_all.py            # all 34 files
+python validation/run_all.py            # all 35 files
 python validation/propagators/test_propagation.py    # one file
-pytest tests/unit                       # fast API-contract suite (<1 s)
+pytest tests/unit                       # API-contract + backend-parity suite
 ```
 
-Each file exits 0 on full pass and reports per-test diagnostics
-on failure. CI (`.github/workflows/validate.yml`) runs the suite
-on Python 3.11/3.12/3.13 across Ubuntu and Windows on every push.
+The validation tree is organised into per-subsystem subdirectories
+— `validation/propagators/`, `validation/elements/`,
+`validation/analysis/`, `validation/raytrace/`, `validation/io/`,
+`validation/optimize/`, `validation/sources/`,
+`validation/backend/`, `validation/integration/`, and
+`validation/gui/` — so a single-file run takes a nested path as
+shown above. Each file exits 0 on full pass and reports per-test
+diagnostics on failure.
+
+Two CI workflows gate every push:
+
+* **`.github/workflows/validate.yml`** runs the `validation/` physics
+  suite on Python **3.11 / 3.12 / 3.13** across **Ubuntu and Windows**.
+* **`.github/workflows/unit-tests.yml`** runs `pytest tests/unit`
+  (plus Ruff lint and a mypy-strict whitelist) on Python **3.10 / 3.11
+  / 3.12 / 3.13**, **Ubuntu only**. Python 3.10 is the documented floor
+  (`requires-python = ">=3.10"`); it is exercised by the unit suite
+  even though the full physics matrix starts at 3.11.
 
 ## Headline accuracy claims
 
-This table mixes two distinct test families: **physics-accuracy**
-rows (does the math agree with the analytic / cross-engine
-reference to within tolerance?) and **infrastructure-correctness**
-rows for the 3.5.8 caching rewrite (does the cached path return
-bytewise-identical results to the un-cached path?).  Cache rows
-have "idempotent" or "cache" in the component name; everything
-else is physics-accuracy.
+This table mixes two distinct test families, and it is worth knowing
+which you are reading before you interpret a tolerance:
+
+* **Physics-accuracy** rows ask *"is the optics right?"* They compare
+  the computed quantity against a closed-form result (Airy, Born-Wolf,
+  ABCD) or an independently-coded reference engine. A tolerance here is
+  a statement about how close the model is to nature.
+* **Infrastructure-correctness** rows ask *"did an internal
+  optimisation change the answer?"* The kernel-caching architecture
+  stores the propagation operator `H` so repeat calls skip the FFT
+  setup; these rows demand that the cached fast path returns
+  **bytewise-identical** output to the slow path. Cache rows carry
+  "idempotent" or "cache" in the component name.
+
+The distinction matters because the *tightest* tolerances on the page
+belong to the cache rows. A `rel < 4e-16` or `max diff = 0` figure is
+**not** a physics claim — it does not mean the optics is accurate to
+the last bit; it means the fast and slow code paths agree to the last
+bit. Physics-accuracy rows are looser (e.g. `< 1e-9` against an
+analytic film, `~0.3 %` against a foreign ray-tracer) precisely
+because they are measuring a harder thing: agreement with an
+independent computation of reality, not with yourself.
 
 | Component | Reference | Tolerance | Test file |
 |---|---|---|---|
@@ -60,7 +99,7 @@ else is physics-accuracy.
 | `apply_real_lens_maslov_jax` non-caustic | `apply_real_lens_traced_jax` | < 1e-12 max diff | `test_lenses.py` |
 | `fit_canonical_polynomials_jax` | NumPy fit | rel coef < 1e-5 | `test_asymptotic.py` |
 | `solve_envelope_stationary_jax_ift` forward | NumPy solver | < 4.6e-12 max | `test_asymptotic.py` |
-| `solve_envelope_stationary_jax_ift` backward (3.5.1, IFT) | finite differences | rel < 1e-3 (single-prec floor) | `test_asymptotic.py` |
+| `solve_envelope_stationary_jax_ift` backward (IFT) | finite differences | rel < 1e-3 (single-prec floor) | `test_asymptotic.py` |
 | `aberration_tensor_lg00_jax` forward | NumPy aberration_tensor | matches (0,0) element exactly | `test_asymptotic.py` |
 | `monte_carlo_tolerancing_jax` | NumPy MC same RNG | Strehl array diff < 1e-3 | `test_analysis.py` |
 | `coupling_efficiency` Gaussian-to-Gaussian | analytic 2-D overlap (4/5)² | < 5e-3 | `test_analysis.py` |
@@ -70,12 +109,12 @@ else is physics-accuracy.
 | Achromat ABCD EFL (monochromatic) | paraxial focus | rel < 0.4 % | `test_lenses.py` |
 | Achromat ABCD EFL (broadband centroid) | paraxial focus | rel < 4 % (dominated by glass-dispersion residual across the d-, F-, C-band evaluation set) | `test_lenses.py` |
 | `jax.grad` through `apply_real_lens_traced_jax`, double-precision | finite differences | rel < 1e-7 typical (with `jax.config.update('jax_enable_x64', True)`) | `test_lenses.py` |
-| Lyot focal-plane occulter on circular pupil (Physics XII) | analytical on-axis null | < 1e-3 fractional on-axis intensity | `test_coronagraph.py` |
-| Vortex phase mask charge-2 / charge-4 (Physics XII) | analytic null-depth | < 5e-3 fractional on-axis at oversampled grid | `test_coronagraph.py` |
-| `coronagraph_contrast_curve` shape on a known PSF | analytic Airy envelope | rel < 5 % across $r \in [1, 20]\lambda/D$ | `test_coronagraph.py` |
+| Lyot focal-plane occulter on circular pupil (Physics XII) | analytical on-axis null | < 1e-3 fractional on-axis intensity | `test_elements.py` |
+| Vortex phase mask charge-2 / charge-4 (Physics XII) | analytic null-depth | < 5e-3 fractional on-axis at oversampled grid | `test_elements.py` |
+| `coronagraph_contrast_curve` shape on a known PSF | analytic Airy envelope | rel < 5 % across $r \in [1, 20]\lambda/D$ | `test_elements.py` |
 | Jones-matrix QWP / HWP retarder cycle (Physics IX) | analytic Stokes round-trip | rel < 1e-12 | `test_polarization.py` |
-| `richards_wolf_focus` axial-FWHM on a uniform pupil (Physics IX) | Born-Wolf §8.8 analytic | rel < 1% on axial FWHM | `test_vectorial_hfpi.py` |
-| `mutual_coherence` on a known speckle ensemble (Physics X) | analytic Schell-model $\Gamma$ | rel < 5 % at $N_\mathrm{realisations} \ge 64$ | `test_analysis.py` |
+| `richards_wolf_focus` axial-FWHM on a uniform pupil (Physics IX) | Born-Wolf §8.8 analytic | rel < 1% on axial FWHM | `test_advanced_diffraction.py` |
+| `mutual_coherence` on a known speckle ensemble (Physics X) | analytic Schell-model $\Gamma$ | rel < 5 % at $N_\mathrm{realisations} \ge 64$ | `test_coherence.py` |
 | `polychromatic_psf` D4σ vs chromatic-shift formula (Physics X) | analytic | rel < 2 % | `test_analysis.py` |
 | `apply_dm` Gaussian-influence-function reproduction (Physics XI) | direct sum of per-actuator IF | rel < 1e-12 | `test_ao.py` |
 | `slope_to_modal` Zernike round-trip on a known modal phase (Physics XI) | analytic | rel < 1e-6 typical | `test_ao.py` |
@@ -88,13 +127,93 @@ else is physics-accuracy.
 > request.  If you build a 5+-surface HFPI simulation, run a
 > reference ASM/GBD pass on a coarser grid for cross-check.
 
+### Rigorous diffraction (RCWA / PMM)
+
+The metasurface / grating stack — rigorous coupled-wave analysis
+(RCWA) and the parametric-metasurface-model (PMM) spectral-element
+solver — is the largest single subsystem in the v5.x test suite, and
+it carries the tightest *physics* tolerances on the whole page. The
+reason it can: a uniform (un-patterned) grating layer is, physically,
+an ordinary thin film, so its rigorous answer **must** reduce to the
+exact Fresnel/Airy result. That gives a closed-form oracle for the
+entire solver machinery — eigenproblem, branch selection, all four
+S-matrix blocks, the star product, and the efficiency formula — with
+no fitting freedom. See [[Function-Reference-RCWA]] and
+[[Function-Reference-PMM]] for the full API.
+
+The in-CI rows (`validation/elements/test_rcwa.py`, 9 `H.run`
+invocations):
+
+| Component | Reference | Tolerance | Test file |
+|---|---|---|---|
+| Uniform layer == analytic Airy (TE + TM, normal + oblique) | exact single-film Fresnel/Airy | $\lvert R_\mathrm{rcwa}-R_\mathrm{airy}\rvert < 10^{-9}$ | `test_rcwa.py` |
+| Uniform layer == library TMM (`coating_reflectance`) | in-library transfer-matrix | $\lvert R_\mathrm{rcwa}-R_\mathrm{TMM}\rvert < 10^{-9}$ | `test_rcwa.py` |
+| Energy conservation, lossless | $\sum R + \sum T = 1$ | $< 10^{-9}$ (angles, both pol, $M$ to 21) | `test_rcwa.py` |
+| Metal grating absorptance sign | $A = 1 - \sum R - \sum T > 0$ | $A > 10^{-3}$, all orders finite | `test_rcwa.py` |
+| High-order stability + convergence | $R_0(M{=}31)$ vs $R_0(M{=}21)$ | drift $< 10^{-3}$, no blow-up | `test_rcwa.py` |
+| Diffraction-order labelling / symmetry | $k_{x,m}=k_{x,0}+m\lambda/\Lambda$ | normal $\pm m$ symm $< 10^{-9}$; oblique asymm $> 10^{-3}$ | `test_rcwa.py` |
+| Wavelength sweep == per-call | `rcwa_efficiency_1d` at each $\lambda$ | $< 10^{-12}$ | `test_rcwa.py` |
+| API contracts (shapes, bad-input `ValueError`) | — | exact | `test_rcwa.py` |
+
+The metal-grating row is a *sign-convention* test as much as an
+energy test: under the $\exp(-i\omega t)$ / $n = n + i\kappa$ loss
+convention used throughout the library, a lossy silver grating must
+*absorb* (positive `A`), never emit. A flipped imaginary-index sign
+would show up here as negative absorptance, so this row pins the
+loss-sign bridge between the index convention and the eigenvalue
+branch selector. The order-symmetry row likewise pins the
+$k_{x,m}=k_{x,0}+m\lambda/\Lambda$ order-sign convention: a symmetric
+ridge at normal incidence must diffract $+m$ and $-m$ equally, while
+the same ridge at oblique incidence must *break* that symmetry — a
+wrong order sign would mirror-flip which side is brighter.
+
+Beyond the in-CI harness rows, the `tests/unit/test_v5_*_rcwa_*` and
+`test_v5_*_pmm_*` families (v5.6 through v5.14) carry **cross-engine**
+oracles — the independent codes *grcwa*, *inkstone*, and a Berreman
+4×4 transfer-matrix reference (`tests/unit/_berreman4x4.py`) — so the
+solver is checked not only against closed forms but against entirely
+separate implementations of the same physics. These cover 1-D and 2-D
+gratings, slanted / oblique / tapered PMM, the dispersive wavelength
+sweeps, and the v5.14 audit fixes.
+
+#### Internal-field reconstruction (v5.14.3)
+
+The headline v5.14.3 feature reconstructs the field *inside* the
+stack — `PMMStack.internal_field(z, ...)` returns the
+$(E_x, E_y, E_z, H_x, H_y, H_z)$ components on the PMM grid at depth
+`z`, not just the far-field reflectance/transmittance. Because the PMM
+and RCWA solvers are built on the same grid conventions and the same
+incident-field carriers, the two reconstructions **co-register
+pointwise**, which gives a per-sample oracle that the older
+external-field-only tests could never reach:
+
+| Component | Reference | Tolerance | Test file |
+|---|---|---|---|
+| PMM internal field == RCWA mirror, uniform film | RCWA reconstruction on the same grid | rel $< 10^{-10}$ (1-D + 2-D conical) | `test_v5_14_3_pmm_internal_field.py` |
+| Patterned-interior convergence | RCWA → PMM as $M$ grows | $E_x\,2\%$, $E_z\,3\%$, $H_y\,1\%$ | `test_v5_14_3_pmm_internal_field.py` |
+| Volumetric vs flux absorptance | $\int \tfrac{\omega}{2}\,\mathrm{Im}(\varepsilon)\lvert E\rvert^2$ vs $1-R-T$ | TE $0.5\%$, TM $2\%$ | `test_v5_14_3_pmm_internal_field.py` |
+
+The volumetric-vs-flux absorptance row is a particularly strong check:
+it computes the absorbed power two physically independent ways — once
+by integrating the local ohmic loss density over the volume, once by
+the energy deficit in the far-field S-matrix — and demands they agree.
+Sign errors that energy conservation alone would miss (because they
+cancel in the total) show up immediately in the volumetric integral.
+
 ## What the suite verifies vs what it doesn't
 
 **Verified:**
 * Math identities (Talbot, ABCD round-trip, energy conservation,
   power-conservation under unaperture'd propagation).
 * Backend equivalence (NumPy vs CuPy vs JAX where the same
-  function exists in multiple backends).
+  function exists in multiple backends). This is *machine-enforced*,
+  not spot-checked: the **dispatcher-pin** unit tests
+  (`tests/unit/test_v4_14_*_dispatcher_pin_*`,
+  `test_v4_1[56]_*`) and the **cross-backend parity walker**
+  (`test_v5_4_7_walker_v20_cross_backend_parity.py`) crawl the public
+  surface and require every NumPy function that has a JAX/CuPy twin to
+  be registered as a parity pair — so a fix can never silently land on
+  one backend only without the walker flagging the missing sibling.
 * Forward-vs-finite-difference agreement of every ``jax.grad``
   path (single-precision JAX rel < 1e-3, double-precision
   rel < 1e-7 typical).
@@ -115,8 +234,8 @@ else is physics-accuracy.
   hardware are validated by manual smoke runs only.
 * **Cross-validation against HCIPy and PROPER**: HCIPy (space-
   coronagraph community standard) and PROPER (NASA mission-design
-  legacy tool) are not in the 5-way cross-validation set.
-  Predicted to map cleanly; verification on the roadmap.
+  legacy tool) are not in the current cross-validation set.
+  Predicted to map cleanly; not yet exercised.
 * **float32 cross-validation.**  All published cross-validation
   numbers (0.99996, 1.00000 correlations etc.) assume float64
   throughout.  float32 runs degrade correlations by 2-4 orders
@@ -136,6 +255,42 @@ expectations across the package:
 | FFT-based ASM angular bandlimit | propagation past $z \approx N\,dx^2/\lambda$, equivalently Fresnel $F \approx N/4$ (with $F = a^2/(\lambda z)$, $a = N\,dx/2$) | Use `bandlimit=True`; consider GBD for steeply-tilted geometries |
 | Chebyshev cross-product fit max coef-amplification ~ 1e-6 in lstsq backward | `jax.grad` of `fit_canonical_polynomials_jax` | rel < 5e-3 expected |
 
+**What each floor physically is:**
+
+* **JAX single precision.** float32 carries ~7 decimal digits; a
+  forward-mode value good to `1e-7` cannot yield a gradient good to
+  better than that, and reverse-mode accumulation usually loses a digit
+  or two more. Set `jax_enable_x64` for float64 and the floor drops to
+  the `1e-7` regime.
+* **`np.unwrap` cycle-loss.** Phase is only known modulo $2\pi$. The
+  unwrapper rebuilds the absolute OPD by assuming neighbouring pixels
+  differ by less than half a wave, so it can always tell a $+\pi$ jump
+  from a $-\pi$ jump. When the grid is so coarse that adjacent samples
+  differ by *more* than half a wave (which happens first on coarse
+  grids and at high NA, when $dx > \lambda f/\text{aperture}$), the
+  unwrapper guesses the wrong branch and **silently loses a whole
+  fringe** — the OPD comes out a full wave off with no error raised.
+  `check_opd_sampling` catches this before it bites; on coarse grids
+  use the analytic `apply_real_lens` instead.
+* **Chebyshev-fit residual.** A finite polynomial basis cannot
+  represent an arbitrary wavefront exactly; the un-fit remainder is the
+  floor. Raising `poly_order` adds basis functions and pushes the
+  remainder down, at the cost of conditioning.
+* **FFT-based ASM angular bandlimit.** A grid of pitch $dx$ can only
+  hold spatial frequencies up to $1/(2\,dx)$. Those frequencies
+  correspond to rays at some maximum tilt. Propagate far enough
+  (past $z \approx N\,dx^2/\lambda$) and the steepest rays the grid is
+  carrying would have to travel *off the edge* of the array — but the
+  FFT is periodic, so instead of leaving they **wrap around and alias**
+  back in as spurious energy. `bandlimit=True` simply discards those
+  rays (zeroes the transfer-function band that would alias) rather than
+  letting them fold back; for steeply-tilted geometries reach for GBD,
+  which carries the tilt analytically.
+* **lstsq backward coef-amplification.** Differentiating a
+  least-squares solve inverts a Gram matrix whose condition number sets
+  how much input roundoff is magnified in the gradient — a separate,
+  larger floor than the forward fit residual.
+
 ## Inter-library cross-validation
 
 In addition to the in-suite tests, Lumenairy is cross-validated
@@ -143,6 +298,19 @@ against several independently-developed optical-design and
 diffraction tools on a common test harness.  This is *external*
 validation -- not in CI, run on demand, but exercised carefully
 whenever the propagator or ray-trace infrastructure changes.
+
+**Why bother, when the in-suite analytic tests already pass?** Because
+cross-library agreement is *independent replication*. Each peer tool
+was written by a different team, with different sign and unit
+conventions, and — crucially — a different algorithm (geometric
+OPL + ASM, paraxial Fresnel, exact angular spectrum, Rayleigh-
+Sommerfeld). An analytic test can only catch a bug the author did not
+also bake into the reference. Two unrelated codebases agreeing to the
+floating-point floor, on the other hand, is extremely unlikely to be a
+*shared* mistake — it is the optical-physics equivalent of two labs
+independently measuring the same constant and getting the same answer.
+That is a qualitatively stronger statement than any single self-
+consistent test.
 
 The references:
 
@@ -168,8 +336,8 @@ OPD), the exact ray-sphere conversion that bridges them, and the
 apples metric.
 
 The "match Zemax / match rayoptics" idiom is a one-liner using
-the [`zemax_pupil_grid`](Function-Reference-Analysis#zemax_pupil_grid)
-or [`chebyshev_pupil_grid`](Function-Reference-Analysis#chebyshev_pupil_grid)
+the [`zemax_pupil_grid`](Function-Reference-Analysis#image-plane-wfe-helpers)
+or [`chebyshev_pupil_grid`](Function-Reference-Analysis#image-plane-wfe-helpers)
 factory + the `pupil_grid` kwarg on `eval_image_plane_wfe`:
 
 ```python
@@ -195,6 +363,15 @@ launching Lumenairy on each peer library's exact pupil
 coordinates via `eval_image_plane_wfe(pupil_grid=...)`, so the
 raw RMS diff is a true per-ray physics comparison with zero
 KDTree-resampling noise.
+
+> **What a "milliwave" (mw) means here.** OPD is quoted in *waves*
+> — multiples of the wavelength. One **milliwave** is $1/1000$ of a
+> wave, which at the $\lambda = 587.56$ nm d-line works out to
+> $\approx 0.59$ nm of optical path. So "sub-1 mw agreement" means the
+> two codes place the wavefront within **half a nanometre** of each
+> other — the level at which the remaining difference is floating-point
+> roundoff and convention, not physics. (For scale, a single
+> *grand* wave = 1000 mw = one full wavelength of aberration.)
 
 **Lumenairy ↔ rayoptics** (raw RMS diff):
 
@@ -243,7 +420,12 @@ KDTree-resampling noise.
    object distance) climbs to ~1 mw — a small FP accumulation
    over the long object-side air integration — and L8 / L9 sit at
    58-147 mw on raw WFE RMS of 10-34 *grand* waves (well under
-   1%; see the L8 / L9 note below).
+   1%; see the L8 / L9 note below).  The key intuition: the floor is
+   a roughly *fixed fraction* of the wavefront, so a lens that
+   already carries a huge aberration shows a proportionally larger
+   *absolute* miss for the same underlying agreement — a big
+   absolute number on L8/L9 is the expected consequence of their
+   big WFE, not a thick-or-fast-lens bug.
 
 2. **Lumenairy ↔ Zemax agreement is uniformly ~0.3% of WFE RMS**
    on 11 of 13 lens forms (spherical, aspheric, virtual-image,
@@ -292,11 +474,24 @@ of the same trace algorithm producing bit-comparable output.
 > relative OPL — both libraries' natural output).
 > **Lum ↔ rayoptics / Optiland / Zemax** is compared at the
 > **image plane** (Rayleigh-Sommerfeld OPD against a reference
-> sphere).  Both are physics-meaningful, but they are not the
-> same measurement, so the per-lens diff magnitudes are not
-> directly comparable across the two tables.  L11 thin happens
-> to give similar numbers at both planes; this is geometry
-> coincidence, not implicit agreement.
+> sphere).
+>
+> Physically these are two different measurements. The **lens-exit
+> OPL** is the optical path each ray has actually clocked up at the
+> moment it leaves the last glass surface — a raw bookkeeping of
+> "how far has this ray travelled, in waves." The **image-plane
+> reference-sphere OPD** is what a wavefront sensor sitting *at focus*
+> would read: it propagates those rays from the exit pupil to the
+> image and then subtracts a perfect spherical wave converging on the
+> ideal image point, reporting only the *departure* from perfect
+> focus. The two differ by exactly that pupil-to-image propagation
+> plus the reference-sphere subtraction. So the *same lens* legitimately
+> shows different diff magnitudes in the two tables — they are
+> answering two different physical questions. Both are physics-
+> meaningful, but the per-lens diff magnitudes are not directly
+> comparable across the two tables. L11 thin happens to give similar
+> numbers at both planes; this is geometry coincidence, not implicit
+> agreement.
 
 #### Per-lens figures
 
@@ -442,7 +637,9 @@ Optiland comparison.  Run time ~3-5 min on a modern laptop.
 ## How to add a test
 
 1. Pick the right file in `validation/` (most subsystems have
-   their own).
+   their own, under the matching subdirectory — e.g.
+   `validation/elements/test_rcwa.py` for a grating test,
+   `validation/propagators/test_propagation.py` for an ASM test).
 2. Add a `t_*` function returning `(bool, str)` --
    `(pass_or_fail, diagnostic_message)`.
 3. Register it via `H.run('description', t_function)` near the
@@ -461,36 +658,66 @@ remaining suite.
 
 ## Where the validation evidence lives
 
-| Test file | Lines | Tests | Coverage |
-|---|--:|--:|---|
-| `test_lenses.py` | ~800 | 45 | thin / spherical / aspheric / real / traced / Maslov / JAX paths |
-| `test_propagation.py` | ~1200 | 40+ | ASM / Fresnel / Fraunhofer / RS / SAS |
-| `test_asymptotic.py` | ~1500 | 48 | LG/HG basis, canonical fit, IFT solver, JAX paths |
-| `test_raytrace.py` | ~1100 | ~60 | trace / trace_jax, asphere, DOE order kicks, error codes |
-| `test_analysis.py` | ~600 | 39 | Strehl, M2, coupling, MTF, Zernike, MC tolerancing |
-| `test_optimize.py` | ~500 | ~30 | merit functions, design_optimize, multiconfig |
-| `test_io.py` | ~400 | ~25 | HDF5 / Zarr storage, prescription import/export |
-| ... | | | |
+The validation tree is now organised into per-subsystem
+subdirectories, so each file lives at the path shown below (not at
+the top of `validation/`).
 
-Total: 34 files, ~700 numerical-tolerance test invocations,
-~16,000 lines of test code.  The table above lists the
-highest-volume eight files; the remainder are in
-`validation/elements/`, `validation/io/`, `validation/analysis/`,
-`validation/backend/`, `validation/gui/`, and
-`validation/integration/`.  Run `validation/run_all.py` for the
+| Test file | Tests | Coverage |
+|---|--:|---|
+| `propagators/test_asymptotic.py` | 48 | LG/HG basis, canonical fit, IFT solver, JAX paths |
+| `raytrace/test_raytrace.py` | 54 | trace / trace_jax, asphere, DOE order kicks, error codes |
+| `analysis/test_analysis.py` | 49 | Strehl, M2, coupling, MTF, Zernike, MC tolerancing |
+| `propagators/test_propagation.py` | 46 | ASM / Fresnel / Fraunhofer / RS / SAS |
+| `elements/test_lenses.py` | 45 | thin / spherical / aspheric / real / traced / Maslov / JAX paths |
+| `io/test_io.py` | 31 | HDF5 / Zarr storage, prescription import/export |
+| `optimize/test_optimize.py` | 23 | merit functions, design_optimize, multiconfig |
+| `elements/test_rcwa.py` | 9 | RCWA: Airy/TMM oracle, energy, convergence, order labelling |
+| ... | | |
+
+Total: **35 files, ~707 numerical-tolerance test invocations**
+(regenerate with the recipe in the intro — do not trust this figure
+once the tree changes).  The table above lists representative
+high-volume files; the remainder are spread across
+`validation/propagators/`, `validation/elements/`,
+`validation/analysis/`, `validation/raytrace/`, `validation/io/`,
+`validation/optimize/`, `validation/sources/`,
+`validation/backend/`, `validation/integration/`, and
+`validation/gui/`.  Run `validation/run_all.py` for the
 authoritative file list and per-file pass count.
 
 ## Status of accuracy claims by feature maturity
 
-* **Stable & verified:** ASM (NumPy), thin / spherical / aspheric
-  lenses, real-lens-traced (NumPy), canonical-poly fit, modal
-  asymptotic propagator, ABCD chains, ray trace.
-* **Stable & verified, recently added (3.5.0–3.5.2):**
-  through_focus_scan_jax, JAX phase-retrieval, JAX-IFT envelope
-  solver, JAX traced/Maslov real lens, JAX canonical-poly fit,
-  JAX MC tolerancing, propagate_through_system_jax.
+* **Stable & verified — rigorous diffraction (RCWA / PMM):**
+  1-D and 2-D RCWA (`rcwa_efficiency_1d` / `rcwa_efficiency_2d`,
+  `rcwa_jones_*`, `RCWAStack`, `prepare_rcwa_2d`); 1-D and 2-D PMM
+  (`pmm_efficiency_1d` / `pmm_efficiency_2d`, `pmm_jones_1d` /
+  `pmm_jones_2d`, `PMMStack`, `PMM2DStack`); slanted, oblique, and
+  tapered PMM (`pmm_efficiency_1d_slanted`, segments, graded);
+  dispersive wavelength sweeps (`*_vs_wavelength`); and the v5.14.3
+  **internal-field reconstruction** (`PMMStack.internal_field`),
+  validated against the RCWA mirror to rel $< 10^{-10}$. Oracles:
+  analytic Airy/TMM (`< 1e-9`), energy conservation, and cross-engine
+  grcwa / inkstone / Berreman. See [[Function-Reference-RCWA]],
+  [[Function-Reference-PMM]], and [[Internal-Field-Reconstruction]].
+* **Stable & verified — classical optics:** ASM (NumPy), thin /
+  spherical / aspheric lenses, real-lens-traced (NumPy),
+  canonical-poly fit, modal asymptotic propagator, ABCD chains,
+  ray trace, coronagraph elements (Lyot / vortex), Jones polarization.
+* **Stable & verified — JAX-differentiable paths:**
+  `through_focus_scan_jax`, JAX phase-retrieval, JAX-IFT envelope
+  solver, JAX traced / Maslov real lens, JAX canonical-poly fit,
+  JAX MC tolerancing, `propagate_through_system_jax`, and the
+  differentiable PMM surfaces (`pmm_efficiency_1d_jax`,
+  `pmm_jones_*` AD paths) — each with a forward-vs-finite-difference
+  gradient check.
 * **Beta:** HFPI through-prescription paths beyond the
   three-leg validation case. GBD with strongly mixed
   diffractive surfaces.
-* **Experimental:** richards_wolf_focus + non-canonical
+* **Experimental:** `richards_wolf_focus` + non-canonical
   prescription combos (no end-to-end test yet).
+
+---
+
+*Counts and API surface verified against Lumenairy **v5.14.3**
+(`pip install lumenairy`). Regenerate the suite counts from the tree
+with the recipe in the intro before quoting them.*

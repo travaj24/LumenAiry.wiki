@@ -22,7 +22,21 @@ free-space optical communication, laser machining through hot air
 columns, retinal imaging through the ocular media, and the wavefront-
 control inner loop of every high-contrast imager.
 
-This chapter builds the loop from four physical primitives:
+**The short version.**  If you only want to run the loop, v5.14.3
+gives you a single call,
+[`la.ao_closed_loop`](Function-Reference-Adaptive-Optics), that wires
+sensing -> reconstruction -> mirror-fit -> integrator together and
+returns the corrected residual (and an optional convergence history).
+Pair it with [`la.make_shack_hartmann_wfs`](Function-Reference-Adaptive-Optics)
+when you want a realistic sensor in the loop, and
+[`DeformableMirror.fit_phase`](Function-Reference-Adaptive-Optics) when
+you want to turn a desired wavefront shape into actuator commands.
+Section 5.5 shows the one-liner; the rest of the chapter is the
+physics underneath it.
+
+This chapter builds the loop from four physical primitives — the
+pieces `ao_closed_loop` orchestrates for you, and the pieces you swap
+out when you want to customise one stage:
 
 1. A **Shack-Hartmann wavefront sensor** that converts a pupil-plane
    phase distortion into a vector of local wavefront slopes
@@ -39,8 +53,10 @@ This chapter builds the loop from four physical primitives:
    ([`la.LeakyIntegrator`](Function-Reference-Adaptive-Optics)).
 
 We close with an end-to-end demonstration: a Kolmogorov turbulence
-screen reducing the on-axis Strehl ratio to ~0.05; twelve closed-loop
-iterations of the above four primitives push Strehl above 0.85.
+screen reducing the on-axis Strehl ratio to ~0.05; a dozen closed-loop
+iterations push Strehl above 0.85 — first via the one-line
+`ao_closed_loop` driver (Section 5.5) and then, for pedagogy, by
+assembling the same loop from the four primitives by hand (Section 6).
 
 ---
 
@@ -91,6 +107,26 @@ and similarly for $\bar{s}_y$.  These two scalars per sub-aperture
 constitute the SH "observable" — they are what the rest of the AO
 loop has to work with.
 
+**When to reach for it.**  A Shack-Hartmann sensor trades spatial
+resolution for robustness and speed.  Instead of measuring the
+wavefront's absolute height anywhere, it measures the wavefront's
+**local tilt** over each little lenslet — like walking a grid of
+survey stakes across a hillside and writing down the slope of the
+ground under each stake rather than its altitude.  Crucially, this
+needs **no reference beam**: the lenslet's own optical axis is the
+reference, so there is no separate interferometer arm to align or
+keep phase-stable.  That self-referencing robustness, plus the fact
+that all lenslets are read out in one detector frame, is why SH
+sensors dominate closed-loop astronomy and the in-loop sensing in
+LumenAiry.  The trade is that you only see slopes averaged over a
+lenslet, so spatial detail finer than the lenslet pitch is invisible
+(this re-appears as the reconstructor's mode ceiling in Section 4).
+The pyramid and curvature sensors mentioned in passing below sense
+the wavefront differently (a focal-plane re-imaging trick, and an
+intensity-difference between two defocused planes, respectively) and
+can be more photon-efficient, but they are not implemented here — SH
+is the default.
+
 ### Mathematical model
 
 For a sub-aperture extracted at lenslet $(i, j)$ centred at pupil
@@ -104,7 +140,7 @@ where $(x', y')$ are coordinates centred on the sub-aperture.  The
 focal-plane intensity is
 
 $$
-I_{\text{focus}}(x_f, y_f) = \left| \mathcal{F}\\{E_{\text{lens}}\\} \left( \frac{x_f}{\lambda f_{\text{lens}}}, \frac{y_f}{\lambda f_{\text{lens}}} \right) \right|^2
+I_{\text{focus}}(x_f, y_f) = \left| \mathcal{F}\{E_{\text{lens}}\} \left( \frac{x_f}{\lambda f_{\text{lens}}}, \frac{y_f}{\lambda f_{\text{lens}}} \right) \right|^2
 $$
 
 and the **centroid of energy** is
@@ -119,9 +155,25 @@ $$
 \boxed{\;\;\bar{s}_x = \bar{x}_f / f_{\text{lens}}, \qquad \bar{s}_y = \bar{y}_f / f_{\text{lens}}\;\;}
 $$
 
-These are the units the rest of the loop assumes — **radians of
-OPD per metre of pupil displacement**, which integrate cleanly into
-phase via trapezoidal accumulation.
+The boxed observable $\bar{s}_x = \bar{x}_f / f_{\text{lens}}$ is a
+**geometric angle**: a focal-plane shift in metres divided by a focal
+length in metres, i.e. the local **wavefront tilt** $dW/dx$ in
+$[\text{m/m}]$ — dimensionless radians of geometric tilt, equivalently
+metres of OPD accumulated per metre of pupil.  This is the unit the
+rest of the loop assumes, and it integrates cleanly into a wavefront
+($W$ in metres) via trapezoidal accumulation.
+
+> **Slope vs. phase-gradient — do not conflate them.**  The SH slope
+> $dW/dx$ $[\text{m/m}]$ is *not* the phase-gradient $d\phi/dx$
+> $[\text{rad/m}]$.  They differ by the wavenumber:
+> $\;d\phi/dx = k\, dW/dx\;$ with $\;k = 2\pi/\lambda$, equivalently
+> $\;dW/dx = (\lambda/2\pi)\, d\phi/dx$.  At $\lambda = 600$ nm that is
+> a factor of $\sim 10^{7}$.  `make_shack_hartmann_wfs` (Section 5.5)
+> calibrates exactly this conversion internally — it measures the SH
+> response on a known phase ramp so that the reconstructor receives
+> slopes already expressed in $\text{rad/m}$ of phase, instead of
+> multiplying raw $\text{m/m}$ slopes by $k$ and amplifying centroid
+> noise by that same $10^{7}$.
 
 ### Centroiding algorithms
 
@@ -156,20 +208,36 @@ focal-plane field computed by the angular spectrum propagator:
 
 ```python
 slopes_x, slopes_y, wavefront, cx, cy = la.shack_hartmann(
-    E_pup, dx=dx, wavelength=600e-9,
+    E_pup, dx, wavelength=600e-9,
     lenslet_pitch=D / 16, lenslet_focal=10e-3,
-    n_lenslets=16, detector_pixels_per_lenslet=16)
+    n_lenslets=16, detector_pixels_per_lenslet=16, seed=None)
 ```
 
-The function returns:
+The signature is
+`shack_hartmann(E, dx, wavelength, lenslet_pitch, lenslet_focal, n_lenslets=None, detector_pixels_per_lenslet=16, seed=None)`
+(`dx` is positional; `detector_pixels_per_lenslet` sets the per-
+sub-aperture detector sampling that limits centroiding accuracy, and
+`seed` is reserved for the noise model).  The function returns:
 
-- `slopes_x`, `slopes_y` — `(n_lens, n_lens)` slope maps in radians.
+- `slopes_x`, `slopes_y` — `(n_lens, n_lens)` slope maps as the local
+  tilt $dW/dx$, $dW/dy$ in $[\text{rad}]$ of geometric tilt (= metres
+  of OPD per metre of pupil, see the callout above).
 - `wavefront` — the trapezoidally-integrated wavefront in metres
   (a quick-look estimate; for closed-loop control use the
   reconstructor in Section 4 instead, since the integrated wavefront
   alone propagates noise like a random walk).
 - `cx, cy` — the raw centroid positions in metres, useful for
   debugging when the slope map looks wrong.
+
+> **NaN sentinels at vignetted lenslets.**  Lenslets that fall outside
+> the illuminated pupil (or off the grid) are returned as `np.nan` in
+> all of `slopes_x`, `slopes_y`, `cx`, and `cy`, *not* as zeros.  This
+> is deliberate (since v4.10): a zero would masquerade as a genuine
+> flat-wavefront measurement and corrupt the cumulative-sum wavefront
+> reconstruction.  Downstream code must mask them — e.g.
+> `good = np.isfinite(slopes_x)` before feeding a least-squares solver.
+> The `make_shack_hartmann_wfs` adapter (Section 5.5) does this masking
+> for you.
 
 The pseudocode of the inner loop is exactly the textbook recipe:
 extract each lenslet sub-aperture, apply the quadratic-phase lenslet
@@ -246,8 +314,8 @@ $$
 
 where $F$ is the $(N_{\text{grid}}^2) \times N_{\text{act}}$
 influence-function basis evaluated on the pupil grid.  In LumenAiry
-this is precomputed once and cached as `dm._IF_basis` so that
-subsequent `dm.phase()` calls are a single `einsum`:
+this is precomputed once and cached internally so that subsequent
+`dm.phase()` calls are a single `einsum`:
 
 ```python
 dm = la.DeformableMirror(n_actuators=11, pitch=0.02, dx=1e-3, N=256)
@@ -261,6 +329,44 @@ or equivalently via the module-level shim:
 ```python
 E_after_dm = la.apply_dm(E_in, dm)
 ```
+
+The constructor signature is
+`DeformableMirror(n_actuators, pitch, dx, N, inter_actuator_coupling=0.15, cache_basis='auto')`.
+The `apply` method (and the `apply_dm` shim) accept a `scale` argument
+— `dm.apply(E_in, scale=0.5)` multiplies the DM command by 0.5 for
+*this* evaluation only without mutating `dm.command`, handy for
+stepping through a simulated DM excursion.
+
+**Inverting the projector — `fit_phase`.**  Going from a command to a
+phase is the easy direction ($F\mathbf{a}$).  The useful direction is
+the inverse: given a *target* phase you want the mirror to produce,
+find the command that comes closest.  That is exactly what
+[`dm.fit_phase(target_phase)`](Function-Reference-Adaptive-Optics)
+does — it least-squares-projects an `(N, N)` target phase onto the
+influence-function basis, **stores** the result via `set_command`, and
+returns the `(n_actuators, n_actuators)` command:
+
+```python
+cmd = dm.fit_phase(target_phase)   # (n_act, n_act); also sets dm.command
+```
+
+Use this instead of reaching into the private `dm._IF_basis` attribute
+and rolling your own `lstsq` — it is the documented public path and it
+streams the design matrix for large DMs so it stays memory-safe.  This
+is the "modal-to-zonal translator" discussed in Section 4, and the
+projector `ao_closed_loop` calls internally.
+
+> **Memory & performance.**  `cache_basis` controls how the
+> `(n_act, n_act, N, N)` influence-function stack is stored.  The
+> default `'auto'` pre-computes (eager-caches) the stack only if it
+> fits under ~512 MB, and otherwise computes each actuator's Gaussian
+> on demand inside `phase()` with just `~N**2` scratch floats — so a
+> 32x32 DM on a 1024x1024 grid (which would be 1 GB cached) silently
+> goes lazy. Pass `cache_basis=True` to force eager caching (fast
+> `phase()`, watch memory) or `cache_basis=False` to always stream.
+> `fit_phase` works regardless of this setting. The
+> `inter_actuator_coupling` constructor argument (default 0.15) sets
+> the Gaussian width $\sigma_{\text{IF}}$ as derived below.
 
 ### Fitting error and the dead-zone
 
@@ -302,7 +408,7 @@ The Shack-Hartmann sensor produces $2 N_{\text{lens}}$ slope numbers
 per frame; the DM accepts $N_{\text{act}}$ commands.  The
 reconstructor is the linear operator that bridges them.  The clean
 approach in textbook AO is to project onto a **modal basis**
-$\\{Z_k(x, y)\\}_{k=1}^{M}$ — typically Zernikes or
+$\{Z_k(x, y)\}_{k=1}^{M}$ — typically Zernikes or
 Karhunen-Loeve eigenmodes of Kolmogorov turbulence — and solve for
 the modal coefficients.  Choices of basis:
 
@@ -320,17 +426,16 @@ the modal coefficients.  Choices of basis:
   per sub-aperture is invisible) so require regularisation.
 
 LumenAiry ships the Zernike-basis reconstructor.  The dict-based
-return contract is **API-compatible** with a KL or any other modal
-basis whose gradient field can be sampled on the lenslet centres,
-but the library does not currently ship the Karhunen-Loeve modes
-themselves — building them requires an eigendecomposition of the
-Kolmogorov covariance kernel for a given $D/r_0$ and pupil
-geometry, which is a substantial computation rather than a
-drop-in.  If you need a KL-basis reconstructor today, compute the
-KL modes externally (e.g. via the Roddier or Wang & Markey
-recipes) and pass them in as an arbitrary `ModalBasis`.  A
-packaged `kl_modal_basis(D_over_r0, pupil)` factory is on the
-roadmap.
+return contract is **API-compatible** with any other modal basis whose
+gradient field can be sampled on the lenslet centres, so you can drop
+in externally-computed Karhunen-Loeve modes (e.g. via the Roddier or
+Wang & Markey recipes).  A packaged Karhunen-Loeve factory is still
+genuinely absent from v5.14.3 — `make_shack_hartmann_wfs` accepts only
+`modal_basis='zernike'` and raises on anything else — because building
+KL modes requires eigendecomposing the Kolmogorov covariance kernel
+for a given $D/r_0$ and pupil geometry, which is a substantial
+computation rather than a drop-in.  Everything else in this section,
+though, is now a single library call.
 
 ### Mathematical model
 
@@ -339,7 +444,7 @@ $(2 N_{\text{lens}}) \times M$, where column $k$ contains the
 gradient field of mode $Z_k$ sampled at the lenslet centres:
 
 $$
-B_{:,k} = \begin{bmatrix} \partial_x Z_k(\mathbf{r}_1) \\\\ \vdots \\\\ \partial_x Z_k(\mathbf{r}_{N_{\text{lens}}}) \\\\ \partial_y Z_k(\mathbf{r}_1) \\\\ \vdots \\\\ \partial_y Z_k(\mathbf{r}_{N_{\text{lens}}}) \end{bmatrix}
+B_{:,k} = \begin{bmatrix} \partial_x Z_k(\mathbf{r}_1) \\ \vdots \\ \partial_x Z_k(\mathbf{r}_{N_{\text{lens}}}) \\ \partial_y Z_k(\mathbf{r}_1) \\ \vdots \\ \partial_y Z_k(\mathbf{r}_{N_{\text{lens}}}) \end{bmatrix}
 $$
 
 A wavefront $\phi(x, y) = \sum_k \alpha_k Z_k(x, y)$ produces slopes
@@ -408,30 +513,56 @@ differential and piston is the unobservable null mode.
 ### Closing the modal-to-zonal gap
 
 The DM is **zonal** (commands per actuator) and the reconstructor is
-**modal** (coefficients per Zernike).  Closing the gap requires one
-of:
+**modal** (coefficients per Zernike).  These are two different
+languages.  The reconstructor speaks **aberration language**: "there
+is this much focus, this much coma, this much astigmatism."  The
+mirror speaks **actuator language**: "push pixel 37 up by $X$
+microns."  Something has to translate between them.
 
-- Computing a per-frame least-squares fit of the target modal phase
-  onto the DM influence-function basis (the approach in the
-  end-to-end example in the [Function-Reference-Adaptive-Optics](Function-Reference-Adaptive-Optics)
-  page).
-- Precomputing a constant modal-to-zonal projection matrix
-  $M_{ZA} = \text{pinv}(F)   Z$, where $Z$ is the Zernike-basis
-  evaluated on the pupil grid and $F$ is the DM influence-function
-  basis from Section 3.  Then $\mathbf{a} = M_{ZA} \boldsymbol{\alpha}$
-  is a single matrix-vector product per loop.  LumenAiry does not
-  yet ship a built-in `modal_to_zonal(basis, dm)` factory — to use
-  this path today, build the matrix yourself: `Z = basis.evaluate
-  (pupil_grid)`; `F = dm._IF_basis`; `M_ZA = np.linalg.pinv(F) @
-  Z` — then apply it once per frame in your control loop.  A
-  packaged helper is on the roadmap.
-- Choosing a DM basis that is already modal (Zernike-on-DM, KL-on-
-  DM) at the cost of restricting the achievable DM shapes — the
-  approach in projection-based AO controllers.
+That translator is
+[`DeformableMirror.fit_phase`](Function-Reference-Adaptive-Optics).
+You give it the wavefront *shape you want* (assemble the modal
+coefficients into an `(N, N)` target phase) and it finds the actuator
+pushes whose summed influence functions come closest, in a
+least-squares sense, to that shape — exactly like fitting a smooth
+curve through a pegboard of springs: you can only pull the springs at
+their fixed anchor points, so you settle for the spring pattern that
+best traces the curve you drew.
 
-For a beginner-friendly closed-loop demo, the per-frame
-least-squares projection is the cleanest path, and that is what the
-end-to-end demo below does.
+```python
+# Reconstructor speaks "aberration language": modal coefficients.
+modes = la.slope_to_modal(slopes, basis)          # (n_modes,)
+
+# Assemble the target wavefront shape you want the mirror to make...
+target_phase = build_phase_from_modes(modes)      # YOUR code: evaluate the
+                                                  # modal coeffs on the (N, N)
+                                                  # pupil grid -> radians
+
+# ...and fit_phase translates it into "actuator language".
+dm.fit_phase(target_phase)                         # sets dm.command
+```
+
+Mathematically `fit_phase` is solving $\min_{\mathbf{a}} \lVert F\mathbf{a} - \boldsymbol{\phi}_{\text{target}} \rVert^2$,
+i.e. $\mathbf{a} = F^{+}\boldsymbol{\phi}_{\text{target}}$ with $F$ the
+influence-function basis from Section 3 — the same projection the
+older docs told you to hand-build from the private `dm._IF_basis`
+attribute.  Do not do that any more: `fit_phase` is the public,
+memory-safe replacement (it streams the design matrix for large DMs)
+and `set_command` is called for you.
+
+In practice you do not write *any* of this by hand:
+[`ao_closed_loop`](Function-Reference-Adaptive-Optics) (Section 5.5)
+wires sense -> reconstruct -> `fit_phase` -> integrate into one call.
+You reach for the individual pieces only when you want to swap one out
+— for instance, plugging in a custom WFS via the `wfs=` callable.
+
+(For completeness: an alternative to per-frame fitting is to
+pre-compute a *constant* modal-to-zonal matrix $M_{ZA} = F^{+} Z$,
+where $Z$ is the modal basis evaluated on the pupil grid, and apply
+$\mathbf{a} = M_{ZA}\boldsymbol{\alpha}$ as one matrix-vector product
+per loop; or to choose a DM basis that is already modal, at the cost
+of restricting the achievable DM shapes.  `fit_phase` is the simplest
+and is what the demos below use.)
 
 ---
 
@@ -531,6 +662,19 @@ so a finite-leak loop only converges to within $\ell / g$ of the
 true correction at DC.  This is the cost of the leak; tune it
 deliberately.
 
+**What this means physically.**  A leaky integrator can never fully
+cancel a steady (DC) error — it always leaves a residual of roughly
+$(\ell/g)$ times the disturbance, because the leak keeps "forgetting"
+a slice of the accumulated correction every frame.  Picture bailing a
+slowly-leaking boat with a bucket: each scoop removes water (gain),
+but the hole lets a little back in (leak).  You reach an equilibrium
+water level set by the *ratio* of bail-rate to leak-rate — never
+bone-dry, but stable.  The practical rule follows directly: choose
+$\ell$ as **small as you can** while still preventing slow drift or
+actuator saturation from unobservable/biased modes.  A pure
+integrator ($\ell = 0$) bails to dryness but its pole sits exactly at
+$z = 1$, so any DC bias is integrated forever until the DM rails.
+
 ### Code: la.LeakyIntegrator
 
 ```python
@@ -541,6 +685,17 @@ modal_error = la.slope_to_modal(slopes, basis)  # error estimate
 modal_cmd   = integ.update(modal_error)         # updated command
 ```
 
+> **Field order — use keywords.**  The dataclass field order is
+> `LeakyIntegrator(gain, n_modes, leak=0.0)` — `n_modes` is the
+> *second* positional and `leak` is third (default `0.0`).  So the
+> intuitive-looking positional call `LeakyIntegrator(0.3, 0.01, 15)`
+> mis-assigns (`n_modes=0.01`, `leak=15`) and will raise.  Always pass
+> these by keyword as shown above.  The constructor validates
+> $0 \le \text{gain} \le 2$ and $0 \le \text{leak} \le 1$, raising
+> `ValueError` otherwise; `gain = 0` is a legal open-loop fallback
+> (no new correction is applied, only the leak acts on the existing
+> command).
+
 The integrator carries no internal state beyond the previous
 command vector; passing the same error twice produces strictly
 non-decreasing command magnitudes (modulo the leak), and
@@ -548,16 +703,121 @@ non-decreasing command magnitudes (modulo the leak), and
 
 ---
 
+## 5.5 The one-line loop: `ao_closed_loop`
+
+Sections 2-5 dissect the loop into four primitives so you understand
+what each does.  In production you do not assemble them by hand.  Since
+v5.2.3, LumenAiry ships
+[`la.ao_closed_loop`](Function-Reference-Adaptive-Optics) — the
+**canonical idiom** — which runs the full leaky-integrator loop
+(sense -> reconstruct -> `fit_phase` -> integrate) in a single call:
+
+```python
+import lumenairy as la
+
+dm = la.DeformableMirror(n_actuators=9, pitch=1e-3, dx=dx, N=N)
+screen = la.generate_turbulence_screen(N, dx, r0=2e-3, seed=0)
+
+residual, history = la.ao_closed_loop(
+    screen, dm=dm,
+    n_iterations=10, gain=0.5,
+    wavelength=1.55e-6, dx=dx,
+    return_history=True)
+```
+
+The full signature is
+
+```python
+la.ao_closed_loop(
+    phase_disturbance, *, dm,
+    n_iterations=10, gain=0.5, leak=0.0,
+    wavelength=633e-9, dx,
+    wfs=None, tol=None, return_history=False)
+```
+
+- `phase_disturbance` — the `(Ny, Nx)` disturbance to correct, in
+  radians.
+- `dm` — the `DeformableMirror`, **mutated in place**: on return
+  `dm.command` holds the accumulated closed-loop command.  Call
+  `dm.reset()` first for a fresh loop.
+- `n_iterations` — upper bound on iterations (an early-stop `tol` can
+  end the loop sooner).
+- `gain` — leaky-integrator gain in $[0, 2]$.  Typical AO values are
+  0.3-0.5; lower values reject WFS noise better at the cost of
+  convergence speed.  `gain=0` is an open-loop fallback (no new
+  correction from the WFS) — see the joint semantics below.
+- `leak` — leak factor in $[0, 1]$; the control law is
+  $\text{cmd}_{k+1} = (1-\ell)\,\text{cmd}_k + g\cdot\text{fit}(\text{wfs}(\text{residual}_k))$.
+  `leak=0` (default) is a pure integrator and reproduces the v5.2.3
+  behaviour bit-for-bit.
+- `wavelength` — only used to convert `history['rms_per_iter']`
+  (radians) into `history['wfe_per_iter']` (metres of OPD, via
+  $\text{rms}/(2\pi)\cdot\lambda$).
+- `dx` — grid spacing in metres; must match `dm.dx`.
+- `wfs` — optional `wfs(residual) -> measured` callable.  `None`
+  (default) is ideal phase sensing (`measured = residual`).  A WFS that
+  returns `None` on a frame signals a *missed* measurement and the
+  command update is skipped that step.
+- `tol` — optional residual-RMS early-stop threshold in radians.
+- `return_history` — if `True`, also return a diagnostic dict with keys
+  `'rms_per_iter'` (residual-phase RMS in radians at iteration 0
+  through the last iteration run) and `'wfe_per_iter'` (the same RMS in
+  metres of OPD).
+
+**Joint `gain` / `leak` semantics.**  The "command never updated"
+intuition is only correct in the *joint* zero limit:
+
+- `gain=0`, `leak=0`: pure open-loop / frozen DM — the command is left
+  untouched, residual stays equal to the input state each iteration.
+- `gain=0`, `leak>0`: WFS ignored, but the leak still decays the
+  existing command, $\text{cmd}_K = (1-\ell)^K\,\text{cmd}_0$.
+- `gain>0`, `leak=0`: pure integrator (v5.2.3 behaviour).
+- `gain>0`, `leak>0`: full leaky integrator.
+
+### Plugging in a realistic Shack-Hartmann sensor
+
+By default `ao_closed_loop` assumes ideal phase sensing.  To put a
+*real* Shack-Hartmann sensor in the loop — with the lenslet PSF,
+finite sub-apertures, calibration, and optional centroid noise — build
+one with
+[`la.make_shack_hartmann_wfs`](Function-Reference-Adaptive-Optics) and
+pass it as `wfs=`:
+
+```python
+wfs = la.make_shack_hartmann_wfs(
+    subaperture_grid=8,        # 8x8 lenslet array
+    n_modes=36,                # OSA Zernikes 1..36 (skip piston)
+    noise_sigma_pixels=0.1,    # optional centroid noise (detector px)
+    dx_pupil=dx, wavelength=633e-9,
+    lenslet_focal=5e-3,
+    rng_seed=0)                # set -> deterministic; None -> fresh noise
+
+residual = la.ao_closed_loop(
+    screen, dm=dm, n_iterations=20, gain=0.4, dx=dx, wfs=wfs)
+```
+
+The factory returns a `wfs(residual) -> measured` closure that runs
+`shack_hartmann` + `slope_to_modal` + Zernike reprojection, including
+the slope-vs-phase-gradient calibration discussed in Section 2 (so the
+$10^7$-factor and the SH spot-response curve are handled internally)
+and NaN-masking of vignetted lenslets.  Only `modal_basis='zernike'`
+is supported (it raises on anything else — the Karhunen-Loeve option
+is reserved for a future release).  Set `rng_seed` for a deterministic
+closure; leave it `None` with `noise_sigma_pixels>0` for the canonical
+noisy-WFS semantics (fresh noise each call).
+
+---
+
 ## 6. End-to-end demo: turbulence -> WFS -> DM -> Strehl recovery
 
-The four primitives above compose into a closed-loop simulation in
-about thirty lines.  Below is the textbook recipe for a
-single-conjugate AO loop correcting a Kolmogorov turbulence screen
-at $D / r_0 = 4$ (representative of a 1 m telescope through 25 cm
-seeing).  The loop converges from open-loop Strehl ~0.05 to closed-
-loop Strehl > 0.85 in about a dozen iterations.
+We correct a Kolmogorov turbulence screen at $D / r_0 = 4$
+(representative of a 1 m telescope through 25 cm seeing).  The loop
+converges from open-loop Strehl ~0.05 to closed-loop Strehl > 0.85 in
+about a dozen iterations.  We show it **two ways**: first the
+production one-liner, then the same loop assembled by hand for
+pedagogy.
 
-### Worked example
+### Production version: `ao_closed_loop`
 
 ```python
 import numpy as np
@@ -571,52 +831,92 @@ wl = 600e-9                          # green light
 pupil = la.apply_aperture(
     np.ones((N, N), dtype=complex), dx,
     shape='circular', params={'diameter': D})
-ref_psf, _ = la.compute_psf(pupil, wl, f=1.0, dx=dx,
-                              normalize='peak')
+
+# Diffraction-limited reference PSF.  Note compute_psf takes dx_pupil
+# (NOT dx) and 'power' normalisation makes psf.max()/ref.max() the
+# Strehl directly.
+ref_psf, _ = la.compute_psf(pupil, wl, f=1.0, dx_pupil=dx,
+                            normalize='power')
 peak_diff = float(ref_psf.max())     # diffraction-limited peak
 
 # --- 2. Atmosphere: r0 = 5 cm Kolmogorov screen ---
 screen = la.generate_turbulence_screen(N, dx, r0=0.05, seed=1)
 
-# --- 3. DM, modal reconstructor, controller ---
+# --- 3. DM ---
 dm = la.DeformableMirror(n_actuators=11, pitch=0.02, dx=dx, N=N)
+
+# --- 4. Closed loop in one call (ideal phase sensing, wfs=None) ---
+residual, history = la.ao_closed_loop(
+    screen, dm=dm,
+    n_iterations=20, gain=0.5, leak=0.01,
+    wavelength=wl, dx=dx,
+    return_history=True)
+
+# --- 5. Strehl from the corrected pupil ---
+E_pup = pupil * np.exp(1j * residual)
+psf, _ = la.compute_psf(E_pup, wl, f=1.0, dx_pupil=dx,
+                        normalize='power')
+strehl_closed = float(psf.max()) / peak_diff
+
+psf0, _ = la.compute_psf(pupil * np.exp(1j * screen), wl, f=1.0,
+                         dx_pupil=dx, normalize='power')
+strehl_open = float(psf0.max()) / peak_diff
+
+print(f"Open-loop Strehl          : {strehl_open:.3f}")
+print(f"Closed-loop Strehl (final): {strehl_closed:.3f}")
+print(f"Residual RMS, first->last : "
+      f"{history['rms_per_iter'][0]:.3f} -> "
+      f"{history['rms_per_iter'][-1]:.3f} rad")
+```
+
+To put a realistic Shack-Hartmann sensor in the loop instead of ideal
+sensing, build one with `la.make_shack_hartmann_wfs(...)` (Section 5.5)
+and pass it as `wfs=`.
+
+### Under the hood: the hand-rolled loop
+
+`ao_closed_loop` is exactly the loop below — useful to see once so you
+know what each stage does and where to splice in a custom component.
+It senses with a real SH simulator, reconstructs Zernike modes,
+integrates, and uses `dm.fit_phase` (**not** the private `_IF_basis`)
+to translate the modal target into actuator commands:
+
+```python
 n_modes = 15
 basis = la.zernike_modal_basis(
     n_modes=n_modes, n_lenslets=16, semi_aperture=D / 2)
 integ = la.LeakyIntegrator(gain=0.5, leak=0.01, n_modes=n_modes)
 
-# --- 4. Closed loop ---
+x = (np.arange(N) - N / 2) * dx
+X, Y = np.meshgrid(x, x)
+Zmat, pupil_mask = la.zernike_basis_matrix(n_modes + 1, X, Y, D / 2)
+
+dm.reset()
 strehls = []
 for t in range(20):
     residual = screen - dm.phase()
     E_pup = pupil * np.exp(1j * residual)
 
-    # Strehl proxy: on-axis far-field intensity vs the diffraction
-    # limited reference.
-    psf_t, _ = la.compute_psf(E_pup, wl, f=1.0, dx=dx,
-                                normalize='peak')
+    # Strehl: on-axis far-field intensity vs the diffraction limit.
+    psf_t, _ = la.compute_psf(E_pup, wl, f=1.0, dx_pupil=dx,
+                              normalize='power')
     strehls.append(float(psf_t.max()) / peak_diff)
 
-    # Sense
+    # Sense (dx is positional; mask NaN at vignetted lenslets).
     sx, sy, *_ = la.shack_hartmann(
-        E_pup, dx=dx, wavelength=wl,
+        E_pup, dx, wavelength=wl,
         lenslet_pitch=D / 16, lenslet_focal=10e-3, n_lenslets=16)
     slopes = np.stack([sx.ravel(), sy.ravel()], axis=1)
+    slopes = np.nan_to_num(slopes)        # OOB lenslets -> 0
     modes = la.slope_to_modal(slopes, basis)
 
-    # Control
+    # Control: leaky integrator on the modal coefficients.
     cmd_modes = integ.update(modes)
 
-    # Project modal command onto the DM influence-function basis.
-    target_phase = la.apply_zernike_aberration(
-        np.ones((N, N), dtype=complex), dx,
-        coefficients={la.zernike_index_to_nm(k + 1): float(cmd_modes[k])
-                       for k in range(n_modes)},
-        aperture_radius=D / 2)
-    target_phase = np.angle(target_phase)
-    IF = dm._IF_basis.reshape(dm.n_actuators ** 2, N * N)
-    a = np.linalg.lstsq(IF.T, target_phase.ravel(), rcond=None)[0]
-    dm.set_command(a)
+    # Modal -> pupil-phase target -> actuator commands via fit_phase.
+    target_phase = np.zeros((N, N))
+    target_phase[pupil_mask] = Zmat[:, 1:] @ cmd_modes   # drop piston
+    dm.fit_phase(target_phase)            # least-squares; sets dm.command
 
 # Report
 print(f"Open-loop Strehl : {strehls[0]:.3f}")
@@ -627,7 +927,7 @@ print(f"Iterations to Strehl > 0.85: "
 
 Typical output:
 
-```
+```text
 Open-loop Strehl : 0.052
 Closed-loop Strehl (final): 0.871
 Iterations to Strehl > 0.85: 12
@@ -675,11 +975,22 @@ D_n(r) = \langle |\delta n(\mathbf{r}_0 + \mathbf{r}) - \delta n(\mathbf{r}_0)|^
 $$
 
 for $l_0 \ll r \ll L_0$, where $C_n^2$ is the refractive-index
-structure constant and $(l_0, L_0)$ are the **inner** and **outer**
-scales (the smallest and largest eddy sizes).  This $r^{2/3}$ form
-arises from a dimensional argument about energy cascade rates in
-the inertial-range and is one of the most successful predictions in
-classical fluid mechanics.
+structure constant (with units $\text{m}^{-2/3}$, set so that
+$C_n^2 r^{2/3}$ is dimensionless) and $(l_0, L_0)$ are the **inner**
+and **outer** scales (the smallest and largest eddy sizes).  This
+$r^{2/3}$ form arises from a dimensional argument about energy cascade
+rates in the inertial range and is one of the most successful
+predictions in classical fluid mechanics.
+
+> **Why $2/3$ here but $5/3$ for phase?**  Note the exponent in
+> $D_n$ is $2/3$, whereas the *phase* structure function in the next
+> subsection scales as $r^{5/3}$.  That is not a typo: the wavefront
+> phase is the line-of-sight **integral** of $\delta n$ over the
+> column (the equation above for $\phi$), and integrating the
+> 3-D Kolmogorov index spectrum along one axis adds exactly one power
+> of $r$, taking $2/3 \to 5/3$.  The $C_n^2$ here ($\text{m}^{-2/3}$)
+> is the local volumetric strength; the phase result folds in the
+> integrated column via $r_0$.
 
 ### Phase structure function and the Fried parameter
 
@@ -701,6 +1012,20 @@ Typical values:
 - $r_0 = 1$ m at $\lambda = 10$ um — excellent thermal-IR seeing.
 
 The wavelength scaling is $r_0 \propto \lambda^{6/5}$.
+
+**A concrete picture of $r_0$.**  Read $r_0$ as the **diameter of
+telescope over which the atmosphere has smeared the wavefront by about
+1 radian RMS** — i.e. the biggest aperture that still behaves
+"diffraction-limited-ish" before turbulence takes over.  That makes
+$D/r_0$ literally *how many independent atmospheric cells span your
+pupil*: a $D/r_0 = 4$ system (the demo above) is looking through
+roughly $4\times4$ patches of independently-wrinkled air.  And because
+each cell needs its own correction, $D/r_0$ is also, to within a
+factor of order unity, **how many actuators (or corrected modes) you
+need across the pupil** — which is exactly the $d_{\text{act}}/r_0$
+fitting-error rule of Section 3 read from the other direction.  Want
+the loop to win?  Put roughly one actuator per $r_0$ across the
+aperture.
 
 ### Power spectral density
 
@@ -729,20 +1054,26 @@ spectra are essentially identical inside the pupil.
 
 LumenAiry's [`generate_turbulence_screen`](Function-Reference) uses
 the spectral-method FFT approach: white Gaussian noise filtered by
-$\sqrt{\Phi_\phi(\kappa)}$ in the frequency domain.  The output is a
-phase screen in radians on a pupil grid:
+$\sqrt{\Phi_\phi(\kappa)}$ in the frequency domain.  The full signature
+is `generate_turbulence_screen(N, dx, r0, L0=np.inf, l0=0.0, seed=None)`.
+The output is a phase screen in radians on a pupil grid:
 
 ```python
 screen = la.generate_turbulence_screen(
     N=256, dx=1e-3, r0=0.05,  # 5 cm Fried parameter
-    L0=np.inf,                  # Kolmogorov (no outer scale)
+    L0=np.inf,                  # outer scale (np.inf = Kolmogorov)
+    l0=0.0,                     # inner scale (0 = no high-freq cutoff)
     seed=1)                     # reproducible
 
 E_aberrated = E_pupil * np.exp(1j * screen)
 ```
 
 For von Karman, pass a finite `L0` (default `np.inf` recovers pure
-Kolmogorov).  The spectral method has a well-documented bias: the
+Kolmogorov), which caps the **low**-frequency (large-eddy) end.  The
+inner-scale `l0` (default `0.0`; typical 1-10 mm) is its high-frequency
+counterpart: it caps the **small**-eddy end via an exponential rolloff
+$\exp[-(2\pi f\, l_0 / 5.92)^2]$ on the PSD, suppressing structure
+finer than $l_0$.  The spectral method has a well-documented bias: the
 lowest spatial frequencies (eddies larger than the grid extent
 $N dx$) are missing, so the structure function falls below the
 $6.88 (r / r_0)^{5/3}$ prediction at large $r$.  For aperture
@@ -761,7 +1092,7 @@ wavefronts.  The angular distance over which the wavefronts remain
 correlated (the **isoplanatic angle**, $\theta_0$) is
 
 $$
-\theta_0 = 2.914   k^2 \int_0^\infty C_n^2(h)   h^{5/3}   dh^{-3/5}
+\theta_0 = \left[ 2.914\, k^2 \int_0^\infty C_n^2(h)\, h^{5/3}\, dh \right]^{-3/5}
 $$
 
 with typical values 1-3 arcsec at $\lambda = 500$ nm.  For wider
@@ -775,15 +1106,17 @@ scope and the LumenAiry single-conjugate AO module.
 
 - [[Physics-VI-Aberrations-and-WFE]] — Zernike basis, OSA index
   convention, Strehl ratio.
-- [[Physics-XI-Adaptive-Optics]] —
-  refractive-index turbulence, Kolmogorov statistics.
+- [[Physics-X-Coherence-and-Polychromatic]] —
+  refractive-index turbulence, Kolmogorov statistics, coherence
+  properties of the atmosphere.
 - [[Physics-XII-Coronagraphy]] — AO is the wavefront-control layer
   beneath every high-contrast imager; the coronagraph contrast
   curves of the next chapter assume the AO loop has already
   delivered a near-diffraction-limited PSF.
 - [[Function-Reference-Adaptive-Optics]] — API reference for
-  `DeformableMirror`, `zernike_modal_basis`, `slope_to_modal`,
-  `LeakyIntegrator`, `apply_dm`.
+  `DeformableMirror` (incl. `fit_phase`), `zernike_modal_basis`,
+  `slope_to_modal`, `LeakyIntegrator`, `apply_dm`, `ao_closed_loop`,
+  `make_shack_hartmann_wfs`.
 - [[Function-Reference-Analysis]] — API reference for
   `shack_hartmann`, `apply_detector`, `compute_psf`.
 - [[Function-Reference]] — `generate_turbulence_screen`,

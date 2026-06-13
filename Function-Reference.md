@@ -20,8 +20,9 @@ end-to-end workflow:
 | **Build a system** | [[Function Reference Sources]] · [[Function Reference Prescriptions]] · [[Function Reference Lenses]] | Defining the optical system (sources, prescriptions, lens elements). |
 | **Propagate** | [[Function Reference Propagation]] · [[Function Reference Advanced Propagators]] · [[Function Reference Asymptotic]] | Free-space propagation (ASM / Fresnel / Fraunhofer) and the specialty propagators (GBD, HFPI, MHS, sub-aperture). |
 | **Trace** | [[Function Reference Raytrace]] | Geometric ray-trace, ABCD, Seidel, spot / fan, first-order data, JAX-traceable trace. |
+| **Gratings / metasurfaces** | [[Function Reference RCWA]] · [[Function Reference PMM]] | Rigorous vector grating solvers — RCWA (Fourier Modal Method) and PMM (Polynomial Modal Method, no-floor for metals / TM), plus the scalar thin-grating quick estimate. |
 | **Analyze** | [[Function Reference Analysis]] · [[Function Reference Polarization]] · [[Function Reference Through-Focus]] | Beam metrics, Strehl, PSF/MTF, Zernike, image-plane WFE, polarisation analysis, through-focus + tolerancing. |
-| **Optimise** | [[Function Reference Optimization]] | `design_optimize`, merit-term library, JAX-traceable variants. |
+| **Optimise** | [[Function Reference Optimization]] · [[Function Reference Operator Algebra]] · [[Function Reference Constraints and Multi-Objective]] | `design_optimize`, merit-term library, JAX-traceable variants, multi-objective + constraint handling. |
 | **Persist** | [[Function Reference Storage]] | Unified HDF5 / Zarr field storage. |
 | **Backend** | [[Function Reference Backend]] | NumPy / CuPy / JAX dispatch, FFT helpers, backend-aware RNG. |
 | **Memory** | [[Function Reference Memory]] | RAM budgeting, batch-size selection, pyFFTW plan / thread tuning. |
@@ -105,6 +106,31 @@ end-to-end workflow:
   `slope_to_modal` (SH-WFS reconstructor), `LeakyIntegrator`
   (closed-loop control law).  Compose with `shack_hartmann` and
   `generate_turbulence_screen` for end-to-end AO simulation.
+- **[[Function Reference RCWA]]** — the native rigorous
+  Fourier-Modal-Method grating solver: `rcwa_efficiency_1d/2d`,
+  `rcwa_jones_1d/2d`, `RCWAStack` / `RCWAResult`, S-matrix /
+  eigenmode machinery, the Li inverse rule, segment builders, and
+  order-convergence / extrapolation helpers.
+- **[[Function Reference PMM]]** — the native Polynomial Modal
+  Method (non-Fourier, no accuracy floor): `pmm_efficiency_1d`,
+  `pmm_jones_1d/2d`, slanted / segmented variants, `PMMStack` /
+  `PMM2DStack`, and the `grating_convergence_class` corner-singularity
+  diagnostic.  See also **[[Internal-Field-Reconstruction]]** for
+  per-layer modal-amplitude recovery and
+  **[[Partial-Coherence-Sources]]** for partially-coherent grating
+  illumination.
+- **[[Function Reference Materials and Coatings]]** — the
+  `Material` dispersive-table class, glass registry, thin-film
+  transfer-matrix coatings, and AR / V-coat designers.
+- **[[Function Reference Grating Geometry]]** — `SegmentStackGeometry`
+  and the one-object cross-section builder that exports to every
+  solver family.
+- **[[Function Reference Operator Algebra]]** — the composable
+  field-operator algebra (`lumenairy.algebra`) used to assemble
+  systems from primitives.
+- **[[Function Reference Constraints and Multi-Objective]]** —
+  constraint terms and multi-objective (Pareto) optimisation on
+  top of `design_optimize`.
 
 The remaining modules are summarised below.
 
@@ -137,8 +163,8 @@ analysis.
 
 | Function | What it does |
 |---|---|
-| `richards_wolf_focus(pupil_jones, NA, wavelength, ...)` | High-NA vector focal-field computation per Richards-Wolf integrals. |
-| `debye_wolf_psf(NA, wavelength, ...)` | Debye-Wolf PSF for an idealised pupil. |
+| `richards_wolf_focus(pupil, wavelength, NA, f, dx_pupil, N_focal=None, dx_focal=None, z_planes=None, polarization='x')` | High-NA vector focal-field computation per the Richards-Wolf integrals.  Returns the full `(Ex, Ey, Ez)` complex focal field plus `(x_focal, y_focal)` coordinates.  **Why use it at high NA:** at small NA the focused light is nearly a flat sheet, so a scalar PSF is fine.  But a high-NA lens bends rays through steep angles, and tilting an electric-field arrow tips part of it along the optical axis — a real **longitudinal $E_z$** component appears, and the focal spot stops being round (it elongates along the input polarisation).  Richards-Wolf integrates over those steep angles to capture exactly this vector effect; the scalar Debye-Wolf PSF cannot. |
+| `debye_wolf_psf(pupil, wavelength, NA, f, dx_pupil, ...)` | Debye-Wolf PSF for an idealised pupil (the scalar high-aperture diffraction integral). |
 
 ## Partial coherence (`lumenairy.coherence`)
 
@@ -146,7 +172,7 @@ analysis.
 |---|---|
 | `koehler_image(object_field, illumination_NA, ...)` | Köhler-illumination imaging through a system; integrates over an angular spectrum of source angles. |
 | `extended_source_image(source_field, source_angles, ...)` | General partial-coherence imaging from a sampled extended source. |
-| `mutual_coherence(fields, dx)` | Mutual coherence matrix $\Gamma(\mathbf{r}_1, \mathbf{r}_2) = \langle E(\mathbf{r}_1) E^*(\mathbf{r}_2)\rangle$ along the central row $y = 0$.  Returns `(Γ, x)` with `Γ.shape = (N_x, N_x)`.  Restricted to the central row for memory (full 2-D Γ would be `N_y · N_x · N_y · N_x`); see [[Physics-X-Coherence-and-Polychromatic#mutual_coherence]] for the rationale. |
+| `mutual_coherence(fields, dx)` | Mutual coherence matrix $\Gamma(\mathbf{r}_1, \mathbf{r}_2) = \langle E(\mathbf{r}_1) E^*(\mathbf{r}_2)\rangle$ along the central row $y = 0$.  Returns `(Γ, x)` with `Γ.shape = (N_x, N_x)`.  Restricted to the central row for memory (full 2-D Γ would be `N_y · N_x · N_y · N_x`); see [[Physics-X-Coherence-and-Polychromatic#computing-gamma-from-an-ensemble]] for the rationale. |
 
 ## Detector / wavefront sensing (`lumenairy.detector`)
 
@@ -160,8 +186,10 @@ analysis.
 | Function | What it does |
 |---|---|
 | `coating_reflectance(stack, wavelength, angle, polarization)` | Multilayer transfer-matrix reflectance / transmittance. |
-| `quarter_wave_ar(n_substrate, wavelength)` | Single-layer quarter-wave AR film (designed by index). |
-| `bbar_coating(n_substrate, wavelength_range)` | Broadband-AR (BBAR) multi-layer coating design: 4+ layers giving ~3% reflectance across hundreds of nm.  Distinct from a narrow-band **V-coat** (a 2-3-layer AR with a V-shaped reflectance notch at one design wavelength — not implemented here).  The older alias `broadband_ar_v_coat` resolves to the same function. |
+| `coating_reflectance_jax(...)` | JAX-differentiable twin of `coating_reflectance` for coating-design optimisation. |
+| `quarter_wave_ar(n_substrate, wavelength_center)` | Single-layer quarter-wave AR film (returns `[(n_layer, thickness)]` with $n_\text{layer}=\sqrt{n_\text{sub}}$, ambient-side first). |
+| `broadband_ar_v_coat(n_substrate, wavelength_center)` | 2-layer **V-coat** AR design — a low-index (MgF₂-like, $n{=}1.38$) layer on the air side over a high-index (TiO₂-like, $n{=}2.3$) layer next to the substrate.  Returns `[(n, d)]` layers in `coating_reflectance` order (ambient-side first — load-bearing: substrate-first would model an HR stack instead).  **Intuition:** like noise-cancelling headphones for light — the second reflection comes back exactly out of phase with the first and the two cancel, killing the surface reflection at the design wavelength. |
+| `get_coating_material_index(material, wavelength)` | Thin-film coating-material index from the bundled `COATING_MATERIAL_REGISTRY` (dielectric AR/HR materials, with validity-range warnings). |
 
 ## Interferometry (`lumenairy.interferometry`)
 
@@ -175,17 +203,21 @@ analysis.
 
 | Function | What it does |
 |---|---|
-| `surface_sag_xy_polynomial(X, Y, coeffs)` | Polynomial freeform sag `Σ C_ij x^i y^j`. |
-| `surface_sag_zernike_freeform(X, Y, aperture, coeffs)` | Zernike-coefficient sum applied as additive sag. |
-| `surface_sag_chebyshev(X, Y, aperture, coeffs)` | Chebyshev-tensor freeform sag. |
-| `surface_sag_freeform(X, Y, kind, **params)` | Dispatcher for the three above. |
+| `surface_sag_xy_polynomial(X, Y, R=inf, conic=0.0, xy_coeffs=…, ...)` | Base conic plus polynomial freeform departure $\sum C_{ij}\,x^i y^j$. |
+| `surface_sag_zernike_freeform(X, Y, R=inf, conic=0.0, zernike_coeffs=…, ...)` | Base conic plus a Zernike-coefficient sum applied as additive sag. |
+| `surface_sag_chebyshev(X, Y, R=inf, conic=0.0, cheb_coeffs=…, ...)` | Base conic plus Chebyshev-tensor freeform departure. |
+| `surface_sag_q_bfs(X, Y, *, radius, coefficients, r_max, dx, dy=None, ...)` | Forbes **Q-bfs** (best-fit-sphere-subtracted) asphere, $z(r)=z_\text{bfs}(r)+u^2(1-u^2)\sum_m a_m Q_m^\text{bfs}(u^2)$ with $u=r/r_\text{max}$.  The Forbes basis describes the *departure from the best-fit sphere*, which keeps the coefficients small and physically meaningful (slope-bounded), making it the numerically robust way to specify steep aspheres. |
+| `surface_sag_q_con(X, Y, *, radius, conic, coefficients, r_max, dx, dy=None, ...)` | Forbes **Q-con** (conic-subtracted) asphere, $z(r)=z_\text{conic}(r)+u^4\sum_m a_m Q_m^\text{con}(u^2)$. |
+| `surface_sag_freeform(X, Y, surface_dict)` | Dispatcher: reads the `freeform_type` key (`'xy_polynomial'`, `'zernike'`, `'chebyshev'`, `'q_bfs'`, `'q_con'`) and forwards to the matching function above.  For `'q_bfs'`/`'q_con'` the dict **must** carry `r_max` (the Forbes basis is defined on $u=r/r_\text{max}$). |
 
 ## Ghost analysis (`lumenairy.ghost`)
 
 | Function | What it does |
 |---|---|
-| `enumerate_ghost_paths(prescription, max_bounces=2)` | All double-bounce ghost paths through an optical system. |
-| `ghost_analysis(prescription, wavelength, ...)` | Trace each ghost path and return the resulting intensity at the image plane. |
+| `enumerate_ghost_paths(n_surfaces)` | All unique 2-bounce ghost reflection paths for `n_surfaces` refracting surfaces — returns a list of `(i, j)` index pairs (`i < j`: light reflects off surface `j` back to `i`, reflects again, then continues to the detector). |
+| `ghost_analysis(prescription, wavelength, ...)` | Trace each ghost path and return the resulting intensity at the image plane (Fresnel-product upper-bound magnitudes). |
+| `non_sequential_stray_light(prescription, wavelength, *, n_rays=21, semi_aperture=None, top_n=10, bsdf_model=None, seed=None, verbose=True)` | Combined ghost + surface-scatter stray-light report — the single design-review entry point that wraps `ghost_analysis` and adds an optional `BSDFModel` scatter contribution. |
+| `retrace_ghost_path(prescription, path, wavelength, *, semi_aperture, n_rays=64, image_plane_z=None, bsdf_model=None)` | Explicitly retrace one ghost `path` (a list of `(surface_index, 'REFLECT'/'TRANSMIT')` steps): launches a ray fan, branches at each surface, and returns actual image-plane spot statistics rather than a magnitude upper bound. |
 
 ## BSDF surface scatter (`lumenairy.bsdf`)
 
@@ -195,12 +227,94 @@ analysis.
 | `make_bsdf(kind, **params)` | Factory. |
 | `sample_scatter_rays(bsdf, n_rays, ...)` | Monte-Carlo sampler for stray-light analysis. |
 
-## RCWA gratings (`lumenairy.rcwa`)
+## Gratings and metasurfaces — three engines
+
+LumenAiry ships **three** grating engines, in increasing
+rigour and cost.  Reach for them in this order:
+
+- **Thin-grating (scalar)** — the *quick estimate*.  Treats the
+  grating as a flat phase stencil (a stained-glass window: the
+  light just picks up a position-dependent phase as it passes
+  through).  No interface matching, so reflection is forced to
+  zero and the answer is only exact in the shallow, low-contrast,
+  pure-phase limit.  Microseconds per call; use it for first-cut
+  order budgets and DOE sanity checks.
+- **RCWA / Fourier Modal Method** — the *rigorous workhorse*.
+  Solves Maxwell's equations exactly inside a periodic cell by
+  expanding the field in Fourier harmonics and matching S-matrix
+  interfaces, so reflection, absorption, polarisation conversion,
+  and deep / high-contrast / metallic gratings are all handled
+  correctly.  Reach for it for any real metasurface, wire-grid,
+  or resonant grating.
+- **PMM / Polynomial Modal Method** — the *non-Fourier
+  specialist*.  Same rigour as RCWA but expands each homogeneous
+  sub-region in polynomials instead of Fourier harmonics, so it
+  has **no Gibbs ringing at the walls** and converges
+  *spectrally* with the polynomial degree.  Reach for it when
+  RCWA struggles: lossy metals, very high index contrast, and TM
+  polarisation, where Fourier truncation converges painfully
+  slowly.  One-liner: **RCWA is the default; PMM is the
+  metal/TM/high-contrast escape hatch with no accuracy floor.**
+
+> External solvers (S4, inkstone, grcwa, EMpy, Meep, RSoft,
+> Lumerical) are now only **optional cross-check oracles** — the
+> native `rcwa_*` / `pmm_*` engines are rigorous and
+> differentiable.  Escalate *within* LumenAiry first.
+
+### Thin-grating (scalar) (`lumenairy.elements.thin_grating`)
 
 | Function | What it does |
 |---|---|
-| `thin_grating_efficiency_1d(phase_levels, *, wavelength, period, orders, ...)` | **Scalar thin-grating approximation** of per-order diffraction efficiency — no S-matrix interface matching, so reflection is assumed zero and the result is exact only in the lossless thin-phase-grating limit.  For genuine 1-D rigorous coupled-wave analysis, use an external solver (S4, inkstone, grcwa). |
-| `grating_efficiency_vs_wavelength(phase_levels, *, period, wavelengths, orders, ...)` | Sweep `thin_grating_efficiency_1d` across a wavelength array; returns per-order × per-wavelength efficiency. |
+| `thin_grating_efficiency_1d(period, n_ridge, n_groove, n_substrate, n_superstrate, depth, duty_cycle, wavelength, angle=0.0, polarization='te', n_orders=11)` | **Scalar thin-grating approximation** of per-order diffraction efficiency.  Treats the grating as a pure phase object $t(x)=\exp\!\big(i k_0 (n-n_\mathrm{sub})\,\text{depth}\big)$ that flips between the ridge and groove value across one period, then takes Fourier coefficients.  Returns `(orders, R_eff, T_eff)` — `R_eff` is **always zero** (no interface matching), and `T_eff` sums to ~1 by energy conservation only while every retained order propagates.  `polarization` is validated but ignored by the scalar model.  Exact only in the shallow, low-contrast limit — escalate to `rcwa_efficiency_1d` for anything deep/high-contrast/metallic. |
+| `grating_efficiency_vs_wavelength(period, n_ridge, n_groove, n_substrate, n_superstrate, depth, duty_cycle, wavelengths, order=1, polarization='te', n_orders=11)` | Sweep `thin_grating_efficiency_1d`'s transmitted efficiency for a **single** diffraction `order` across a wavelength array; returns a 1-D efficiency array (one value per wavelength).  Raises if `|order| > n_orders`. |
+
+### RCWA — Fourier Modal Method (`lumenairy.elements.rcwa`)
+
+Rigorous vector coupled-wave analysis: S-matrix interface
+matching, eigenmode layer solves, and the Li inverse rule for
+correct factorisation at high-contrast TM walls.  See
+**[[Function Reference RCWA]]** for the full per-function detail,
+conventions, and convergence guidance.
+
+| Symbol | What it does |
+|---|---|
+| `rcwa_efficiency_1d(period, n_ridge, n_groove, n_substrate, n_superstrate, depth, duty_cycle, wavelength, *, angle=0.0, polarization='te', n_orders=11, formulation='auto', ...)` | Rigorous 1-D binary-grating per-order efficiencies; returns `(orders, R_eff, T_eff)`.  Backend-dispatched (NumPy / CuPy / JAX-differentiable).  `formulation='auto'` picks the Li inverse rule for TM / metals, Laurent's direct rule otherwise.  **Takes refractive index `n`** (the Jones family takes permittivity `eps = n**2`). |
+| `rcwa_efficiency_vs_wavelength(...)` | Wavelength sweep of `rcwa_efficiency_1d`. |
+| `rcwa_efficiency_2d(...)`, `rcwa_efficiency_2d_shapes(...)`, `rcwa_efficiency_2d_vs_wavelength(...)` | Rigorous 2-D (crossed / patterned) grating efficiencies — analytic rectangle or arbitrary shape list. |
+| `prepare_rcwa_2d(...)` → `PreparedRCWA2D` | Pre-factor the 2-D eigenmode problem once, then re-solve cheaply across sources / sweeps. |
+| `rcwa_jones_1d(...)`, `rcwa_jones_1d_segments(...)`, `rcwa_jones_2d(...)` | Zeroth-order **Jones** reflection / transmission matrices (polarisation conversion, retardance, diattenuation).  **Take permittivity `eps`.** |
+| `rcwa_jones_vs_wavelength(...)`, `rcwa_jones_vs_wavelength_segments(...)` | Dispersive Jones sweeps. |
+| `grating_segments(widths, materials)`, `binary_grating_segments(duty_cycle, eps_ridge, eps_groove)`, `interdigitated_grating_segments(...)` | Segment-list builders for arbitrary piecewise-uniform 1-D profiles. |
+| `reflective_outcoupling(jones_reflection, *, qwp_angle=None)`, `jones_retardance_diattenuation(jones_reflection)`, `uniaxial_tensor(n_o, n_e, theta, *, phi=0.0)` | Jones post-processing + uniaxial-crystal permittivity tensor builder. |
+| `RCWAStack(period, *, period_y=None, n_superstrate=1.0, n_substrate=1.0, n_orders=11, ...)` | Builder/solver for a **multi-layer** 1-D or 2-D stack: `.add_layer(thickness, *, eps=…/eps_cell=…/eps_tensor_cell=…/shapes=…)`, `.set_source(wavelength, theta=…)`, `.solve()` → `RCWAResult`. |
+| `RCWAResult` | Solved-stack result: `.efficiencies()` → `(orders, R, T)`, plus zeroth-order Jones and (optionally) retained internal fields. |
+| `rcwa_convergence(solver, *, order_params=('n_orders',), bump=4, atol=1e-3, ...)`, `rcwa_extrapolate(values, *, n_orders=None, method='richardson')` | Automated order-convergence sweep + Richardson extrapolation to the infinite-order limit. |
+| `rcwa_efficiency_1d_jax(...)` | Deprecated alias — `rcwa_efficiency_1d` is itself JAX-differentiable when fed JAX arrays. |
+| `set_blas_threads(n)`, `rcwa_blas_threads()` | Thread control for the dense eigen / linear-algebra core. |
+
+### PMM — Polynomial Modal Method (`lumenairy.elements.pmm`)
+
+Non-Fourier rigorous modal solver (subsectional spectral
+elements; Edee 2011).  Converges spectrally in the polynomial
+`degree` with no wall-Gibbs and no accuracy floor — the
+metal / high-contrast / TM escape hatch.  See
+**[[Function Reference PMM]]** for the full detail.
+
+| Symbol | What it does |
+|---|---|
+| `pmm_efficiency_1d(period, n_ridge, n_groove, n_substrate, n_superstrate, depth, duty_cycle, wavelength, *, angle=0.0, polarization='te', degree=16, elements_per_region=1, grade=True, far_field_orders=21, stabilize=True)` | Rigorous 1-D per-order efficiencies by PMM; returns `(orders, R_eff, T_eff)`.  Raise `degree` for accuracy (spectral knob), `elements_per_region` (with `grade=True`) to resolve metal-corner singularities. |
+| `pmm_jones_1d(...)`, `pmm_jones_1d_segments(...)` | 1-D zeroth-order Jones matrices by PMM. |
+| `pmm_efficiency_1d_slanted(...)`, `pmm_jones_1d_slanted(...)`, `pmm_jones_1d_slanted_segments(...)` | **Slanted-wall** gratings via a covariant coordinate metric (Li-1999) — PMM's spectral edge over staircased RCWA for blazed / slanted profiles. |
+| `pmm_efficiency_1d_segments(...)`, `pmm_graded_segments(profile, n_segments=16)` | Arbitrary piecewise-uniform / graded-index 1-D profiles (graded-index sliced into uniform segments). |
+| `pmm_1d(...)` | Low-level single-call PMM driver. |
+| `pmm_efficiency_1d_vs_wavelength(...)`, `pmm_jones_1d_vs_wavelength(...)`, `pmm_jones_1d_segments_vs_wavelength(...)` | Dispersive PMM sweeps. |
+| `pmm_efficiency_2d(period_x, period_y, eps_pillar, eps_host, x_bounds, y_bounds, n_substrate, n_superstrate, depth, wavelength, *, degree=11, n_orders=11, ...)`, `pmm_efficiency_2d_cell(...)` | Hybrid 2-D PMM for a separable rectangular pillar (Fourier-floored). |
+| `pmm_jones_2d(...)` | Full-3×3 anisotropic 2-D Jones solver (including the first 2-D out-of-plane PMM). |
+| `pmm_efficiency_2d_staggered(...)` | No-floor staggered 2-D PMM. |
+| `prepare_pmm_2d(...)` / `prepare_pmm_2d_cell(...)` → `PreparedPMM2D` | Pre-factored 2-D PMM for sweeps. |
+| `pmm_efficiency_2d_vs_wavelength(...)`, `pmm_efficiency_2d_cell_vs_wavelength(...)` | Dispersive 2-D PMM sweeps. |
+| `PMMStack(...)`, `PMM2DStack(...)` | Multi-layer PMM stack builders (JAX-differentiable twins). |
+| `grating_convergence_class(eps_quadrants)`, `classify_from_grating(...)` | $O(1)$ corner-singularity diagnostic (Li & Granet 2011): predicts whether and how fast *any* modal method converges at a right-angle grating edge, returning the singularity exponent `tau`, the convergence type (I/II/III), and a predicted algebraic decay rate. |
 
 ## Multi-configuration / afocal (`lumenairy.multiconfig`)
 
@@ -229,13 +343,17 @@ See **[[Function Reference Optimization]]** for the deep page.
 | `make_doublet(R1, R2, R3, d1, d2, glass1, glass2, aperture, name=None)` | Air-spaced or cemented doublet (three radii). |
 | `make_cylindrical(R_focus, d, glass, axis='x', aperture, name=None)` | Cylindrical (line-focus) lens. |
 | `make_biconic(R1_x, R1_y, R2_x, R2_y, d, glass, ..., aperture, name=None)` | Biconic / toric lens. |
-| `thorlabs_lens(part_number, wavelength)` | Look up a Thorlabs catalog part by part number. |
+| `thorlabs_lens(part_number)` | Look up a Thorlabs catalog part by part number, returning a prescription dict.  (No wavelength argument — the catalog geometry is wavelength-independent; supply the wavelength later at propagation time.) |
+| `make_off_axis_parabola(focal_length, off_axis_angle, clear_aperture, *, glass='__MIRROR__', vertex_radius=None, name=None)` | Build an off-axis parabola (OAP) prescription for the **traced** raytrace path; the `tilt` it writes is the full surface-normal angle, so route it through `apply_real_lens_traced`, not the paraxial `apply_real_lens`. |
 | `THORLABS_CATALOG` | Dict of all bundled parts. |
 | `load_zemax_zmx(path)`, `load_zemax_prescription_data_txt(path)` | Import Zemax `.zmx` and Prescription-Data `.txt`. |
 | `export_zemax_lens_data(prescription, path)`, `export_zemax_zmx(prescription, path)` | Export to Zemax. |
 | `load_codev_seq(path)`, `export_codev_seq(prescription, path)` | CodeV `.seq` round-trip. |
 | `load_quadoa_qos(path)`, `export_quadoa_qos(prescription, path)` | Quadoa `.qos` round-trip; export currently writes the geometry-only subset (no aspheric / freeform fields). |
 | `scale_prescription(prescription, factor)` | Geometric self-similar rescale (all radii / thicknesses / apertures multiplied by `factor`).  Use for unit conversion (`factor=1e-3` for mm→m input) or focal-length-target fast-fits. |
+| `normalize_prescription(prescription)` | Canonicalise a prescription dict into the library's internal shape (reconciles the `make_*` factory keys with the Zemax-loader keys). |
+| `has_mirrors(prescription)` | `True` iff the prescription contains a reflective surface. |
+| `split_prescription_at_mirrors(prescription)` | Split a folded design into per-segment sub-prescriptions at each mirror — the bookkeeping that lets a sequential propagator walk a reflective system. |
 
 See **[[Function Reference Prescriptions]]** for the prescription
 dict format, full parameter detail, and round-trip examples.
@@ -279,15 +397,39 @@ dict format, full parameter detail, and round-trip examples.
 
 | Symbol | Role |
 |---|---|
-| `get_glass_index(name, wavelength)` | Real refractive index. |
-| `get_glass_index_complex(name, wavelength)` | `n + i κ`. |
+| `get_glass_index(glass_name, wavelength)` | Real refractive index.  Resolves a **built-in registry first** (in order: `'air'` → 1.0; a callable entry; the built-in 3-term Sellmeier from `SELLMEIER_COEFFICIENTS`); only a `(shelf, book, page)` tuple entry dispatches to the optional external `refractiveindex` database.  Raises a spelling-suggesting `ValueError` for an unknown name. |
+| `get_glass_index_complex(glass_name, wavelength)` | Complex index `n + i κ` (`κ > 0` = absorption, the public lossy convention). |
+| `list_glasses()`, `search_glasses(pattern)` | Enumerate / substring-search the registry. |
 | `GLASS_REGISTRY` | Dict of all registered materials (Schott, Ohara, Hoya, IR materials). |
+| `SELLMEIER_COEFFICIENTS`, `GLASS_VALIDITY` | Built-in 3-term Sellmeier coefficient table and per-glass documented wavelength-validity ranges (out-of-range lookups warn). |
+
+> The `refractiveindex` package is the **optional `[glass]` extra**,
+> not a hard dependency.  The hard runtime deps are just
+> `numpy` / `scipy` / `matplotlib` / `psutil`; everything in the
+> built-in registry resolves without it.  For fully tabulated
+> dispersive materials beyond the registry, build a
+> [`Material`](#materials-and-grating-geometry-lumenairyelements)
+> from a CSV.
+
+## Materials and grating geometry (`lumenairy.elements`)
+
+The grating / metasurface engines (RCWA and PMM) share a common
+material and cross-section vocabulary.  See
+**[[Function Reference Materials and Coatings]]** and
+**[[Function Reference Grating Geometry]]** for the deep pages.
+
+| Symbol | Role |
+|---|---|
+| `Material(wavelengths, n, k=None, *, name=None)` | A tabulated dispersive material — a `wl → ε` callable that linearly interpolates `(n, k)` and raises (no silent extrapolation) outside the table.  `.index(wl)` returns the public lossy index `n + i k` (`k ≥ 0`) for the `n_substrate` / `n_superstrate` slots.  `Material.from_csv(path, *, wl_unit=…)` loads a `wavelength, n[, k]` table (`wl_unit=1e-6` for a µm column).  Feed the `Material` instance straight in as the dispersive permittivity callable — `RCWAStack.add_layer(..., eps=material)` — for wavelength sweeps. |
+| `SegmentStackGeometry(period=…)` | Builder for a segmented `(x, z)` cross-section with geometry operations (`add_ridges`, conformal `coat`, interface liners, `fill`) that exports to **any** solver family (`to_pmm_stack`, `to_rcwa_stack`, …) from one object — define the device once, solve it three ways. |
+| `BACKGROUND` | Sentinel string (`"__background__"`) for the unfilled / ambient region in a `SegmentStackGeometry`. |
 
 ## System propagation (`lumenairy.system`)
 
 | Function | What it does |
 |---|---|
 | `propagate_through_system(E_in, prescription, wavelength, dx, ...)` | End-to-end: prescription input → image-plane output, with all per-surface phase screens, in-glass ASM, optional Fresnel/absorption, and optional ray-trace correction. |
+| `evaluate(prescription, source, *, method='asm', use_gpu=False, ...)` | One-call ergonomic entry: a prescription dict (from a `make_*` builder or a `.zmx` loader) plus a `Source` → `PropagationResult`.  Reads the field, grid spacing, and wavelength straight off the `Source`, so it collapses load-prescription + build-input-field + propagate into a single call. |
 
 ## Storage (`lumenairy.storage`)
 
@@ -321,6 +463,9 @@ coordinate convention.
 | `plot_psf(psf, dx, ...)`, `plot_mtf(mtf, dx_psf, wavelength, f, ...)` | PSF/MTF presets. |
 | `plot_stokes(JF, ...)`, `plot_polarization_ellipses(JF, ...)`, `plot_jones_pupil(JF, ...)`, `compute_jones_pupil(...)` | Polarization plots. |
 | `plot_beam_profile(E, dx, ...)` | 1-D centred profile with D4σ width annotation. |
+| `plot_lens_layout(prescription, ...)` | Cross-section layout of a lens prescription (surfaces, glass, ray bundle). |
+| `plot_wavefront(...)`, `plot_opd_fan(...)`, `plot_opd_summary(...)` | Exit-pupil wavefront-error map, OPD ray-fan curves, and a combined OPD summary panel — the classic lens-design aberration plots. |
+| `abbe_diagram(...)`, `plot_glass_map(...)` | Abbe diagram / glass map ($n_d$ vs Abbe number $V_d$) for glass selection. |
 
 ## Backend introspection
 
@@ -357,3 +502,16 @@ Top-level constants and helpers for runtime backend selection:
   comparing against Zemax / POPPy / prysm / HCIPy outputs.
 - [[Validation-and-Accuracy]] — per-function tolerance numbers
   with the corresponding `test_*.py` file.
+- [[Function Reference RCWA]] · [[Function Reference PMM]] ·
+  [[Internal-Field-Reconstruction]] · [[Partial-Coherence-Sources]] ·
+  [[Function Reference Materials and Coatings]] ·
+  [[Function Reference Grating Geometry]] ·
+  [[Function Reference Operator Algebra]] ·
+  [[Function Reference Constraints and Multi-Objective]]
+
+---
+
+*Verified against LumenAiry v5.14.3 (`pip install lumenairy`;
+Python 3.10+).  Every signature, default, and return type on this
+page was checked against the v5.14.3 `__all__` and module
+sources.*

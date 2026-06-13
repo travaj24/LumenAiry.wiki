@@ -7,7 +7,8 @@
 >
 > Ray direction is parametrised by **direction cosines**
 > $(L, M, N)$ with $L^2 + M^2 + N^2 = 1$.  Optical path length is
-> denoted OPL or OPD interchangeably and accumulated as $\sum_k n_k > \ell_k$ along the ray.
+> denoted OPL or OPD interchangeably and accumulated as $\sum_k n_k\, \ell_k$ along the ray
+> (the sum of index times geometric path length over each leg $k$).
 
 Ray optics is what wave optics looks like in the limit
 $\lambda \to 0$.  This chapter develops the limit carefully, builds
@@ -28,6 +29,19 @@ at each point, and a **phase function** $k_0 S(\mathbf{r})$
 that says where the wavefronts are.  The **eikonal** $S$ has
 units of length and is the optical path length from some
 reference plane to the point $\mathbf{r}$.
+
+**Intuition.** Think of $S$ as the running stopwatch of the
+wavefront. Multiply the geometric distance light has travelled by
+the local refractive index and $S$ tells you how many wavelengths
+of phase have piled up since the reference plane. The eikonal
+equation $|\nabla S| = n$ then says the wavefront advances fastest
+where the medium is densest -- so the surfaces of constant phase
+"drag" in high-index regions and the rays (always perpendicular to
+those surfaces) bend *toward* the higher index. That single fact is
+the mirage shimmering over hot asphalt (light curving up out of the
+hot, low-index air near the road) and light staying trapped in the
+graded core of an optical fibre. It is the precise, local version
+of Fermat's everyday "light takes the fastest path."
 
 In a medium of slowly-varying refractive index $n(\mathbf{r})$,
 plug the WKB ansatz into the Helmholtz equation
@@ -103,6 +117,16 @@ Path Integration (HFPI)** treats each "ray" as a Monte-Carlo
 sample of the Huygens secondary-wavelet integral.  Both are
 covered in [[Physics-VII-Phase-Space-and-Asymptotic]] and live
 in `lumenairy.propagators`.
+
+The bridges between the ray picture and these wave-carrying
+propagators are explicit functions you can call: `la.rays_from_field`
+samples a coherent field $E(x, y)$ into a `RayBundle` (positions
+drawn from the intensity, directions from the local phase gradient),
+while `ray_to_beamlet` and `ray_to_path` (in `lumenairy.raytrace`)
+promote a traced `RayBundle` into a GBD `BeamletBundle` or an HFPI
+`PathBundle` for coherent recombination; `path_to_ray` strips a
+`PathBundle` back to its geometric core.  See [[Function-Reference-Raytrace]]
+and the `BundleProtocol` structural type for the conversion contract.
 
 The right mental model is: **rays carry the phase structure
 through smooth multi-surface optics correctly, but you must
@@ -185,14 +209,26 @@ its own cap of 12 (configurable via the function's
 no reason to use the same cap.
 
 **OPL accumulation.**  Two pieces of OPL get added per surface
-crossing:
+crossing, *each weighted by the index of the medium the ray is
+actually travelling through on that leg*:
 
-* Transfer leg through the gap: $n_\text{before}\cdot|t_\text{transfer}|$.
 * Vertex-to-sag leg: $n_\text{before}\cdot|t_\text{Newton}|$ to
   account for the geometric path between the vertex plane (where
   the transfer leg landed the ray) and the actual sag intersection.
+  This leg happens in the medium *upstream* of the surface, so it
+  carries the current surface's `glass_before` index $n_\text{before}$
+  ( `_intersect_surface` is called with `n_medium = n1 = glass_before`).
   Without this term thick lenses with curved surfaces would have
   systematically wrong OPL.
+* Transfer leg through the gap to the *next* surface:
+  $n_\text{after}\cdot|t_\text{transfer}|$, where $n_\text{after}$
+  is the current surface's `glass_after` -- the gap medium
+  *downstream* of the surface.  In the code `trace.py` advances the
+  vertex-to-vertex leg with `_transfer(r, surf.thickness, n_after)`
+  where `n_after = n2 = get_glass_index(surf.glass_after)`.  Using
+  `glass_before` here would be physically wrong: once the ray has
+  refracted through the surface it is inside the downstream medium,
+  not the upstream one.
 
 ### The Surface dataclass and the trace pipeline
 
@@ -217,13 +253,17 @@ class Surface:
     is_coordbrk: bool = False
     tilt_x_deg: float = 0.0
     tilt_y_deg: float = 0.0
+    tilt_z_deg: float = 0.0
     decenter_x_m: float = 0.0
     decenter_y_m: float = 0.0
+    coordbrk_order: int = 0   # Zemax PARM 6: 0 = decenter-then-tilt
     # Anamorphic / freeform:
     radius_y: Optional[float] = None
     conic_y: Optional[float] = None
     aspheric_coeffs_y: Optional[Dict] = None
     freeform: Optional[Dict] = None
+    # Stray-light scatter (does not affect the specular trace):
+    bsdf: Optional[object] = None
     # World-frame trace metadata:
     world_origin: Optional[np.ndarray] = None
     world_R: Optional[np.ndarray] = None
@@ -244,6 +284,63 @@ given a prescription dict (the same one consumed by
 all the radii / conics / aspheric coefficients / thicknesses /
 glass names populated.
 
+### Controlling history and diffractive kicks
+
+`la.trace` exposes two keyword arguments beyond the rays / surfaces /
+wavelength triple, both worth knowing because they unlock the
+function's heavy-duty uses:
+
+* **`output_filter`** (`'all'` | `'last'` | callable, default
+  `'all'`) controls what per-surface state is retained in
+  `result.ray_history`.  `'all'` snapshots a `RayBundle.copy()`
+  after *every* surface (handy for plotting ray paths, but
+  $O(N_\text{rays}\times N_\text{surf})$ memory).  `'last'` keeps
+  only the final image-plane bundle in a one-element history -- this
+  is the memory-saver `apply_real_lens_traced` uses at
+  $N = 32768$, where keeping all history would cost ~1-5 GB of
+  transient `RayBundle.copy()` allocations per call (with `'last'`,
+  `rays_at(i)` for non-final `i` raises `IndexError`).  A callable
+  `fn(rays, surf, index) -> Any` lets you record exactly the
+  reduced quantity you want per surface (e.g. just centroids).
+* **`surface_diffraction`** (dict or `None`) injects per-surface
+  grating-order kicks.  It maps a surface index $i$ to a tuple
+  $(\text{order}_x, \text{order}_y, \Lambda_x, \Lambda_y)$, applied
+  *after* refraction at surface $i$ via the grating equation
+
+$$
+L_\text{new} = L + \text{order}_x\,\frac{\lambda}{\Lambda_x},
+\qquad
+M_\text{new} = M + \text{order}_y\,\frac{\lambda}{\Lambda_y},
+$$
+
+  with $N$ recomputed from $L^2 + M^2 + N^2 = 1$.  Orders that turn
+  evanescent ($L_\text{new}^2 + M_\text{new}^2 > 1$) are flagged
+  `alive=False` with `error_code = RAY_EVANESCENT`.  Use
+  `period_y = np.inf` for a 1-D grating; half-integer orders model
+  Dammann-style even-$N$ splitters.  (The standalone
+  `la.apply_doe_phase_traced` applies the same kick outside the trace
+  loop -- see [[Physics-VIII-Diffractive-Optical-Elements]].)
+
+### Beyond rotationally-symmetric surfaces
+
+The optional `Surface` fields are not decoration -- the tracer
+honours them:
+
+* **Biconic / anamorphic**: set `radius_y` (and optionally
+  `conic_y`, `aspheric_coeffs_y`) to give a surface different
+  curvature in $x$ and $y$ -- the workhorse for cylindrical lenses
+  and beam-shaping optics.  The sag becomes a sum of the two
+  per-axis conic terms.
+* **Freeform departures**: the `freeform` dict layers an
+  `'xy_polynomial'`, `'zernike'`, or `'chebyshev'` departure on top
+  of the base conic.  Because these bases don't expose analytic
+  gradients, the surface normal is computed by a centred finite
+  difference at each ray's intersection point.
+* **BSDF scatter**: a `bsdf` model attached to a surface does *not*
+  perturb the specular trace; call `bsdf.sample_scatter_rays` to
+  spawn stray-light scatter rays from that surface for non-sequential
+  analysis.
+
 ### Numerical recipe
 
 ```python
@@ -255,10 +352,11 @@ presc = la.thorlabs_lens('AC254-100-C')
 surfaces = la.surfaces_from_prescription(presc)
 
 # Build a fan of rays: 41 rays from x = -9 mm to +9 mm,
-# all parallel to z, at 1.31 um.
+# all parallel to z, at 1.31 um.  `semi_aperture` is the pupil
+# semi-diameter (the fan spans -semi_aperture .. +semi_aperture).
 fan = la.make_fan(
-    h_max=9e-3, n_rays=41,
     axis='x',                  # vary along x; chief ray = on-axis
+    semi_aperture=9e-3, n_rays=41,
     wavelength=1.31e-6,
 )
 
@@ -275,9 +373,21 @@ after_surf2 = result.rays_at(2)    # ray state immediately after surface 2
 ```
 
 `la.make_fan` / `la.make_rings` / `la.make_grid` are the
-convenience generators; for full control over each ray's
-position and direction use the lower-level `la._make_bundle(x, y,
-L, M, wavelength)` which builds a `RayBundle` directly.
+convenience generators.  All three take a **`semi_aperture`**
+(pupil semi-diameter, metres) and a `field_angle` rather than a
+raw `h_max`:
+
+* `make_fan(axis='y', semi_aperture=12.7e-3, n_rays=21, field_angle=0.0, wavelength=550e-9)`
+  -- a 1-D line of rays across the pupil along `axis`.
+* `make_rings(semi_aperture=12.7e-3, num_rings=6, rays_per_ring=36, field_angle=0.0, wavelength=550e-9, include_chief=True)`
+  -- concentric rings (the natural input for a spot diagram).
+* `make_grid(semi_aperture=12.7e-3, n_across=11, field_angle=0.0, wavelength=550e-9, pattern='square')`
+  -- a 2-D grid; `pattern='circular'` keeps only the rays inside the
+  pupil circle, `'square'` keeps the full rectangular array.
+
+For full control over each ray's position and direction use the
+lower-level `la._make_bundle(x, y, L, M, wavelength)` which builds a
+`RayBundle` directly.
 
 Per-ray diagnostics are returned in `result.image_rays.error_code`:
 `RAY_OK=0`, `RAY_TIR=1`, `RAY_APERTURE=2` (clipped by a
@@ -290,9 +400,78 @@ surfaces flag TIR instead).  First-failure-wins: once a
 ray gets a non-zero code, subsequent surfaces don't overwrite
 the root cause.
 
+### From a TraceResult to numbers and plots
+
+A `TraceResult` is the start, not the end.  The natural next step is
+to turn `result.image_rays` into the standard image-quality numbers
+and diagnostic plots, and to search for best focus:
+
+```python
+# Spot RMS radius and centroid at the image plane:
+rms, (cx, cy) = la.spot_rms(result)
+print(f"RMS spot radius = {rms*1e6:.2f} um at centroid ({cx*1e6:.1f}, {cy*1e6:.1f}) um")
+
+# OPD (wavefront) fan -- tangential and sagittal, in waves vs pupil:
+py, opd_y, px, opd_x = la.opd_fan_data(
+    surfaces, wavelength=1.31e-6, semi_aperture=9e-3,
+    field_angle=0.0, n_rays=101,
+)
+
+# Best-focus search (closed-form, no retrace per step):
+bfl = la.find_paraxial_focus(surfaces, wavelength=1.31e-6)  # paraxial guess
+result_bf = la.refocus(result, delta_z=bfl)                 # slide image plane
+# focus_shifts are ABSOLUTE image distances from the last vertex,
+# so scan AROUND the paraxial focus (bfl), not around the vertex:
+shifts = bfl + np.linspace(-0.2e-3, 0.2e-3, 41)
+z_grid, rms_grid, z_best = la.through_focus_rms(
+    surfaces, wavelength=1.31e-6, semi_aperture=9e-3,
+    focus_shifts=shifts,
+)
+print(f"Through-focus RMS minimised at image distance {z_best*1e3:.3f} mm")
+```
+
+`la.refocus` slides a *closed-form* image plane along $z$ without
+retracing -- each ray is advanced in a straight line from its
+post-refraction position to the target plane, orders of magnitude
+cheaper than re-tracing inside a focus sweep, which is exactly how
+`through_focus_rms` runs.  For spot diagrams and ray-fan plots from
+the same `TraceResult`, see `la.spot_diagram` and `la.ray_fan_data`
+in [[Function-Reference-Analysis]].
+
 > **See also**: [[Function-Reference-Raytrace]] for the full
 > ray-generation, tracing, and analysis API; [[Physics-IV-Lenses-and-Refraction]]
 > section 3 for how `apply_real_lens_traced` uses this same tracer.
+
+---
+
+## 2.5. Differentiable ray tracing (JAX)
+
+For inverse design -- optimising radii, conics, or thicknesses to a
+merit function -- you want gradients of the trace output with respect
+to the surface parameters.  The `lumenairy.raytrace` package ships a
+**fully `jax.grad` / `jax.jit`-able tracer** that mirrors the NumPy
+path:
+
+* `la.trace_jax(initial_state, prescription, wavelength, surface_diffraction=None)`
+  walks the same intersect / refract / clip / DOE-kick / transfer
+  steps as `la.trace`, but on a functional `JaxRayState` so the whole
+  trace is differentiable end-to-end.  Pass either a plain
+  prescription dict or a pre-built `JaxPrescription` whose radii /
+  conics / thicknesses are tracer leaves.
+* `JaxRayState` is the immutable NamedTuple counterpart of
+  `RayBundle` (`x, y, z, L, M, N, opd, alive`), built via
+  `la.make_jax_ray_state(x, y, z, L, M, N, opd=None, alive=None)`.
+* Bridge both ways: `RayBundle.to_jax_state()` (or the free function
+  `la.raybundle_to_jax_state`) converts a NumPy bundle into a
+  `JaxRayState`; `la.jax_state_to_raybundle(state, wavelength=0.0)`
+  converts back so downstream NumPy analysis (Strehl, Zernike) can
+  consume the result.
+
+The mental model: build your input bundle in NumPy, hand it to the
+JAX tracer as the *differentiable inner loop*, and let `jax.grad`
+flow the image-plane merit back to the prescription parameters.  See
+[[Function-Reference-Raytrace]] for the full JAX API and the
+`clear_trace_jax_cache` helper.
 
 ---
 
@@ -316,6 +495,18 @@ downstream optical axis takes a sharp bend.  Zemax bookkeeps the
 post-mirror geometry by allowing **negative thicknesses** on
 subsequent surfaces, which is a perfectly valid sign convention but
 non-trivial to reproduce in a sequential local-frame trace.
+
+**Why negative thicknesses are painful.** After a fold mirror the
+optical axis physically points back the way it came, but Zemax keeps
+*tracing* in $+z$ and absorbs the reversal by letting subsequent
+thicknesses go negative.  That is bookkeeping, not geometry -- the
+sign no longer tells you which way anything physically points, and a
+two-fold periscope quickly becomes an exercise in sign-juggling.
+LumenAiry's world frame instead stores an explicit $3\times 3$
+rotation `world_R` per surface, so a periscope or an off-axis
+paraboloid is described by *where each surface actually sits in the
+lab*.  You read placements off the world coordinates directly and
+never reconcile a sign by hand.
 
 LumenAiry's solution: keep both representations.
 
@@ -388,7 +579,7 @@ presc = la.load_zemax_zmx('folded_design.zmx')
 wsurfs = la.world_surfaces_from_prescription(presc)
 
 # Trace in world coordinates:
-rays = la.make_rings(r_max=9e-3, n_rings=4, n_per_ring=12,
+rays = la.make_rings(semi_aperture=9e-3, num_rings=4, rays_per_ring=12,
                      field_angle=0.0, wavelength=1.31e-6)
 result = la.trace_world(rays, wsurfs, wavelength=1.31e-6)
 
@@ -437,6 +628,13 @@ to know the EFL, the BFL, where the pupils sit, and what your
 f-number is going to be.  ABCD matrices answer all of that in
 microseconds.
 
+**When to reach for ABCD.** Use this when you want EFL / BFL /
+f-number / pupil locations *before* committing to a full diffraction
+sim -- it is your sanity check and first-cut design tool, not your
+final answer. The moment ray angles get large, surfaces stop being
+rotationally symmetric, or diffraction matters, drop back to the
+real ray trace (§2-3) and the wave-optics propagators.
+
 ### Math
 
 A paraxial ray is a column vector
@@ -445,17 +643,27 @@ ray height and $n u$ is the angle weighted by the local refractive
 index (so it stays invariant across an unrefracting transition).
 Every paraxial element acts by a $2\times 2$ matrix:
 
+**Why $(y, n u)$ and not $(y, u)$?** Weighting the angle by the
+local index makes the ray vector *continuous* across a refraction:
+the bare angle $u$ jumps discontinuously via Snell's law, but the
+product $n u$ is what changes smoothly (that is just Snell's law
+$n_1 u_1 = n_2 u_2$ in paraxial form). It also makes the transfer
+matrix have determinant exactly $1$, so the whole system matrix
+stays unimodular ($\det M = 1$) -- a free, built-in conservation
+check: if you ever compute a system ABCD whose determinant drifts
+from $1$, you have a bug.
+
 **Translation** through distance $t$ in a medium of index $n$:
 
 $$
-T(t, n) \;=\; \begin{pmatrix} 1 & t/n \\\\ 0 & 1 \end{pmatrix}
+T(t, n) \;=\; \begin{pmatrix} 1 & t/n \\ 0 & 1 \end{pmatrix}
 $$
 
 **Refraction** at a surface of radius $R$ between media
 $n_1 \to n_2$:
 
 $$
-L(R, n_1, n_2) \;=\; \begin{pmatrix} 1 & 0 \\\\ -(n_2 - n_1)/R & 1 \end{pmatrix}
+L(R, n_1, n_2) \;=\; \begin{pmatrix} 1 & 0 \\ -(n_2 - n_1)/R & 1 \end{pmatrix}
 $$
 
 Define $\Phi = (n_2 - n_1)/R$ as the surface's **power**.
@@ -463,7 +671,7 @@ Define $\Phi = (n_2 - n_1)/R$ as the surface's **power**.
 **Mirror** at a surface of radius $R$ in medium $n$:
 
 $$
-L_\text{mirror}(R, n) \;=\; \begin{pmatrix} 1 & 0 \\\\ -2n/R & 1 \end{pmatrix}
+L_\text{mirror}(R, n) \;=\; \begin{pmatrix} 1 & 0 \\ -2n/R & 1 \end{pmatrix}
 $$
 
 This is the **unfolded** / **straight-axis** convention used by
@@ -485,7 +693,7 @@ $$
 
 **GRIN.**  `system_abcd` does *not* currently include a GRIN
 element type — for a parabolic-GRIN segment use the closed-form
-matrix in [[Physics-IV-Lenses-and-Refraction#5-grin-media]] and
+matrix in [[Physics-IV-Lenses-and-Refraction#5-grin-media-the-eikonal-in-a-graded-index]] and
 compose by hand, or model the GRIN as a single equivalent
 thick lens by collapsing the closed-form ABCD into A/B/C/D
 entries before passing to `system_abcd`.
@@ -508,10 +716,10 @@ producing field height $h$ on the image side), it reduces to
 $$
 H \;=\; y_m u_c \;=\; \frac{D}{2} \cdot \frac{h}{f}
   \;=\; \frac{D h}{2 f}
-  \;=\; \frac{h}{2 (f/\\#)}
+  \;=\; \frac{h}{2 (f/\#)}
 $$
 
-where $f/\\# = f/D$.  This is the formula `la.optical_invariant`
+where $f/\# = f/D$.  This is the formula `la.optical_invariant`
 returns.
 
 ### Numerical recipe
@@ -592,6 +800,19 @@ the stop and the entrance and exit pupils coincide with the
 lens.  For a compound camera lens with an internal iris, the
 entrance pupil sits in front of the front element and the exit
 pupil sits behind the back element, both displaced.
+
+**The photographer's picture.** The aperture stop is the f-stop
+blade inside a camera lens. The **entrance pupil** is the dark
+circle you see when you look into the front of the lens -- the
+apparent aperture -- and the focal length divided by *that*
+diameter is the f-number you dial in ($f/2.8$, $f/8$, ...). The
+**chief ray** is the line from a corner of the scene through the
+*centre* of the blade; the **marginal ray** is the widest ray from
+the centre of the scene that the blade still passes (it sets the
+cone angle, hence the f-number). **Vignetting** is literally the
+marginal ray getting clipped by some *other* piece of glass --
+a lens rim, a baffle -- before it ever reaches the stop, which is
+why corners darken at wide aperture and clean up as you stop down.
 
 ### Math: imaging the stop with sub-system ABCD
 
@@ -684,15 +905,38 @@ decomposes into five canonical patterns:
 | $S_4$       | Petzval / field curvature | $\rho^2$      | $\sigma^2$       | Image surface curls away from a flat sensor                                 |
 | $S_5$       | Distortion             | $\rho \cos\theta$ | $\sigma^3$       | Off-axis points shift radially; image gets pin-cushioned or barrelled       |
 
+**What each aberration looks like at the eyepiece.** The
+$\rho/\theta$ powers above map directly to visible defects:
+
+* **Spherical** ($S_1$): a soft glow or halo around an otherwise
+  sharp on-axis star -- the rim of the lens focuses shorter than the
+  centre, so no single plane is crisp.
+* **Coma** ($S_2$): off-axis stars grow comet-like tails that point
+  radially and get worse toward the field edge.
+* **Astigmatism** ($S_3$): a star focuses to a short *horizontal*
+  line at one focus and a *vertical* line at a slightly different
+  focus -- it never becomes a clean point.
+* **Field curvature** ($S_4$): the centre and the edges of a flat
+  target cannot both be in focus at once; the sharp-focus surface is
+  a bowl, not a plane.
+* **Distortion** ($S_5$): straight lines bow outward (barrel) or
+  inward (pincushion), but every point stays *sharp* -- it is a
+  mapping error, not a blur.
+
 The **Seidel sums** $S_1, \ldots, S_5$ are surface-by-surface
 contributions to the total wavefront error.  Compute them once
 and you can write a closed-form expression for $W(\rho, \theta)$
 that captures the third-order behaviour of the whole system,
-without ever launching a ray.
+*without ever launching a ray*.  That is exactly why a designer
+balances the Seidel sums first: you read off the whole system's
+third-order behaviour from five numbers and only spend the
+expensive full ray trace once the analytic budget already looks
+healthy.
 
 ### Math: the Hopkins / Welford expansion
 
-The wavefront error in third order is
+The third-order wavefront error that the shipping `seidel_wfe`
+(see `seidel_analysis.py`) assembles is the **six-term** form
 
 $$
 W(\rho, \theta) \;=\;
@@ -702,38 +946,47 @@ W(\rho, \theta) \;=\;
 \;+\;
 \tfrac{1}{2} S_3  \rho^2 \cos^2\theta
 \;+\;
-\tfrac{1}{4} S_4  \sigma^2 \rho^2
+\tfrac{1}{4} S_3  \rho^2
+\;+\;
+\tfrac{1}{4} S_4  H^2 \rho^2
 \;+\;
 \tfrac{1}{2} S_5  \rho \cos\theta
 $$
 
-where $\rho \in [0, 1]$ is the normalised pupil radius and
-$\sigma$ is the chief-ray field angle.
+where $\rho \in [0, 1]$ is the normalised pupil radius, $\theta$ the
+pupil azimuth, and $H$ the **Lagrange (optical) invariant** at the
+field point.  Two terms are easy to miss but load-bearing:
 
-**LumenAiry's σ convention is implementation-anchored, not
-strict Welford.**  The Seidel totals returned by
-`seidel_coefficients` already absorb the field-angle factors
-into $S_2$, $S_3$, $S_5$ via the chief-ray Abbe invariants
-$A_c \propto \sigma$ at each surface, so $S_2 \propto \sigma$,
-$S_3 \propto \sigma^2$, $S_5 \propto \sigma^3$ already.  Only
-$S_4$ (the Petzval / field-curvature term) is purely
-geometric — it has no $A_c$ factor — which is why $\sigma^2$
-appears explicitly only on $S_4$ in the formula above.  Strict
-Welford (e.g. eq. 7.1 of Welford 1986) instead exposes
-$\sigma$ on every field-dependent term and reports
-$\sigma$-independent $S_n$ coefficients.  The two are
-equivalent algebraically; LumenAiry's implementation chooses
-the absorbed form because it makes
-`seidel_field_sweep` reusable (the per-field $S_n$ values plot
-directly without extra $\sigma$-power normalization).
+* The $\tfrac{1}{4} S_3 \rho^2$ piece is the **field-curvature DC
+  companion** to astigmatism (Welford eq. 7.11): together with the
+  $\cos^2\theta$ astigmatism term it forms the
+  $\tfrac{1}{4}(S_3 + S_3\cos 2\theta)$ rotationally-averaged offset.
+  Pre-4.11.2 it was silently dropped.
+* The Petzval term carries $H^2$, **not** a bare $\sigma^2$. $H$ is
+  the Lagrange invariant ($H = y_m u_c - y_c u_m$, §4); for an object
+  at infinity $H = f_\text{eff}\,\sigma$, so $H^2 = f_\text{eff}^2 \sigma^2$
+  only in the small-angle / infinite-conjugate limit. Using bare
+  $\sigma^2$ is dimensionally and numerically wrong -- off by
+  $(y_\text{pupil})^2 \approx (D/2)^2$, which for a typical singlet is
+  ~4 orders of magnitude of phantom field curvature (this is the 4.9
+  fix: "Petzval term needs $|H|^2$, NOT bare $\sigma^2$").
 
-**If you need the Welford σ-explicit reconstruction** — for
-cross-library comparison or for analytic plots in $\sigma$ —
-the relation is
-$S_n^\text{Welford} = S_n^\text{Lum} / \sigma^{p_n}$
-with $(p_1, p_2, p_3, p_4, p_5) = (0, 1, 2, 0, 3)$, evaluated
-at the chief-ray angle the LumenAiry totals were computed at.
-Physics VI §5 shows the Welford form for reference.
+**The convention is anchored to the code, in one place.**  The
+Seidel totals returned by `seidel_coefficients` already absorb the
+chief-ray field factors into $S_2$, $S_3$, $S_5$ via the Abbe
+invariants $A_c \propto \sigma$ at each surface, so
+$S_2 \propto \sigma$, $S_3 \propto \sigma^2$, $S_5 \propto \sigma^3$
+already; only $S_4$ stays purely geometric and is scaled by $H^2$ in
+the expansion above.  `seidel_wfe` recovers $H$ from the
+`lagrange_invariant` (or the embedded `abcd`) that a 4.9+
+`seidel_coefficients` / `seidel_field_sweep` result carries; if you
+hand it a bare totals dict with only a `field_angle`, it falls back
+to $H = \sigma$ with a one-time `RuntimeWarning` (the stale, magnitude-
+shifted path -- avoid it). This single absorbed-$H$ convention is the
+one used everywhere on this page (cf. Appendix A); strict Welford
+(eq. 7.1 of Welford 1986) instead exposes $\sigma$ on every
+field-dependent term and reports $\sigma$-independent $S_n$, which is
+algebraically equivalent but reads differently against a textbook.
 
 Each $S_n$ is a sum of per-surface contributions, each computed
 from the local marginal and chief ray heights / angles via the
@@ -775,7 +1028,8 @@ seidel, M = la.seidel_coefficients(
     field_angle=0.01,              # rad; small-angle normalisation
 )
 for k in ('S1', 'S2', 'S3', 'S4', 'S5'):
-    print(f"{k} total = {seidel['total'][k] * 1e9:.3f} um")
+    # Seidel sums are returned in metres; *1e6 -> micrometres.
+    print(f"{k} total = {seidel['total'][k] * 1e6:.3f} um")
 ```
 
 For a **field sweep** (Seidel coefficients vs chief-ray angle):
@@ -800,8 +1054,12 @@ print(f"WFE RMS = {(W * 1e9).std():.2f} nm at h = {heights[-1]:.3f} rad")
 `seidel_coefficients` that vectorises over a 1-D grid of field
 angles, returning per-surface arrays of shape $(N_\text{surf}, N_\text{fields})$ and total sums of shape $(N_\text{fields},)$.
 `la.seidel_wfe` reconstructs the third-order $W(\rho, \theta)$
-from the totals using the Welford expansion above; pass it the
-result dict from either entry point.
+from the totals using the six-term expansion above (with the
+$H^2$-scaled Petzval and the $\tfrac{1}{4}S_3\rho^2$ DC companion);
+pass it the result dict from either entry point.  Because those
+result dicts carry the `lagrange_invariant` / `abcd` metadata,
+`seidel_wfe` recovers $H$ automatically -- no need to supply
+`field_angle` by hand.
 
 ### Worked example: Cooke triplet Seidel sums
 
@@ -876,24 +1134,36 @@ non-trivial.
 ### Welford
 
 The convention LumenAiry follows.  The wavefront error has the
-expansion
+six-term expansion (identical to the one anchored in Section 6 --
+the convention is stated once there and just restated here):
 
 $$
 W \;=\; \tfrac{1}{8} S_1  \rho^4
        + \tfrac{1}{2} S_2  \rho^3 \cos\theta
        + \tfrac{1}{2} S_3  \rho^2 \cos^2\theta
-       + \tfrac{1}{4} S_4  \sigma^2 \rho^2
+       + \tfrac{1}{4} S_3  \rho^2
+       + \tfrac{1}{4} S_4  H^2 \rho^2
        + \tfrac{1}{2} S_5  \rho \cos\theta
 $$
 
-with $\rho$ the normalised pupil radius and $\sigma$ the chief-ray
-field angle.  Each $S_n$ has units of length (typically reported
-in $\mu$m or waves).  $S_4$ (Petzval) is the **Hopkins sum** -- the
-intrinsic field-curvature coefficient, *not* multiplied by
-$\sigma^2$ inside the symbol; the expansion does the multiplication
-explicitly.  This matches Welford 1986 ch. 5 exactly.
+with $\rho$ the normalised pupil radius and $H$ the **Lagrange
+(optical) invariant** at the field point.  Each $S_n$ has units of
+length (typically reported in $\mu$m or waves).  $S_4$ (Petzval) is
+the **Hopkins sum** -- the intrinsic field-curvature coefficient,
+*not* multiplied inside the symbol; the expansion does the scaling
+explicitly, and that scaling is $H^2$ (Lagrange invariant squared),
+**not** a bare $\sigma^2$.  For an object at infinity
+$H = f_\text{eff}\,\sigma$, so $H^2 = f_\text{eff}^2 \sigma^2$ in the
+small-angle / infinite-conjugate limit only; the bare-$\sigma^2$ form
+is a stale proxy that is off by $\approx (D/2)^2$ and should not be
+used (`seidel_wfe` emits a `RuntimeWarning` if it is forced down that
+fallback).  The companion $\tfrac{1}{4}S_3\rho^2$ field-curvature DC
+term is Welford eq. 7.11.
 
-`la.seidel_coefficients` and `la.seidel_wfe` use this expansion.
+`la.seidel_coefficients` and `la.seidel_wfe` use this expansion (the
+$H^2$ scaling and the $\tfrac{1}{4}S_3\rho^2$ DC companion are the
+4.9 / 4.11.2 corrections to the older bare-$\sigma^2$, five-term
+form).
 
 ### Hopkins
 
@@ -926,7 +1196,17 @@ toward or away from the lens.  Welford takes it positive
 when the image surface curls *back toward* the lens; some
 texts (including older Code V manuals) use the opposite sign.
 LumenAiry reports $S_4$ per-surface from the standard Hopkins
-formula and matches Welford's sign.
+formula
+
+$$
+S_4^{(k)} \;=\; -\,\frac{c_k\,(n_2 - n_1)}{n_1 n_2}
+$$
+
+(with $c_k = 1/R_k$ the surface curvature) -- note the **leading
+minus sign**, matching Born & Wolf's $S_\mathrm{IV}$ convention
+(*Principles of Optics* §4.4) and Welford's sign. This is the exact
+form coded in `seidel.py`; flat surfaces ($c=0$) contribute exactly
+zero, as Petzval requires.
 
 > **See also**: Welford, *Aberrations of Optical Systems*, Adam
 > Hilger 1986 (ch. 5); Born and Wolf, *Principles of Optics*,

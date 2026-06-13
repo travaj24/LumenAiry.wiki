@@ -8,6 +8,8 @@ For the underlying physics (paraxial Fourier optics, scalar diffraction theory, 
 
 ## 1. The thin-DOE model in one minute
 
+Physically, a thin DOE is a sheet that is perfectly transparent but locally retards the wavefront by a position-dependent amount $\phi(x,y)$ -- like pressing the beam through a pane of glass whose thickness varies pixel-by-pixel.  Because the field just after it is simply (field before) $\times$ (local phase factor), and any *periodic* phase pattern is a sum of sinusoids (a Fourier series), each sinusoid kicks a slice of the light off into its own propagation direction -- a diffraction order.  The single complex multiply $E\,e^{i\phi}$ therefore does the whole job at once: the order-by-order bookkeeping a ray tracer would have to grind through is automatic in the wave domain.
+
 A thin DOE imposes a single multiplicative complex transmission on the field crossing it:
 
 ```
@@ -59,6 +61,8 @@ A Fresnel zone plate focuses light to a design focal length `f` via diffraction 
 
 * **Binary amplitude FZP** (default).  Alternating zones transmit `1.0` or block `0.0`.  First-order efficiency ~1/pi^2 ~ 10%.
 * **Binary phase FZP** (Rayleigh-Wood zone plate).  Alternating zones receive `0` or `pi` phase; magnitude is unity everywhere.  First-order efficiency `4/pi^2` ~ 40% (4x the amplitude case).
+
+**Why the phase zone plate is ~4x better.**  A binary *amplitude* zone plate throws away half the light outright -- the opaque zones simply block it -- and the half that does get through is only partly in phase, so the focus collects only ~10%.  A binary *phase* zone plate keeps **all** the light (nothing is blocked) and flips the light that *would* have arrived out of phase by $\pi$, so it now adds constructively at the focus instead of being discarded.  That recovered light is roughly the missing factor of 4 in first-order efficiency (~10% $\to$ ~40%).  When to reach for each: an amplitude FZP for the cheapest possible lithography or for X-ray optics where you cannot etch a usable phase depth; a phase FZP / kinoform whenever you *can* etch a depth and you want the throughput.
 
 Both are built with `la.create_fresnel_zone_plate`:
 
@@ -116,6 +120,17 @@ T_ideal = la.create_diffractive_lens(N, dx, f, wl)
 
 This is the same phase as `la.apply_thin_lens` would impose, but pre-baked as a 2-D complex array you can multiply against any field.
 
+**Phase-mask factory roundup.**  The DOE module exposes a small family of phase-only `exp(i*phi)` factories, all returning a complex `(N, N)` array you multiply against the field:
+
+| Factory | Builds |
+|---|---|
+| `la.create_diffractive_lens(N, dx, f, wl, *, center=(0,0))` | continuous ideal thin-lens phase |
+| `la.create_kinoform(N, dx, f, wl, *, n_levels=8, center=(0,0))` | `n_levels`-quantized diffractive lens |
+| `la.create_fresnel_zone_plate(N, dx, f, wl, *, binary, n_zones, center)` | amplitude / phase zone plate |
+| `la.create_microlens_array(N, dx, n_lenslets, pitch, focal_length, wavelength)` | square-aperture lenslet grid (`n_lenslets^2` converging lenslets, phase only inside each cell) |
+
+Every lens factory takes a `center=(xc, yc)` offset (metres) so you can place the focal peak off-axis -- e.g. `create_fresnel_zone_plate(..., center=(50e-6, 0.0))` lands the peak at $+50\,\mu$m in $x$.  `create_microlens_array` is the one to reach for when you need a Shack-Hartmann-style array of identical sub-lenses rather than a single focusing element.
+
 ---
 
 ## 4. Recipe: applying a kinoform diffractive lens
@@ -130,11 +145,11 @@ T_kino = la.create_kinoform(N=256, dx=10e-6,
                              n_levels=8)
 ```
 
+`n_levels` is physically how finely you can carve the ideal *smooth* lens phase into discrete etch depths (or SLM gray levels).  Two levels is a coarse staircase that only loosely tracks the ideal curve, so a lot of light scatters into junk orders; doubling the levels halves the staircase error, and the wasted power roughly halves with it.  By 8 levels the staircase hugs the ideal curve closely enough that you keep ~95% of the light, and there is little practical reason to fabricate beyond 16.  Reach for more levels only when stray light from the wasted orders is your limiting noise.
+
 The first-order diffraction efficiency of an ideal kinoform follows a sinc-squared law:
 
-```
-eta_1 = sinc^2(1 / n_levels)
-```
+$$\eta_1 = \operatorname{sinc}^2\!\left(\frac{1}{n_\text{levels}}\right)$$
 
 This gives:
 
@@ -161,7 +176,7 @@ T_continuous = la.create_diffractive_lens(N=256, dx=10e-6,
 Empirical peak-to-edge ratios at the focal plane on a 4 mm aperture
 (ratio of focal-plane peak intensity to median intensity in an
 annulus at $r = 5\lambda f/D$ from the chief image — the same metric
-table in [[Diffractive-Optical-Elements#peak-to-edge]]):
+table in [[Diffractive-Optical-Elements#diffractive-lens-factories]]):
 
 | Element | Peak-to-edge |
 |---|---|
@@ -189,6 +204,8 @@ kwarg) variant lets you displace the focal peak laterally.
 ---
 
 ## 5. Recipe: split-and-inject around a DOE in a lens stack
+
+Think of the DOE plane as a hard cut through the optical system.  Everything upstream of the cut is ordinary refraction (handled by `apply_real_lens`); *at* the cut you stamp the diffractive phase onto the field; everything downstream is again ordinary refraction.  The only subtlety is plumbing -- making sure the two air gaps that straddle the cut (last-lens $\to$ DOE, and DOE $\to$ first-lens) are each propagated exactly once.  That is why both gaps are spelled out explicitly below rather than folded into either sub-prescription.
 
 This is **the** workflow for any system with both refractive lenses and a diffractive surface.  Conceptually:
 
@@ -274,7 +291,22 @@ class of bug.
 **Variants:**
 
 * **Multiple DOEs in series.**  Split into N+1 segments for N diffractive surfaces, apply each transmission between the corresponding refractive segments.
-* **Tiled periodic DOEs.**  Use `la.create_periodic_phase_mask(N, dx, phase_cell, cell_pixel_size)` to tile a unit cell across the simulation grid.  The cell can be loaded with `la.load_phase_file` (CSV) or designed with `la.makedammann2d` (IFTA-designed beam splitter).
+* **Tiled periodic DOEs.**  Use `la.create_periodic_phase_mask(N, dx, phase_cell, cell_pixel_size)` to tile a unit cell across the simulation grid.  The cell can be loaded with `la.load_phase_file` (CSV) or designed with `la.makedammann2d` (IFTA-designed beam splitter).  Round-trip a designed cell to disk with `la.save_phase_file(path, phase, cell_pixel_size=...)` (self-describing CSV that `load_phase_file` reads back), or persist a full complex field with `la.save_fits_field` / `la.load_fits_field` (FITS, requires the optional `astropy` package).
+
+  **Intuition -- the IFTA "two rooms" ping-pong.**  Designing a beam splitter is a constraint-satisfaction problem with one constraint in each Fourier domain: in the near field the DOE must be *phase-only* (unit amplitude -- you can etch a depth but you cannot make glass amplify light), and in the far field the spots must be *uniform*.  `makedammann2d` enforces them alternately: take the FFT, force the far-field amplitudes toward the target spot array, inverse-FFT, force the near-field amplitude back to 1 (keeping only the phase), repeat.  Each round-trip is a step bouncing between two rooms, each room snapping the field onto its own wall; the phase quantization is tightened over the iterations (annealing-style) so the final cell lands on a fabricable `phaselevels`-level grating.
+
+  **Units (since v4.14.2): `makedammann2d` is SI metres.**  `periodx`, `periody`, `waveln` are now in **metres** (e.g. `periodx=80e-6`, `waveln=1.31e-6`), not micrometres.  Legacy micrometre-scale values (`> 1e-3 m`) trigger a `DeprecationWarning` and are auto-rescaled by `1e-6` under the default `_legacy_units='auto'`; values `> 1 m` raise `ValueError`.  Pass `_legacy_units='SI'` to accept legitimate mm-scale inputs (THz / MMW designs) without rescaling, or `_legacy_units='um'` to opt into the legacy rescale silently.  It returns a **3-tuple** `(nearfield, farfield, (dx, dy))` -- the near field is the *complex* phase-only cell (not a bare phase array), `(dx, dy)` is its pixel pitch in metres -- and accepts `plot=False` to suppress the progress figures and `save_path=...` to write the final quantized phase straight to a `load_phase_file`-compatible CSV.
+
+  ```python
+  # 8x8 splitter at 633 nm, SI metres, headless, saved to disk
+  nf, ff, (cell_dx, cell_dy) = la.makedammann2d(
+      periodx=80e-6, periody=80e-6, waveln=633e-9,
+      diforders=np.ones((8, 8)), phaselevels=8,
+      plot=False, seed=42, save_path='splitter_8x8.csv')
+  phase_cell = np.angle(nf)               # complex near field -> phase
+  mask = la.create_periodic_phase_mask(N, dx, phase_cell, cell_dx)
+  ```
+
 * **DOE plus extra `object_distance`.**  When the `.zmx` carries an `object_distance` (a chain of dummy surfaces / stop / source plane before the first lens), propagate that gap separately before `rx_pre` -- `apply_real_lens` itself does not consume the `object_distance` field.
 
 **Ray-trace path (geometric only).**  When you don't need amplitude or wave-domain phase -- e.g. lens-design optimisation, distortion mapping, edge-frame chief-ray studies through a Dammann splitter -- use `la.apply_doe_phase_traced` instead.  It bends each ray's direction cosines by `m * lambda / Lambda` per the grating equation, replicates the bundle for multiple orders, and feeds back into `la.trace` for the post-grating optics.  This **does not** capture wave-domain amplitude balance or efficiency; for that you need the split-and-inject workflow above.
@@ -291,9 +323,15 @@ result_post = la.trace(split, surfaces[doe_idx + 1:], wl)
 
 ---
 
-## 6. Recipe: thin-grating diffraction efficiency
+## 6. Recipe: grating diffraction efficiency
 
-For design tradeoff studies -- "what duty cycle and depth maximise the first-order efficiency at 1310 nm?", "how does +1 efficiency vary across 1260-1360 nm?" -- LumenAiry provides analytical thin-grating efficiency formulas.
+Sections 1-5 build and *apply* a phase **mask** in the wave domain (a 2-D `exp(i*phi)` array you multiply against a field).  Section 6 instead asks a different question: given a vertical-wall grating *profile*, what fraction of power lands in each diffraction **order**?  That per-order efficiency is the currency of grating-design tradeoffs, and LumenAiry answers it two ways: a fast scalar thin-phase formula (§6a, for first-pass scans) and the native rigorous RCWA / PMM solvers (§6b, for the confirm).
+
+**Aside -- the sawtooth blaze and chromatic dispersion.**  The reason a kinoform or blazed grating works at all is that a *sawtooth* phase ramp that resets by exactly $2\pi$ at each period boundary is, modulo $2\pi$, indistinguishable from a continuous tilt -- so essentially all the light goes into one order (the "blaze" order).  But the $2\pi$ reset is exact only at the design wavelength: at a different $\lambda$ the same etched depth produces a $2\pi\,(\lambda_0/\lambda)$ step, the reset no longer matches, and efficiency bleeds into neighbouring orders.  That wavelength sensitivity is *chromatic dispersion*, and it is precisely why diffractive lenses have strong (and opposite-sign) chromatic aberration compared with refractive ones -- the sweeps below let you quantify it.
+
+### 6a. Fast scalar thin-grating efficiency
+
+For design tradeoff studies -- "what duty cycle and depth maximise the first-order efficiency at 1310 nm?", "how does +1 efficiency vary across 1260-1360 nm?" -- the analytical thin-grating efficiency formula is fast enough to sweep thousands of geometries in milliseconds.
 
 `la.thin_grating_efficiency_1d` (a scalar analytical formula, not rigorous RCWA) returns the diffraction efficiency per order for a 1-D binary phase grating:
 
@@ -334,14 +372,42 @@ eff_plus1 = la.grating_efficiency_vs_wavelength(
 # eff_plus1 has the same shape as wavelengths
 ```
 
-**Important limitations:**
+**Limitations of `thin_grating_efficiency_1d` specifically** (these scope the *scalar* model, not LumenAiry's rigorous solvers -- see §6b):
 
-* **The function is scalar, not rigorous RCWA.**  It's correct and energy-conserving for low-contrast gratings (`n_ridge / n_groove < ~1.3`) and grating periods much larger than the wavelength.  For high-contrast or sub-wavelength gratings (where polarisation and angle-of-incidence effects matter), the results are approximate.
-* **Reflection is always zero.**  A true RCWA calculation would compute non-zero R via S-matrix interface matching; this is not implemented.  For lossless thin phase gratings the approximation is fine, but it's wrong in the high-contrast / deep-grating regime.
-* **The `polarization` argument is ignored.**  It's present for API compatibility with a future full-RCWA implementation but does not affect the current calculation.
-* **1-D only.**  2-D gratings would require block-Toeplitz matrices, not yet implemented.
+* **Scalar, not rigorous.**  It is correct and energy-conserving for low-contrast gratings (`n_ridge / n_groove < ~1.3`) and grating periods much larger than the wavelength.  For high-contrast or sub-wavelength gratings (where polarisation and angle-of-incidence effects matter), the results are approximate -- use `la.rcwa_efficiency_1d` (§6b) instead.
+* **Reflection is set to zero.**  `thin_grating_efficiency_1d` returns `R = 0`; the native S-matrix RCWA solver (`la.rcwa_efficiency_1d` / `rcwa_efficiency_2d`) *does* compute non-zero reflected orders via interface matching -- reach for it when reflection matters.
+* **The `polarization` argument is physically ignored by the scalar model**, but it is no longer silently swallowed: since v5.5.2 the value is validated (`'te'`/`'tm'`, or the `'s'`/`'p'` aliases) and a typo raises `ValueError`.  For genuinely polarization-resolved (TE/TM) results use `la.rcwa_efficiency_1d`, which honours `polarization`.
+* **1-D only.**  This particular function handles a single-axis grating; for 2-D (doubly periodic) rigorous efficiencies use `la.rcwa_efficiency_2d` / `rcwa_efficiency_2d_shapes` or `la.pmm_efficiency_2d` -- all implemented natively (block-Toeplitz / hybrid spectral assembly).
 
-When you need genuine RCWA -- high-contrast metasurfaces, deep gratings, polarisation discrimination, 2-D periodicity -- **escalate to an external library** such as `S4` (Stanford), `inkstone`, `grcwa`, or commercial codes (RSoft, Lumerical FDE/RCWA).  Export the geometry from LumenAiry, run the rigorous solver, and bring the per-order efficiencies back as a lookup table for downstream system simulations.
+**When to trust the scalar formula vs reach for RCWA.**  Rule of thumb: if the grating is *shallow*, *low index-contrast* (`n_ridge/n_groove < ~1.3`), and its period is several wavelengths or more, the light barely notices polarization or the vertical grating walls -- the thin-phase scalar formula is fast and accurate, and you can sweep thousands of duty-cycle/depth combos in milliseconds.  Once the grating becomes *deep*, *high-contrast*, or *sub-wavelength* (period $\sim \lambda$), the field couples strongly between orders and to polarization at the walls -- exactly the regime the native rigorous solvers (`rcwa_efficiency_1d`/`2d`, `pmm_*`) were built for.  Use the scalar formula for first-pass design-space exploration; confirm the winner with `rcwa_efficiency_1d`.
+
+### 6b. Rigorous efficiency: native RCWA and PMM
+
+When you need genuine rigour -- high-contrast metasurfaces, deep gratings, polarisation discrimination, non-zero reflection, 2-D periodicity -- **you do not need to leave LumenAiry**.  v5.14.3 ships a native, validated rigorous grating stack:
+
+* **RCWA (Fourier Modal Method).**  `la.rcwa_efficiency_1d` (1-D binary gratings, planar/conical, TE/TM, Laurent vs Li inverse-rule factorization, optional ASR coordinate-stretch and GPU), `la.rcwa_efficiency_2d` / `rcwa_efficiency_2d_shapes` (2-D crossed gratings), `la.rcwa_jones_1d` / `rcwa_jones_2d` (full Jones / retardance-diattenuation), `la.rcwa_efficiency_vs_wavelength` / `rcwa_jones_vs_wavelength` (dispersion sweeps), convergence helpers `la.rcwa_convergence` / `rcwa_extrapolate`, the segment builders (`binary_grating_segments`, `interdigitated_grating_segments`), and the `la.RCWAStack` OOP API for multilayer stacks.
+* **PMM (Polynomial Modal Method).**  `la.pmm_efficiency_1d` / `pmm_efficiency_2d` / `pmm_jones_1d` / `pmm_jones_2d` and `la.PMMStack` / `PMM2DStack` -- a *non-Fourier* subsectional spectral-element solver with no Gibbs floor at the walls.  Its sweet spot is **slanted** and high-contrast gratings: `la.pmm_efficiency_1d_slanted` handles a tilted grating profile directly, where a Fourier method would have to staircase it.
+
+Same geometry as §6a, now solved rigorously (note: the per-order efficiencies and a *non-zero* reflection both come back):
+
+```python
+orders, R, T = la.rcwa_efficiency_1d(
+    period=2e-6,
+    n_ridge=1.45, n_groove=1.0,      # refractive INDEX (see warning below)
+    n_substrate=1.45, n_superstrate=1.0,
+    depth=1.45e-6, duty_cycle=0.5,
+    wavelength=1.31e-6,
+    polarization='tm',               # honoured: real TM result
+    n_orders=11,
+    formulation='auto')              # 'li' for TM/metals, else 'laurent'
+print(f'R[+1] = {R[orders == 1][0]:.4f}   T[+1] = {T[orders == 1][0]:.4f}')
+```
+
+> **Convention warning -- index vs permittivity.**  The *scalar* entry points (`thin_grating_efficiency_1d`, `rcwa_efficiency_1d`, `pmm_efficiency_1d`) take the refractive **index** `n_ridge`/`n_groove` (with `n = n + i*kappa`, `kappa > 0` for loss).  The **Jones** family (`rcwa_jones_1d`, `pmm_jones_2d`, ...) instead takes the **permittivity** `eps = n**2`.  A wrong-convention value is silently accepted (e.g. `n=2.1` read as `eps=2.1`), so pass `n` to the efficiency functions and `n**2` to the Jones functions.
+
+Useful `rcwa_efficiency_1d` keywords: `formulation` (`'auto'`/`'laurent'`/`'li'` -- the `'li'` inverse rule is strongly preferred for metals / high-contrast TM), `asr_eta` (Granet adaptive spatial resolution, low-order speedup for hard TM/metal cases), `polarization`, `n_orders`, and `use_gpu`.  **All native efficiency entry points are JAX-differentiable** (`rcwa_efficiency_1d` / `pmm_efficiency_1d` dispatch to JAX automatically when handed a JAX array; the legacy `rcwa_efficiency_1d_jax` / `pmm_efficiency_1d_jax` forward to them, and the `jnp`-backed `PMMStack` / `RCWAStack` are differentiable) -- so the same call that scores a grating can be dropped straight into an inverse-design gradient loop.
+
+For the full solver reference -- 1-D vs 2-D, planar vs conical, Laurent vs Li factorization, ASR, convergence/extrapolation, and when to choose RCWA vs PMM -- see [[Function-Reference-RCWA]] and [[Function-Reference-PMM]].  External rigorous codes (`S4`, `inkstone`, `grcwa`, RSoft, Lumerical) remain useful as optional independent **cross-check oracles**, but they are no longer the primary path -- escalate *within* LumenAiry first.
 
 ---
 
@@ -352,4 +418,10 @@ When you need genuine RCWA -- high-contrast metasurfaces, deep gratings, polaris
 * [[Function-Reference-Lenses]] -- `apply_real_lens`, `apply_real_lens_traced`, `apply_real_lens_maslov`.  Each carries a per-function warning about the diffractive silent-drop.
 * [[Function-Reference-Propagation]] -- `angular_spectrum_propagate`, `apply_aperture`, `apply_thin_lens`.
 * [[Function-Reference-Raytrace]] -- `apply_doe_phase_traced` for the geometric ray-trace direction-shift primitive (chief-ray distortion, lens-design optimisation merit functions).
+* [[Function-Reference-RCWA]] -- the native rigorous Fourier Modal Method: `rcwa_efficiency_1d`/`2d`, `rcwa_jones_*`, wavelength sweeps, `RCWAStack`, Laurent vs Li factorization, ASR, convergence helpers, and the segment builders.
+* [[Function-Reference-PMM]] -- the native Polynomial Modal Method (non-Fourier spectral element): `pmm_efficiency_1d`/`2d`, slanted variants, `pmm_jones_*`, `PMMStack`/`PMM2DStack`; the no-Gibbs alternative for slanted / high-contrast gratings.
 * [[Theory-and-Conventions]] -- `exp(-i*omega*t)` time dependence, SI units, sign convention for converging vs diverging wavefronts.
+
+---
+
+> *Verified against v5.14.3.*

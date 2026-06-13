@@ -88,6 +88,26 @@ is exactly $\sin\theta = r/f$ -- the condition Abbe identified as
 necessary for sharp imaging of a small region around the axis.  It
 is also what a properly-corrected microscope objective approximates.
 
+**Which `lens_model` to reach for.**  These four modes are not
+interchangeable -- each is the right tool for a different cone of
+light:
+
+* **`'paraxial'`** -- ordinary slow imaging (f/8 and slower) where
+  no ray strays more than a few degrees off-axis.  The textbook
+  quadratic phase; fastest and the default.
+* **`'nonparaxial'`** -- a *fast* lens (low f-number) or a beam that
+  fills a wide cone.  Keeps the exact $\sqrt{f^2+r^2}$ path length
+  so the edge rays don't accumulate a spurious phase error.
+* **`'aplanatic'`** -- microscope-objective-like jobs where off-axis
+  sharpness matters.  This is the one model that obeys Abbe's sine
+  condition, so a small field *around* the axis (not just the axial
+  point) images cleanly.
+* **`'local_only'`** -- microlens arrays.  Each lenslet must focus
+  straight down its own axis; the off-axis linear-phase term that a
+  decentered paraxial lens would otherwise inject (a parasitic
+  beam-steering tilt) is cancelled, so the array geometry doesn't
+  steal a steer from each cell.
+
 **Why this phase obeys the sine condition.**  Starting from
 $\sin\theta = r/f$ (Abbe's requirement) and imposing
 $\mathrm{OPL}=\text{const}$ along every ray from the pupil edge
@@ -135,8 +155,25 @@ lens at a single $z$-plane.  In practice that requires
 $d \ll z_R$ (lens thickness much less than the Rayleigh range) **and**
 $d \ll f$.  Once either inequality is broken, the in-glass
 diffraction matters, and you need a real-lens model (Section 3) or
-at least the closed-form thick-singlet ``la.apply_spherical_lens``
-that integrates the OPD through the actual glass thickness.
+at least a closed-form thick-singlet helper that integrates the OPD
+through the actual glass thickness:
+
+* ``la.apply_spherical_lens(E_in, R1=..., R2=..., d=..., n_lens=...,
+  wavelength=..., dx=...)`` -- exact OPD through a two-surface
+  *spherical* singlet (naturally captures spherical aberration).
+* ``la.apply_aspheric_lens(E_in, R1=..., R2=..., d=..., n_lens=...,
+  wavelength=..., dx=..., k1=0.0, k2=0.0, A1={4: ...}, A2=...,
+  aperture_diameter=...)`` -- the same closed-form thick-singlet OPD,
+  but each surface now carries the full conic + even-aspheric sag of
+  Section 2 (``k1``/``k2`` conic constants, ``A1``/``A2`` dicts of
+  even-power coefficients keyed by the power of $h$).  This is the
+  thick-element companion to the conic/aspheric sag discussion below;
+  reach for it before the heavier multi-surface real-lens trio of
+  Section 3 when you have a single aspheric singlet.
+
+Both are keyword-only after ``E_in`` (every argument must be named),
+take a numerical ``n_lens`` index at the operating wavelength, and
+return the exit field as a bare array.
 
 > **See also**: [[Physics-III-Free-Space-Propagation]] for the
 > ASM and Fresnel transfer functions that propagate the post-lens
@@ -293,7 +330,66 @@ and each has a regime where it is the correct choice.  Choosing the
 wrong one is one of the easier ways to spend a Tuesday debugging a
 result that looked right.
 
+### Building a prescription
+
+All three real-lens functions consume the same input: a
+**prescription** -- a plain dict describing each surface's radii,
+conic, glass on either side, and the center thicknesses between
+surfaces.  You rarely write that dict by hand.  The public builders
+in `lumenairy.io` produce a ready-to-use prescription from a few
+datasheet numbers:
+
+```python
+import numpy as np
+import lumenairy as la
+
+# A plano-convex singlet (flat back), N-BK7, 1" clear aperture:
+singlet  = la.make_singlet(R1=51.5e-3, R2=np.inf, d=4.1e-3,
+                           glass='N-BK7', aperture=25.4e-3)
+
+# A cemented achromatic doublet (three surfaces, two glasses):
+doublet  = la.make_doublet(R1=33.3e-3, R2=-24.1e-3, R3=-95.3e-3,
+                           d1=9.0e-3, d2=3.0e-3,
+                           glass1='N-BAF10', glass2='N-SF6HT',
+                           aperture=25.4e-3)
+
+# A catalog part by name (returns the same kind of dict):
+doublet2 = la.thorlabs_lens('AC254-050-C')   # f=50 mm cemented achromat
+```
+
+Other builders: `la.make_cylindrical` (one curved + one flat face,
+Section 4), `la.make_biconic` (independent per-axis radii/conics,
+Section 4), and `la.make_off_axis_parabola` (an OAP for the *traced*
+path; routing an OAP through `apply_real_lens` is unsupported because
+its `tilt` field is a full surface-normal angle, not a small linear
+ramp).  Each returns a dict with `'surfaces'`, `'thicknesses'`, and
+`'aperture_diameter'` keys -- the literal format shown in Section 4.
+Hand-built dicts are still accepted; the builders just spare you the
+boilerplate and the sign-convention bookkeeping.
+
 ### Physical picture: three ways to compute the same exit field
+
+All three functions answer the *same* question -- "what does the
+field look like after this glass?" -- and they all return the same
+physical exit field. The only thing that differs is the bookkeeping
+each one uses to get there:
+
+* **`apply_real_lens`** is like reading the surface heights off a
+  contour map and adding up the estimated detours: fast, and a little
+  approximate where the slopes get steep.
+* **`apply_real_lens_traced`** is like physically walking each ray
+  through the glass with a tape measure -- the path length is exact,
+  but you can't walk two different rays into the *same* spot, so the
+  one-to-one map breaks down at a focus.
+* **`apply_real_lens_maslov`** integrates over *launch angles*
+  instead of *positions*, so it stays well-defined even where many
+  rays pile onto one output pixel (a caustic), and it is smooth
+  enough to differentiate.
+
+Rule of thumb: default to `apply_real_lens`; switch to `_traced`
+when you need ray-trace-grade OPD on a multi-surface lens; reach for
+`_maslov` (or its `_jax` twin) at a focus/caustic or inside a
+gradient-based optimizer.
 
 A real lens, between an entrance plane and an exit plane, is a
 sequence of:
@@ -320,11 +416,21 @@ different ways to evaluate it:
    This is `la.apply_real_lens_traced`.
 3. **Phase-space asymptotic (Maslov).**  Trace a Chebyshev-node
    grid of rays from entrance to exit, fit a 4-variable Chebyshev
-   polynomial to the canonical map $(s_1, v_1) \mapsto (s_2, v_2, \text{OPD})$, then evaluate the Maslov integral $E(s_2) = (i \lambda)^{-d/2} \int E_\text{in}(s_1(s_2, v_2)) e^{2\pi i \text{OPD}/\lambda} \lvert\det(\partial s_1 / \partial v_2)\rvert^{1/2}  d^d v_2$ at every output
-   pixel ($d = 2$ for a 2-D simulation; the $(i\lambda)^{-d/2}$
-   prefactor is the standard Maslov / WKB amplitude normalisation,
-   see [[Phase-Space Asymptotic Propagator]] for the derivation
-   and the relation to Van Vleck's 1928 form).  This is
+   polynomial to the canonical map $(s_1, v_1) \mapsto (s_2, v_2, \text{OPD})$, then evaluate the Maslov integral
+
+$$
+E(s_2) \;=\; (i \lambda)^{-d/2}
+\int E_\text{in}\bigl(s_1(s_2, v_2)\bigr) \,
+e^{2\pi i \, \text{OPD} / \lambda} \,
+\left\lvert \det \frac{\partial s_1}{\partial v_2} \right\rvert^{1/2}
+\, d^d v_2
+$$
+
+   at every output pixel ($d = 2$ for a 2-D simulation; the
+   $(i\lambda)^{-d/2}$ prefactor is the standard Maslov / WKB
+   amplitude normalisation, see
+   [[Phase-Space-Asymptotic-Propagator]] for the derivation and the
+   relation to Van Vleck's 1928 form).  This is
    `la.apply_real_lens_maslov`.
 
 ### Math: what makes each different
@@ -368,10 +474,17 @@ the grid (typically sub-nm).  Because this evaluation produces an
 OPL value per *output* pixel rather than per *input* pixel, an
 inverse map ("which input pixel ends up here?") is needed at the
 exit plane -- LumenAiry computes that by Newton-iterating the
-forward ray map using a Chebyshev polynomial fit of OPL($x_e, y_e$).
-The downside: the Newton inversion is not differentiable through
-the SciPy spline routines it uses internally, so it cannot sit
-inside a JAX-autodiff design loop.
+forward ray map.  The forward map is summarised by a fit whose
+type is the `newton_fit` kwarg: the default `newton_fit='polynomial'`
+uses a Chebyshev / total-degree polynomial fit of OPL($x_e, y_e$);
+`newton_fit='spline'` (a SciPy `RectBivariateSpline`) is opt-in.
+The downside: the **numpy** `apply_real_lens_traced` performs this
+Newton solve with numpy/scipy, so its gradient cannot be traced --
+it does not sit inside a JAX-autodiff design loop.  When you need
+the *traced* OPD inside an optimizer, the library ships a pure-JAX
+twin `apply_real_lens_traced_jax` that does the same Chebyshev fit
+and Newton inversion in JAX primitives (see Section "When
+`apply_real_lens_maslov` is correct" and the decision matrix).
 
 The Maslov approach uses neither the thin-element approximation
 *nor* a one-to-one ray map.  It evaluates the asymptotic
@@ -393,7 +506,8 @@ graph TD
   T -->|Yes| C{Will the output plane<br/>be at or near a caustic?}
   C -->|Yes| MAS[apply_real_lens_maslov<br/>caustic-safe]
   C -->|No| J{Inside a JAX autodiff<br/>design loop?}
-  J -->|Yes| MASJAX[apply_real_lens_maslov_jax<br/>differentiable]
+  J -->|Yes, need traced OPD| TRCJAX[apply_real_lens_traced_jax<br/>differentiable, per-pixel OPD]
+  J -->|Yes, near caustic / smooth| MASJAX[apply_real_lens_maslov_jax<br/>differentiable, caustic-safe]
   J -->|No| ACC{Need sub-nm OPD<br/>on doublets or multi-surface<br/>curved interfaces?}
   ACC -->|Yes| TRC[apply_real_lens_traced<br/>per-pixel ray-traced OPL]
   ACC -->|No, fast wave model is fine| RL[apply_real_lens<br/>default path]
@@ -414,7 +528,7 @@ can find your scenario by symptom rather than question order.
 | Strongly-aspheric singlet                | works             | **preferred**            | works                    |
 | Need sub-nm OPD on every pixel           | avoid             | **preferred**            | works                    |
 | Output plane at or near a caustic        | avoid             | avoid (multi-valued map) | **preferred**            |
-| Inside JAX-autodiff design loop          | avoid             | avoid (non-diff Newton)  | **preferred** (`*_jax`)  |
+| Inside JAX-autodiff design loop          | avoid             | use `apply_real_lens_traced_jax` | **preferred** (`*_jax`)  |
 | Fastest possible runtime per call        | **preferred**     | avoid (~3-10x slower)    | works (between the two)  |
 | Smallest grid (coarse `dx`)              | **preferred**     | avoid (Nyquist tight)    | works                    |
 | Compound DOE + refractive stack          | works             | works                    | works (but HFPI is the dispatcher's choice -- see note) |
@@ -424,7 +538,7 @@ can find your scenario by symptom rather than question order.
 above ranks Maslov as "works"; for hard-aperture-containing
 diffractive surfaces inside a refractive stack the master
 dispatcher
-([[Physics-III-Free-Space-Propagation#9-the-propagate-dispatcher]])
+([[Physics-III-Free-Space-Propagation#9-the-propagate-dispatcher-how-auto-decides]])
 routes to `hfpi` instead, which natively handles
 sharp-aperture diffraction.  Maslov's polynomial fit can lose
 accuracy across the DOE phase jump; use it for
@@ -461,13 +575,47 @@ import lumenairy as la
 
 prescription = la.thorlabs_lens('AC254-100-C')  # cemented doublet
 E_out = la.apply_real_lens(
-    E_in, prescription,
+    E_in,
+    prescription=prescription,  # keyword-only: every arg after E_in must be named
     wavelength=1550e-9, dx=4e-6,
     seidel_correction=True,   # adds ray-trace-derived radial OPD correction
     fresnel=False,            # ~4% per uncoated interface; off by default
+    absorption=False,         # bulk attenuation from Im(index); off by default
     use_gpu=True,
 )
 ```
+
+> **Every argument after `E_in` is keyword-only.**  All three
+> real-lens entry points now use `def apply_real_lens(E_in, *,
+> prescription, wavelength, dx, ...)`.  Passing `prescription`
+> positionally (`apply_real_lens(E_in, prescription, ...)`) raises
+> `TypeError`.  Always name it: `prescription=prescription`.
+
+The `fresnel=True` and `absorption=True` flags add physical
+throughput losses: `fresnel` multiplies by the s/p-averaged Fresnel
+amplitude transmission at each surface (~4% loss per uncoated
+air-glass interface), and `absorption` applies bulk attenuation
+$\exp(-2\pi\kappa\, d / \lambda)$ between surfaces from the imaginary
+part of the in-medium index (`get_glass_index_complex`).  Both are
+off by default so the bare call models a perfectly transmissive,
+lossless lens.
+
+**Per-surface realism (decenter / tilt / form error).**  Each
+surface dict in the prescription may carry optional keys that the
+ideal builders leave out: `'decenter'` = $(dx, dy)$ lateral offset
+[m], `'tilt'` = $(t_x, t_y)$ small-angle tilt [rad], `'form_error'`
+= an additive sag map (same shape as the field, e.g. measured figure
+error or a synthetic Zernike), `'clear_aperture'` = a per-surface
+mechanical aperture that vignettes the rim, and `'stop_index'` (top
+level) = which surface holds the aperture stop.  By default
+(`surface_frame=False`) `decenter`/`tilt` are honoured in the
+**field frame** -- the grid is shifted and the tilt is approximated
+as a linear sag ramp $t_x x + t_y y$ (the textbook small-tilt
+alignment-tolerance physics).  Set `surface_frame=True` (v5.2+) to
+instead evaluate each surface's sag in its own rigid-body-rotated
+local frame (full rotation matrix, no small-angle linearisation) --
+the Zemax/Optiland treatment you want for off-axis aspheres and
+decentered parabolas.
 
 The `slant_correction=True` flag is available but rarely
 worthwhile: it replaces the paraxial $(n_2-n_1)\cdot\text{sag}$ OPD
@@ -509,21 +657,59 @@ $$
 where $f$ is the back focal length and $D$ is the pupil diameter.
 Coarser sampling makes the phase unwrap lose cycles at the pupil
 edge, and the ray-trace OPD ends up wrong by integer-wave
-multiples there.  Run `la.check_opd_sampling(prescription, dx,
-wavelength)` before a large `apply_real_lens_traced` call.  If a
-coarser grid is required, use `apply_real_lens` with
+multiples there.  Three pre-/post-flight helpers cover the grid
+decision:
+
+* `la.check_opd_sampling(dx, wavelength, aperture, focal_length)`
+  -- the Nyquist check above.  It does **not** take a prescription;
+  pass the scalars directly and it returns a dict
+  (`'ok'`, `'margin'`, `'dx_max'`, `'phase_per_sample'`,
+  `'recommendations'`).  Get the back focal length from
+  `la.system_abcd_prescription(prescription, wavelength)` (which
+  returns `(abcd, efl, bfl, ffl)`) or `la.lens_abcd(...).bfl`.
+* `la.recommend_grid_for_prescription(prescription, wavelength)`
+  -- picks an `(N, dx)` for you from the prescription apertures
+  (and optional DOE-order spread), rounding `N` up to a power of two.
+* `la.check_grid_vs_apertures(prescription, N, dx)` -- flags any
+  surface whose semi-aperture overflows the grid half-extent (the
+  real-lens functions auto-run this on entry and emit a
+  `UserWarning`).
+
+```python
+import numpy as np
+_, efl, bfl, ffl = la.system_abcd_prescription(prescription, 1550e-9)
+report = la.check_opd_sampling(
+    dx=2e-6, wavelength=1550e-9,
+    aperture=prescription['aperture_diameter'],
+    focal_length=bfl,
+)
+if not report['ok']:
+    print(report['recommendations'])
+```
+
+If a coarser grid is required, use `apply_real_lens` with
 `seidel_correction=True` instead.
 
 ```python
 E_out = la.apply_real_lens_traced(
-    E_in, prescription,
+    E_in,
+    prescription=prescription,  # keyword-only (same as apply_real_lens)
     wavelength=1550e-9, dx=2e-6,
     ray_subsample=4,           # OPL on every 4th pixel, bilinear-interp the rest
+                               #   (default is 8; smaller = finer/slower)
+    newton_fit='polynomial',   # default: Chebyshev fit; 'spline' is opt-in
+    newton_max_iters=None,     # None -> internal default (12 iterations)
     preserve_input_phase=True, # keeps tilts and MLA phase from E_in
     tilt_aware_rays=False,     # default: plane-wave reference launch (see below)
     n_workers=None,            # affinity-aware parallel Newton inversion
 )
 ```
+
+The function returns a bare exit-field ndarray (there is no
+`return_opl` kwarg).  Defaults worth knowing: `ray_subsample=8`
+(coarser than the `4` shown above), `newton_max_iters=None` which
+resolves to the module's internal cap of 12 iterations, and
+`newton_fit='polynomial'`.
 
 The `tilt_aware_rays` flag deserves a footnote because its
 default flipped between releases (`True` in 3.1.2-3.1.3,
@@ -548,21 +734,34 @@ propagator.  Two distinct scenarios:
   has no unique answer; the result is garbage.  Maslov's method
   evaluates the propagator as a phase-space integral over $v_2$ at
   fixed $s_2$, which is well-defined through and across the caustic.
-* **Inside a JAX optimisation loop.**  The Newton inversion in
-  `apply_real_lens_traced` lives in SciPy's `RectBivariateSpline`
-  evaluators, which are not JAX-traceable.  Maslov's evaluation
-  pipeline (Chebyshev fit + quadrature / stationary phase) has a
-  pure-JAX twin `apply_real_lens_maslov_jax` that backpropagates
-  cleanly through the per-surface refraction and the
-  quadrature, so a design objective can be differentiated against
-  surface radii, conics, and thicknesses.
+* **Inside a JAX optimisation loop.**  The numpy
+  `apply_real_lens_traced` does its Chebyshev-fit + Newton inversion
+  with numpy/scipy, so its gradient cannot be traced -- it can't run
+  inside `jax.grad`.  Two pure-JAX propagators close that gap, and
+  which one you want depends on what your output plane looks like:
+  * `apply_real_lens_maslov_jax` -- the JAX twin of the Maslov
+    integral (Chebyshev fit + quadrature / stationary phase).
+    Caustic-safe, smooth through focus, and the right choice when the
+    objective is evaluated at or near a focus.
+  * `apply_real_lens_traced_jax` -- a JAX-traceable per-pixel
+    *ray-traced* propagator: it does the same Chebyshev fit + Newton
+    inversion as `apply_real_lens_traced`, but entirely in JAX
+    primitives (kwargs `ray_subsample`, `cheb_order`, `newton_iters`,
+    `amplitude`, `bandlimit`).  Use it when you want the traced OPD's
+    sub-nm per-pixel accuracy *and* gradients, and the output plane is
+    away from any caustic.
 
-Both modes use the same physics; the JAX version uses
-JAX-native primitives so it can run inside `jax.grad`.
+  Both backpropagate cleanly through the per-surface refraction, so a
+  design objective can be differentiated against surface radii,
+  conics, and thicknesses.
+
+All three real-lens flavours use the same physics; the JAX versions
+just swap in JAX-native primitives so they can run inside `jax.grad`.
 
 ```python
 E_out = la.apply_real_lens_maslov(
-    E_in, prescription,
+    E_in,
+    prescription=prescription,   # keyword-only (same as the other two)
     wavelength=1550e-9, dx=2e-6,
     ray_field_samples=16,        # Cheb-node grid in (h_x, h_y)
     ray_pupil_samples=16,        # Cheb-node grid in (p_x, p_y)
@@ -580,9 +779,15 @@ followed by a tight uniform quadrature in a window around it.
 
 ### Worked example: f/2 doublet, three methods compared
 
-A representative cross-check.  Take a Thorlabs AC127-019-A
-$\lambda = 633$ nm cemented achromat (focal length 19 mm,
-clear aperture 12.7 mm so f/D ~1.5).  Propagate a collimated
+A representative cross-check.  Take a Thorlabs `AC254-050-C`
+cemented achromat (focal length 50 mm, 1" clear aperture so
+f/D ~2) at $\lambda = 1550$ nm -- one of the C-band coated doublets
+actually in `THORLABS_CATALOG` (the C-coated singlets `LA1050-C`,
+`LA1509-C`, `LA1301-C` and doublets `AC254-050-C`, `AC254-100-C`,
+`AC254-200-C` are the current catalog; `la.thorlabs_lens` on any
+other part number raises `ValueError`, so use one of these or
+register your own prescription via `la.make_doublet`).  Build it
+with `la.thorlabs_lens('AC254-050-C')`, propagate a collimated
 flat-top input through the doublet and onto the paraxial focus
 plane.  The OPD residual against the gold-standard sequential
 geometric ray trace:
@@ -606,8 +811,11 @@ you need to differentiate or you're at a caustic.
 > **See also**: [[Phase-Space-Asymptotic-Propagator]] for the
 > derivation of the Maslov integral and the Chebyshev canonical
 > fit; [[Function-Reference-Lenses]] for the complete kwarg list
-> on all three entry points; [[Validation-and-Accuracy]] for the
-> regression-test cross-checks.
+> on all three entry points (and `apply_real_lens_traced_jax`);
+> [[Function-Reference-Prescriptions]] for the prescription builders
+> `make_singlet` / `make_doublet` / `make_cylindrical` /
+> `make_biconic` / `make_off_axis_parabola` that feed them;
+> [[Validation-and-Accuracy]] for the regression-test cross-checks.
 
 ---
 
@@ -666,29 +874,42 @@ E_after = la.apply_cylindrical_lens(
     axis='x',                              # or 'y'
 )
 
-# (b) Builder for a toroidal / anamorphic prescription:
+# (b) Builder for a toroidal / anamorphic prescription.
+#     make_biconic builds a TWO-surface singlet: pass front (R1_x, R1_y)
+#     and back (R2_x, R2_y) radii.  Here the front face is cylindrical
+#     (curved in x, flat in y) and the back face is flat:
 elem = la.make_biconic(
-    R_x=25e-3, R_y=np.inf,                 # cylindrical
-    conic_x=0.0, conic_y=0.0,
-    thickness=3e-3, glass='N-BK7',
-    semi_diameter=12.7e-3,
+    R1_x=25e-3, R1_y=np.inf,                # front: focuses in x
+    R2_x=np.inf, R2_y=np.inf,              # back: flat
+    d=3e-3, glass='N-BK7',
+    conic1_x=0.0, conic1_y=0.0,
+    aperture=25.4e-3,
 )
 
-# (c) Cylindrical helper that produces a single-surface prescription
-#     suitable for la.apply_real_lens / _traced:
+# (c) Cylindrical helper that produces a single-element prescription
+#     suitable for la.apply_real_lens / _traced.  Signature is
+#     make_cylindrical(R_focus, d, glass, axis='x', aperture=25.4e-3):
 presc = la.make_cylindrical(
-    R=25e-3, axis='x', thickness=3e-3,
-    glass='N-BK7', semi_diameter=12.7e-3,
+    R_focus=25e-3, d=3e-3, glass='N-BK7',
+    axis='x', aperture=25.4e-3,
 )
-E_out = la.apply_real_lens(E_in, presc, wavelength=1550e-9, dx=4e-6)
+E_out = la.apply_real_lens(
+    E_in, prescription=presc,              # keyword-only
+    wavelength=1550e-9, dx=4e-6,
+)
 ```
 
-`la.make_biconic` is the general entry point: pass independent
-$R$ and $K$ per axis, and optionally separate `aspheric_coeffs` /
-`aspheric_coeffs_y` dicts.  The resulting surface plugs into any
-of the three real-lens functions in Section 3 without special-casing
-on the caller side; the biconic branch lives inside
-`surface_sag_biconic` and `_surface_sag_xy` / `_surface_sag_derivatives_xy`.
+`la.make_biconic` is the general entry point: it builds a complete
+two-surface biconic singlet from front radii `(R1_x, R1_y)`, back
+radii `(R2_x, R2_y)`, center thickness `d`, glass, and optional
+per-axis conics `conic1_x / conic1_y / conic2_x / conic2_y`.  Pass
+`inf` for any radius to make that axis flat on that face.  The
+resulting prescription plugs into any of the three real-lens
+functions in Section 3 without special-casing on the caller side;
+the biconic sag math lives inside `surface_sag_biconic` and
+`_surface_sag_xy` / `_surface_sag_derivatives_xy`.  (If both axes of
+both surfaces match, the surface is rotationally symmetric -- use
+`la.make_singlet` instead for efficiency.)
 
 ### Anamorphic prescriptions: an example
 
@@ -727,8 +948,9 @@ usual.
 
 > **See also**: [[Physics-IX-Polarization-and-Vector]] for
 > how anamorphic transforms interact with polarisation rotations;
-> [[Function-Reference-Lenses]] for `make_cylindrical`,
-> `make_biconic`, and `apply_cylindrical_lens`.
+> [[Function-Reference-Lenses]] for `apply_cylindrical_lens`;
+> [[Function-Reference-Prescriptions]] for the `make_cylindrical`
+> and `make_biconic` builders.
 
 ---
 
@@ -759,6 +981,24 @@ the axis with a pitch length set entirely by $g$ and $n_0$.
 GRIN rods are everywhere in fibre-coupling because they're flat
 on both ends (easy to bond, easy to polish) yet act as full lenses
 through their internal index gradient.
+
+**A lens with no curved surfaces.**  In an ordinary lens the
+bending all happens abruptly at the two glass surfaces; in a GRIN
+rod the focusing is baked *into the glass* as a radial index ramp,
+so light bends continuously as it travels.  The pitch makes this
+tangible: a ray inside the rod traces a sine wave down the axis,
+and **one full wiggle is one pitch**.  That picture immediately
+explains the standard rod lengths:
+
+* A **quarter-pitch** rod (a quarter of one wiggle) turns a point
+  on its flat front face into a *collimated* beam out the back --
+  exactly what you bond onto a fibre tip to launch its light into
+  free space.
+* A **half-pitch** rod (half a wiggle) relays the front face to the
+  back face at 1:1 magnification, but inverted.
+
+This is why GRIN rods dominate fibre pigtails: the flat faces are
+trivial to polish and glue, yet the rod is a complete lens.
 
 ### Math: paraxial sinusoidal ray paths
 
@@ -869,6 +1109,18 @@ covers most practical cases.
 ## 6. Axicons and conical phase
 
 ### Physical picture
+
+**Why you'd ever want this.**  A normal lens forces a trade-off:
+a tighter focal spot always means a *shorter* in-focus zone -- the
+depth of focus shrinks as the *square* of the spot size.  An axicon
+breaks that trade.  Its central spot size is set by the cone angle
+alone, while the length of the bright line scales with how wide you
+make the *input* beam.  So if you want the **same** narrow hole
+drilled at many depths, you just expand the input beam: the spot
+stays small but the usable line gets longer.  The killer apps follow
+directly -- laser micro-drilling (a constant-diameter hole through
+a thick part), light-sheet and fast volumetric microscopy (a long
+thin illumination line), and long-working-distance alignment.
 
 An **axicon** is a refractive cone -- a glass element with a
 flat back surface and a conical front surface.  Instead of
@@ -984,7 +1236,18 @@ travels nearly normal to the surface.  At larger angles of
 incidence the geometric path through the local glass slab is
 longer (by $1/\cos\theta$) than the axial sag suggests, and the
 two media contribute path lengths weighted by their respective
-obliquities.  The slant-corrected expression is
+obliquities.
+
+**The diagonal-path intuition.**  When a ray hits the surface
+straight-on, the slug of glass it crosses is exactly the sag.  When
+it hits *obliquely*, it cuts diagonally through that same slug, and
+a diagonal is always longer than the straight-down distance -- by
+the factor $1/\cos\theta$, just as walking diagonally across a room
+covers more floor than walking straight to the opposite wall.  The
+paraxial $(n_2-n_1)\cdot\text{sag}$ formula charges each ray for the
+straight-down sag only, so it *undercounts* the path at angle.  The
+slant terms below simply charge each medium for the longer diagonal
+path the ray really traverses.  The slant-corrected expression is
 
 $$
 \boxed{\quad
@@ -1013,9 +1276,12 @@ counted in the reference plane.  Adding both gives the slant OPD.
 
 ### When it matters in practice
 
-LumenAiry exposes this as a kwarg on every real-lens function
-(``slant_correction=True``, default off).  Empirically the
-correction helps in three regimes:
+LumenAiry exposes this on `apply_real_lens` only, as
+``slant_correction=True`` (default off).  The `apply_real_lens_traced`
+and `apply_real_lens_maslov` paths do **not** have this kwarg (and
+passing it raises `TypeError`) -- they compute the exact geometric
+OPL directly, so the slant correction is moot for them.  Empirically
+the correction helps in three regimes:
 
 * **Asymmetric meniscus** singlets where the two surfaces have
   large but unequal slopes -- the obliquity asymmetry between

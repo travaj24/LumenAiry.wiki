@@ -54,6 +54,16 @@ The on-axis case `angle_x = angle_y = 0` is just a constant `A`
 across the grid — useful as a uniformly illuminated pupil, the
 classical starting point for a Fourier-optics imaging problem.
 
+`create_tilted_plane_wave` accepts the angle either in radians
+(`angle_x`, `angle_y`) or in degrees (`angle_x_deg`, `angle_y_deg`);
+when both are given the `*_deg` form wins.  The library is
+converging on `*_deg` as the canonical user-facing angle unit (the
+bare-radian forms will become deprecated aliases), so prefer the
+degree form for human-readable field-angle sweeps.  Note also the
+evanescent guard-rail: if $\sin^2\theta_x + \sin^2\theta_y > 1$ the
+transverse wavevector would exceed $k_0$ and the factory raises
+rather than building a non-propagating field.
+
 Watch the **Nyquist limit**: $|\sin\theta| \le \lambda/(2 dx)$,
 otherwise the linear phase ramp wraps around the grid.  At
 $\lambda = 1.55 \mu\mathrm{m}$ and $dx = 5 \mu\mathrm{m}$ the
@@ -65,7 +75,17 @@ high angles.
 
 A spherical wave from a point at $(x_0, y_0, z_0)$, sampled on the
 plane $z = 0$.  The sign of $z_0$ selects diverging vs converging
-under LumenAiry's $e^{-i\omega t}$ time convention:
+under LumenAiry's $e^{-i\omega t}$ time convention.
+
+**The sign, in plain language.**  Think of $e^{-i\omega t}$ as a
+clock that runs one way.  For an *outgoing* (diverging) wave the
+crests have to move *outward* as time advances, so the spatial
+phase $e^{+ikr}$ must wind the *opposite* way to keep up — the two
+signs cancel along an outgoing crest.  A *converging* wave
+$e^{-ikr}$ has its crests collapsing *inward* toward a focus.  So
+the choice is literally ripples spreading from a pebble dropped
+behind the grid ($z_0 < 0$, diverging) versus ripples rushing
+inward to a point in front of it ($z_0 > 0$, converging).
 
 $$
 r = \sqrt{(x - x_0)^2 + (y - y_0)^2 + z_0^2}
@@ -73,7 +93,7 @@ $$
 
 $$
 E(x, y) = \begin{cases}
-A\,e^{+i k r}/r, & z_0 \le 0 \;\text{(diverging — source before grid)} \\\\
+A\,e^{+i k r}/r, & z_0 \le 0 \;\text{(diverging — source before grid)} \\
 A\,e^{-i k r}/r, & z_0 > 0   \;\text{(converging — focus after grid)}
 \end{cases}
 $$
@@ -135,8 +155,10 @@ Key parameters:
   over which the beam stays roughly collimated; the radius
   doubles to $\sqrt{2} w_0$ at $z = z_R$.
 - **Divergence half-angle** $\theta = \lambda / (\pi w_0)$ — the
-  far-field cone half-angle.  Note $z_R = w_0 / \tan\theta$ for
-  small angles.
+  far-field cone half-angle.  Note $z_R = w_0 / \theta$ *exactly*
+  (substitute $\theta = \lambda/(\pi w_0)$ and $z_R = \pi w_0^2/\lambda$:
+  $w_0/\theta = \pi w_0^2/\lambda = z_R$), and $z_R \approx w_0/\tan\theta$
+  in the small-angle limit.
 - **Wavefront radius of curvature** $R(z) = z [ 1 + (z_R/z)^2 ]$.
 - **Gouy phase** $\psi(z) = \arctan(z/z_R)$ — the
   axial-only phase shift the beam picks up across its waist.
@@ -173,6 +195,12 @@ peak-normalised (historical), and accepts
 `normalize='peak' | 'power' | 'none'`.  Pass `'power'` whenever
 you intend to interfere or compare with HG/LG modes (which are
 power-normalised by default).
+
+`create_gaussian_beam` also takes `use_gpu=True` (threaded through
+`Source.gaussian`): when CuPy is available the field is built
+directly on the GPU, so you never round-trip a large array across
+the PCIe bus before propagating.  See
+[[Function-Reference-Backend]] for the array-backend dispatch.
 
 ---
 
@@ -234,6 +262,17 @@ LG$_{01}$ is the optical "vortex" donut beam; LG$_{0\ell}$ with
 $|\ell| > 0$ has a phase singularity on axis and an intensity
 zero there.
 
+**What the twist physically means.**  An LG beam with azimuthal
+index $\ell$ has a *corkscrew* wavefront: the phase $e^{i\ell\theta}$
+winds $\ell$ full turns around the propagation axis, so the surfaces
+of constant phase spiral forward like a screw thread.  That spiral
+is real, transferable angular momentum — $\ell\hbar$ per photon —
+which the beam can hand to a trapped particle and spin it like a
+tiny waterwheel.  Reach for LG modes when the hardware imposes the
+twist (a spiral phase plate, a $q$-plate, a vortex coronagraph) or
+when you need to *sort* light by how many times it twists (OAM-
+multiplexed communications).
+
 ### When to use which
 
 | Use HG when | Use LG when |
@@ -268,10 +307,11 @@ $|E|^2 dx dy$, which is grid-exact for grids that contain
 the mode (typically $L \ge 4 w_0$ for low orders, more for
 higher orders because tail extent grows roughly like
 $\sqrt{N+1} w_0$).  For modal-asymptotic chains use the
-analytical normalisation built into
-`fit_canonical_polynomials`; the grid integration drifts by
-$\sim 10^{-6}$ on typical grids and faster as the grid clips
-the mode tails.
+analytical normalisation built into `fit_canonical_polynomials`
+(defined in `lumenairy.propagators.asymptotic_canonical_fit` and
+re-exported from `lumenairy.propagators.asymptotic`); the grid
+integration drifts by $\sim 10^{-6}$ on typical grids and faster
+as the grid clips the mode tails.
 
 ---
 
@@ -312,6 +352,15 @@ symptom is high-frequency oscillations at the edge of the
 post-propagation field that decay slowly with grid refinement —
 the kind of thing that looks like a real diffraction effect
 until you double the grid and watch it persist.
+
+**The picture.**  A hard edge is the optical version of a sudden
+cliff.  Fourier optics can only build a field out of a finite set
+of smooth waves, and you cannot make a vertical cliff out of smooth
+waves without overshooting and wobbling right at the lip — exactly
+like a square audio wave rebuilt from a limited number of harmonics
+wiggles near each jump (the Gibbs phenomenon).  Rounding the cliff
+into a ramp (a soft taper) is what kills the wobble; the gentler
+the ramp, the smaller and faster-decaying the rings.
 
 You have two clean fixes.
 
@@ -379,6 +428,15 @@ M^2 = \frac{w_{0,\text{actual}} \theta_\text{actual}}{w_{0,\text{ideal}} \theta_
      = \frac{\pi w_{0,\text{actual}} \theta_\text{actual}}{\lambda}.
 $$
 
+Here $\theta$ is the far-field divergence *half*-angle (the ISO
+11146 convention).  The two expressions above are identical *by
+construction*: the ideal diffraction-limited beam has beam-parameter
+product $w_{0,\text{ideal}}\,\theta_\text{ideal} = \lambda/\pi$, so
+dividing by it is the same as multiplying by $\pi/\lambda$.  In
+words, $M^2$ just measures how many times worse your beam's
+size$\times$divergence is than the best a wave of that wavelength
+can do.
+
 The beam-parameter product $w_0 \theta$ is $z$-invariant for a
 real beam (the Rayleigh range scales such that the product
 stays constant), so $M^2$ is evaluated at the waist on both
@@ -398,6 +456,18 @@ $$
 z_R^{(M^2)} = \frac{\pi w_0^2}{M^2 \lambda}.
 $$
 
+**The embedded-Gaussian trick, intuitively.**  The remarkable fact
+is that a real, messy $M^2$ beam propagates *exactly* like an ideal
+Gaussian of smaller waist $w_e = w_0/M$ — just magnified by $M$ at
+every plane.  So you never have to simulate the messiness directly:
+you propagate a *perfect, small* Gaussian and scale the result up by
+$M$.  The catch is in the word "intensity": a real $M^2 > 1$ beam is
+several modes summed *in intensity*, not in field, so any single
+complex field you write down is only ever an approximation of the
+beam's true divergence — the embedded-Gaussian scaling gets the
+*size* and *divergence* right but cannot reproduce the modal
+interference of the real beam.
+
 You build an $M^2$ beam in LumenAiry by generating an $M^2 = 1$
 Gaussian at the *embedded* waist $w_e = w_0/M$ and scaling the
 grid accordingly — but the field is *not* a single coherent
@@ -405,11 +475,18 @@ Gaussian.  An $M^2 = 2$ beam is an *incoherent* superposition of
 several modes (in the simplest case, $\mathrm{HG}_{00}$ and a
 fraction of $\mathrm{HG}_{10}/\mathrm{HG}_{01}$); coherent
 propagation of "an $M^2 = 2$ beam" only makes sense once you
-commit to a specific mode decomposition.  See
-`lumenairy.analysis.coherence` for the partial-coherence
-machinery; the lab-rule is "if you can't write down the modes,
-treat the beam as Gaussian with the measured $w_0$ and accept the
-$M^2$ error in the divergence prediction".
+commit to a specific mode decomposition.  When you need a genuine
+partially-coherent *source*, the library now ships dedicated
+factories — `create_gaussian_schell_source`,
+`create_schell_model_source`, `create_annular_incoherent_source`,
+and the `PartialCoherenceMCF` (`MCF`) mutual-coherence-function
+class — covered in [§7 below](#7-partial-coherence-sources) and on
+[[Partial-Coherence-Sources]].  (The post-hoc Köhler-/Hopkins-style
+analysis helpers in `lumenairy.analysis.coherence` are still there
+for *decomposing* a measured field.)  The lab-rule remains "if you
+can't write down the modes, treat the beam as Gaussian with the
+measured $w_0$ and accept the $M^2$ error in the divergence
+prediction".
 
 ### Why you over-sample at the source
 
@@ -470,14 +547,50 @@ quantities before you propagate:
 `la.angular_spectrum_propagate` will tell you when its bandlimit
 kicks in if you pass `verbose=True`.  Trust the warning.
 
+### Single-precision sources (memory budgeting)
+
+Every `create_*` factory takes a `dtype=` keyword — `None`
+(the default), `np.complex64`, or `np.complex128`.  `None` resolves
+against the library-global `DEFAULT_COMPLEX_DTYPE`, which you set
+with `la.set_default_complex_dtype(...)` or scope with
+`la.lumenairy_context(...)`.  Choosing `np.complex64` *halves* the
+memory of every field, which matters precisely for the large grids
+this chapter recommends: a single $4096 \times 4096$ complex128
+field is 256 MB, versus 128 MB in complex64.  When you are
+sweeping many sources or holding several intermediate planes on the
+GPU, single precision is often the difference between fitting in
+memory and not — at the cost of $\sim 7$ significant digits instead
+of $\sim 16$.  See [[Function-Reference-Backend]] for the
+precision-vs-memory trade-off discussion.
+
+### Guard-rails the factories enforce
+
+Since v4.14+, the source factories fail *loudly* on physically
+impossible inputs rather than silently producing a NaN-laced or
+inside-out field.  You will get a named error (the message names
+the factory) for: `N <= 0`, `dx <= 0`, `wavelength <= 0`,
+tuple-form `N` where the factory doesn't support it,
+`sigma <= 0` (Gaussian), `mode_field_diameter <= 0` (fiber),
+`cone_angle` outside $(0, \pi/2)$ (Bessel), and a tilt with
+$\sin^2\theta_x + \sin^2\theta_y > 1$ (evanescent plane wave).
+`create_point_source` additionally *warns* when $|z_0| < dx$,
+because then the central pixel sits on the $1/r$ singularity and
+dominates the integrated power (see §1).  Treat any of these as a
+signal that the physical setup, not the code, needs a second look.
+
 ---
 
 ## 5. Source factories beyond Gaussian
 
-LumenAiry ships five non-Gaussian source factories, each with a
-specific lab use case.
+Beyond the Gaussian/HG/LG family, LumenAiry ships a suite of
+non-Gaussian *coherent* source factories — `create_point_source`,
+`create_top_hat_beam`, `create_annular_beam`, `create_fiber_mode`,
+`create_led_source`, `create_bessel_beam`, plus the
+`create_multi_field_sources` batch wrapper — each with a specific
+lab use case.  (The partially-coherent factories are gathered
+separately in [§7](#7-partial-coherence-sources).)
 
-### `create_point_source` — Idealised diverging spherical wave
+### `create_point_source` — Spherical wave (diverging *or* converging)
 
 ```python
 E, x, y = la.create_point_source(
@@ -486,13 +599,19 @@ E, x, y = la.create_point_source(
 )
 ```
 
-The closed-form outgoing spherical wave $A e^{+i k r}/r$ from a
-point at $(x_0, y_0, z_0)$ evaluated at $z = 0$.  Always
-*diverging* under the library's $e^{-i\omega t}$ convention,
-regardless of the sign of $z_0$.  Use cases: PSF impulses,
-hologram playback, the canonical "object point at infinity"
-test, illumination from a fiber tip back-tracked to the launch
-plane.  For $|z_0|$ large enough that the wavefront looks
+The closed-form spherical wave from a point at $(x_0, y_0, z_0)$
+evaluated at $z = 0$.  The sign of $z_0$ selects the wavefront
+curvature (consistent with §1 and with the source code): $z_0 < 0$
+gives the diverging form $A e^{+i k r}/r$ (source *before* the
+grid), while $z_0 > 0$ gives the converging form $A e^{-i k r}/r$
+(focus *after* the grid — the field a perfect lens would lay down
+to focus at distance $z_0$).  Under the library's $e^{-i\omega t}$
+convention $e^{+ikr}/r$ is outgoing and $e^{-ikr}/r$ is incoming,
+so `create_point_source(z0=+f)` actually focuses at $z=+f$ after
+ASM propagation.  Use cases: PSF impulses, hologram playback, the
+canonical "object point at infinity" test, illumination from a
+fiber tip back-tracked to the launch plane.  For $|z_0|$ large
+enough that the wavefront looks
 planar across the grid, prefer `create_tilted_plane_wave` —
 spherical waves with $|z_0| \gg L^2/\lambda$ are numerically
 indistinguishable from plane waves but cost more to construct.
@@ -500,7 +619,9 @@ indistinguishable from plane waves but cost more to construct.
 ### `create_top_hat_beam` — Uniform-intensity flat-top
 
 ```python
-E, x, y = la.create_top_hat_beam(N=1024, dx=5e-6, diameter=5e-3)
+E, x, y = la.create_top_hat_beam(
+    N=1024, dx=5e-6, wavelength=1.55e-6, diameter=5e-3,
+)
 ```
 
 A circular region of uniform amplitude, zero outside.  Use cases:
@@ -564,16 +685,20 @@ output plane — exactly what `la.koehler_image` does for you in
 in lithography simulators, partially-coherent imaging through
 microscope condensers, source modelling for compact luminaires.
 
-**Sampling convention.**  `create_led_source` returns angle
-samples on a uniform-cosine grid in $(\cos\theta_x, \cos\theta_y)$
-— i.e. each $(\angle_x, \angle_y)$ pair carries an *equal*
-solid-angle weight that already absorbs the
-$\cos\theta\,d\Omega$ Lambertian-emission Jacobian.  When you
-sum intensities downstream you can use uniform weights; do
-**not** apply an additional $\cos\theta$ multiplier.  This
-differs from a naive uniform-angle grid (which would
-under-sample the on-axis emission relative to the rim) and
-matches what Köhler illumination calculations expect.
+**Sampling convention.**  `create_led_source` returns the angle
+samples on a uniform grid *over the divergence cone* — concentric
+rings at $\theta = \theta_\text{div}\cdot \text{ring}/3$ for
+`ring = 1, 2, 3`, with $6\,\text{ring}$ azimuthal points per ring
+(1 axial + 6 + 12 + 18 = **37 samples** total).  Each
+$(\theta_x, \theta_y)$ pair is given *unit* weight by the
+downstream integrators (`koehler_image`,
+`extended_source_image`), so the default model is a
+**uniform-radiance disk in angle, not a true Lambertian
+($I \propto \cos\theta$) emitter**.  If you need a genuine
+Lambertian profile you must weight each returned angle by
+$\cos\!\big(\sqrt{\theta_x^2 + \theta_y^2}\big)$ in your own
+intensity sum — the factory does *not* fold the
+$\cos\theta\,d\Omega$ Jacobian in for you.
 
 ### `create_bessel_beam` — Ideal $J_0$ profile
 
@@ -585,7 +710,7 @@ E, x, y = la.create_bessel_beam(
 ```
 
 The closed-form $E \propto J_0(k_r r)$ with
-$k_r = k \sin(\text{cone\\_angle})$.  A mathematically ideal
+$k_r = k \sin(\text{cone\_angle})$.  A mathematically ideal
 Bessel beam has infinite extent and infinite energy — what you
 get on a finite grid is the analytic profile truncated by the
 grid.  In the lab a Bessel-Gauss beam is produced by passing a
@@ -680,8 +805,8 @@ correction:
 
 - $\mathrm{HG}_{mn}$: $D_{4\sigma,x} = 2 w_0 \sqrt{2m + 1}$ and
   $D_{4\sigma,y} = 2 w_0 \sqrt{2n + 1}$ — the two axes scale
-  independently.  ($\mathrm{HG}_{11}$: $D_{4\sigma} = \sqrt{3}\,w_0$
-  on each axis, **not** $\sqrt{5}\,w_0$ as a $\sqrt{2(m+n)+1}$
+  independently.  ($\mathrm{HG}_{11}$: $D_{4\sigma} = 2\sqrt{3}\,w_0$
+  on each axis, **not** $2\sqrt{5}\,w_0$ as a $2 w_0\sqrt{2(m+n)+1}$
   scalar formula would predict.)
 - $\mathrm{LG}_{p\ell}$: the radial second moment is
   $\langle r^2\rangle = (w_0^2 / 2)(2p + |\ell| + 1)$, so the
@@ -696,14 +821,189 @@ modes.
 
 ---
 
+## 7. Partial-coherence sources
+
+Every source in Sections 1-5 produces a single, fully *coherent*
+complex field — one definite phase at every pixel.  Real light is
+often *partially coherent*: a multimode laser, an LED, sunlight
+through a pinhole, or any source whose light wiggles with a phase
+that decorrelates over a finite transverse distance.  You cannot
+capture that with one complex field, because there is no single
+phase — the phase is a *random* quantity with a known correlation.
+
+LumenAiry models this the way coherence theory says you should: not
+with one field but with the **mutual coherence function** (MCF)
+
+$$
+J(\mathbf{r}_1, \mathbf{r}_2)
+   = \big\langle E(\mathbf{r}_1)\, E^{*}(\mathbf{r}_2) \big\rangle,
+$$
+
+the ensemble average of how the field at two points moves together.
+The diagonal $J(\mathbf{r}, \mathbf{r}) = I(\mathbf{r})$ is just the
+intensity; the off-diagonal tells you how *coherently* two points
+share phase.  A **Schell-model** source factorises this as
+
+$$
+J(\mathbf{r}_1, \mathbf{r}_2)
+   = \sqrt{I(\mathbf{r}_1)\, I(\mathbf{r}_2)}\;
+     \mu(\mathbf{r}_1 - \mathbf{r}_2),
+$$
+
+an intensity envelope times a *coherence kernel* $\mu$ that depends
+only on the separation.  For a Gaussian-Schell beam both are
+Gaussians:
+$\mu(\Delta\mathbf{r}) = \exp\!\big(-|\Delta\mathbf{r}|^2 / (2\sigma_g^2)\big)$,
+with $\sigma_g$ the transverse coherence length.
+
+**The intuition.**  Picture the beam as a bundle of independent
+"speckle cells" each about $\sigma_g$ wide, each with its own random
+phase, all sharing the same intensity envelope.  When
+$\sigma_g \gg w_0$ the whole beam is one cell — fully coherent, an
+ordinary Gaussian.  When $\sigma_g \ll dx$ every pixel is its own
+cell — fully incoherent, like a frosted-glass lamp.  Real sources
+live in between.
+
+### How the factories return it
+
+The three factories below build a partially-coherent source by
+drawing an **ensemble** of random-phase realisations whose
+*average* two-point correlation is exactly the Schell kernel.  Each
+factory has the same return contract, governed by `return_kind`:
+
+- `return_kind='ensemble'` (the default) returns the 4-tuple
+  `(E_ensemble, dx, dy, wavelength)`, where `E_ensemble` is a
+  `(n_realizations, Ny, Nx)` complex array.  You propagate each
+  realisation through a *coherent* propagator and average the
+  intensities; `la.propagate_ensemble(E_ensemble, dx=..., wavelength=..., propagator='asm', z=...)`
+  does exactly that and returns the partial-coherence intensity
+  $I(\mathbf{r}) = \langle |E_k(\mathbf{r})|^2\rangle_k$.
+- `return_kind='mcf'` returns a `PartialCoherenceMCF` object (see
+  below) for direct inspection of $J$ and its coherent modes.
+
+Note this is **not** the `(E, x, y)` shape of the coherent
+factories — these return a 3-D ensemble plus the grid metadata.
+
+```python
+import lumenairy as la
+
+# Gaussian-Schell: Gaussian envelope (w0) + Gaussian coherence (sigma_g)
+E_ens, dx, dy, wl = la.create_gaussian_schell_source(
+    N=256, dx=5e-6, wavelength=1.55e-6,
+    w0=1e-3, sigma_g=0.3e-3,      # partially coherent
+    n_realizations=64, seed=0,
+)
+
+# Average intensity after 50 mm of free space:
+I_partial = la.propagate_ensemble(
+    E_ens, dx=dx, wavelength=wl, propagator='asm', z=0.050,
+)
+```
+
+`create_gaussian_schell_source` recovers both limits cleanly: take
+`sigma_g >> w0` for the coherent Gaussian, `sigma_g << dx` for the
+fully incoherent disk.
+
+`create_schell_model_source` is the same machinery with a
+*user-supplied* intensity profile instead of a Gaussian envelope —
+pass any non-negative `(N, N)` array as `intensity_profile` and a
+scalar `coherence_length`:
+
+```python
+import numpy as np
+I_profile = np.ones((256, 256))          # any non-negative (N, N) map
+E_ens, dx, dy, wl = la.create_schell_model_source(
+    N=256, dx=5e-6, wavelength=1.55e-6,
+    intensity_profile=I_profile,
+    coherence_length=0.2e-3,
+    n_realizations=64, seed=0,
+)
+```
+
+### `create_annular_incoherent_source` — incoherent ring
+
+A *spatially-incoherent* ring source: the amplitude is the unit-norm
+annular indicator, but each pixel carries an independent
+uniform-$(-\pi, \pi)$ phase, so the source is incoherent down to the
+pixel scale (the classic "finite source size for partial-coherence
+integration").
+
+```python
+E_ens, dx, dy, wl = la.create_annular_incoherent_source(
+    N=256, dx=5e-6, wavelength=1.55e-6,
+    inner_radius=1e-3, outer_radius=2.5e-3,   # RADII, keyword-only
+    n_realizations=64, seed=0,
+)
+```
+
+> **API trap.**  This factory takes `inner_radius` / `outer_radius`
+> (radii, keyword-only), whereas the *coherent* `create_annular_beam`
+> (§5) takes `inner_diameter` / `outer_diameter` (diameters).  They
+> are different functions for different physics — one is an incoherent
+> ring source, the other a deterministic coherent annular field — and
+> they take radii vs diameters respectively.  Mixing them up gives a
+> ring twice (or half) the size you intended.
+
+### The `PartialCoherenceMCF` (`MCF`) object
+
+With `return_kind='mcf'`, the factories return a
+`PartialCoherenceMCF` (aliased `la.MCF`) — the materialised mutual
+coherence function.  Its storage adapts to grid size:
+
+- **Dense** for small grids (`Ny*Nx <= max_full_N**2`, default
+  `max_full_N=64`): the full $(N_\text{pix} \times N_\text{pix})$
+  matrix `J_full`, exact and directly queryable.
+- **Modal** (coherent-mode / Karhunen-Loeve decomposition) above
+  that: the leading $K$ eigenmodes and eigenvalues such that
+  $J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_k \lambda_k\,
+  \phi_k(\mathbf{r}_1)\,\phi_k^{*}(\mathbf{r}_2)$, built by SVD of
+  the ensemble (default truncation keeps 99% of the eigenvalue
+  mass).  This avoids ever forming the dense $J$ for large $N$.
+
+```python
+mcf = la.create_gaussian_schell_source(
+    N=64, dx=5e-6, wavelength=1.55e-6,
+    w0=1e-3, sigma_g=0.3e-3, n_realizations=128,
+    return_kind='mcf',
+)
+I = mcf.intensity()                       # (Ny, Nx) intensity diagonal
+mu = mcf.coherence_at(32, 32, 40, 32)     # complex coherence factor |mu|<=1
+modes, eigvals = mcf.coherent_modes()     # KL decomposition of J
+```
+
+`intensity()` returns the diagonal $I(\mathbf{r})$; `coherence_at`
+returns the complex coherence factor
+$\mu = J(\mathbf{r}_1, \mathbf{r}_2)/\sqrt{I_1 I_2}$ (with
+$|\mu| \le 1$ by Schwarz, $|\mu|=1$ fully coherent, $|\mu|=0$ fully
+incoherent); `coherent_modes()` returns the orthonormal modes and
+their eigenvalues.  The `Source.gaussian_schell` and
+`Source.schell_model` classmethods are thin wrappers over the two
+Schell factories — note they return the same ensemble 4-tuple (or
+`PartialCoherenceMCF`), **not** a `Source`, because a 3-D ensemble
+deliberately breaks the 2-D-field `Source` invariant.
+
+The full API surface (every kwarg, the modal-vs-dense thresholds,
+the coherent-mode contracts) lives on [[Partial-Coherence-Sources]].
+
+---
+
 ## Appendix A. The Source dataclass
 
 The `lumenairy.Source` dataclass wraps a field + metadata for
-chainable propagation.  The **canonical API tables** for `Source`
-and the related `PropagationResult` live in
+chainable propagation.  `Source.propagate(...)` returns a **new
+`Source`** on the (possibly resampled) output plane — *not* a
+`PropagationResult`.  The top-level `la.PropagationResult` is a
+separate, unified one-call result container returned by the
+system-level entry points (`la.evaluate`, `propagate_through_system`)
+that bundles `.field`, `.dx`, `.history`, and `.metadata`; it is a
+different object from the chainable `Source`.  The **canonical API
+tables** for both live in
 [Function-Reference-Sources](Function-Reference-Sources#source);
 this appendix only shows the ergonomic version of the worked
-example above:
+example above.
+
+Because `propagate` returns a `Source`, you can chain calls — each
+hop appends `->{method}` to the name for trace-ability:
 
 ```python
 import lumenairy as la
@@ -713,17 +1013,22 @@ src = la.Source.gaussian(
     name='collimated input',
 )
 
-# Propagate 100 mm through free space:
-focused = src.propagate(method='asm', z=0.100)
-# Through a thin lens, then to its focal plane:
-focused = src.propagate(method='gbd', prescription=lens_rx)
+# Chain: 50 mm of free space, then through a thin lens to its focal plane.
+focused = (
+    src
+    .propagate(method='asm', z=0.050)
+    .propagate(method='gbd', prescription=lens_rx)
+)
 
 print(focused.name)        # 'collimated input->asm->gbd'
-print(focused.shape)        # (2048, 2048)
+print(focused.shape)       # (2048, 2048)
 ```
 
-The factory does the $\sigma = w_0 / \sqrt{2}$ translation
-internally, so you pass the more physical $w_0$.
+A single hop appends just one method tag — e.g.
+`src.propagate(method='asm', z=0.050).name` is
+`'collimated input->asm'`.  The factory does the
+$\sigma = w_0 / \sqrt{2}$ translation internally, so you pass the
+more physical $w_0$.
 
 ## Appendix B. Sampling tables for common beams
 
@@ -743,9 +1048,9 @@ checks in Section 4 against your *specific* geometry.
 
 When the source is partially-coherent (a multimode laser, an LED
 with a finite spatial-coherence width), you cannot represent it
-with a single complex field.  The library's approach is to
-generate a *list* of coherent modes, propagate each independently,
-and sum *intensities* at the output:
+with a single complex field.  If you already know the *modes* and
+their power weights, the direct approach is to generate that list,
+propagate each independently, and sum *intensities* at the output:
 
 ```python
 import numpy as np
@@ -765,8 +1070,18 @@ for E, weight in modes:
     I_total = I_total + weight * np.abs(E_out)**2
 ```
 
-See [[Function-Reference-Analysis#coherence]] for the dedicated
-partial-coherence helpers and Köhler-style integration.
+When you *don't* have an explicit modal list — you only know a
+coherence length, or a generic intensity profile — reach for the
+native partial-coherence *source* factories in
+[§7](#7-partial-coherence-sources)
+(`create_gaussian_schell_source`, `create_schell_model_source`,
+`create_annular_incoherent_source`) and propagate the resulting
+ensemble with `la.propagate_ensemble`, which automates exactly the
+loop-and-sum-intensities pattern above.  See
+[[Partial-Coherence-Sources]] for the full MCF / coherent-mode API,
+and [[Function-Reference-Analysis#coherence-and-partial-coherence-imaging]]
+for the post-hoc coherence-*analysis* helpers and Köhler-style
+integration.
 
 ---
 
@@ -780,6 +1095,9 @@ partial-coherence helpers and Köhler-style integration.
   modal asymptotic propagator.
 - [[Function-Reference-Sources]] — full API surface for all the
   factories in this chapter.
+- [[Partial-Coherence-Sources]] — the Schell-model / MCF
+  subsystem (§7) in full: ensemble-vs-`mcf` contracts, the
+  `PartialCoherenceMCF` storage forms, coherent-mode decomposition.
 - [[Function-Reference-Backend]] — `set_fft_threads`, GPU opt-in,
   array-backend dispatch.
 - [[Theory-and-Conventions]] — single-page conventions cheat-sheet.
@@ -794,6 +1112,11 @@ partial-coherence helpers and Köhler-style integration.
   `lumenairy.create_led_source`,
   `lumenairy.create_bessel_beam`,
   `lumenairy.create_multi_field_sources`,
+  `lumenairy.create_gaussian_schell_source`,
+  `lumenairy.create_schell_model_source`,
+  `lumenairy.create_annular_incoherent_source`,
+  `lumenairy.PartialCoherenceMCF` / `lumenairy.MCF`,
+  `lumenairy.propagate_ensemble`,
   `lumenairy.apply_aperture`,
   `lumenairy.apply_gaussian_aperture`,
   `lumenairy.Source`.

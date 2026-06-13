@@ -43,13 +43,16 @@ What you see on first launch:
 
 * Top strip: workspace tabs **Design / Optimize / Analysis /
   Wave Optics / Tolerancing / Materials**.  Click a tab to switch
-  the visible docks.  `Ctrl+1` … `Ctrl+6` jumps directly to the
-  six tabs; `Ctrl+7` … `Ctrl+9` are reserved for future tabs and
-  are no-ops today.
-* Top docks: **2D Layout** is present in every workspace except
-  Materials; **3D Layout** is only in the Design workspace by
-  default.  Both can be added to any workspace via the dock
-  selector — see the default-docks table below.
+  the visible docks.  `Ctrl+N` jumps directly to the *N*-th
+  workspace tab (so `Ctrl+1` … `Ctrl+6` reach the six default
+  tabs); indices past the last tab do nothing.  If you add a 7th+
+  workspace, `Ctrl+7` and beyond start working for them.
+* Top docks: as of the 3.7.10 workspace reorg, **2D Layout** and
+  **3D Layout** are both Design-only by default — every other tab
+  drops the layout dock so its headline tool (Optimizer, Wave
+  Optics, Tolerance, …) gets the dominant space.  Either layout
+  can still be added to any workspace via the dock selector — see
+  the default-docks table below.
 * Centre: **Element Table** + **Surface Detail Panel** — the
   prescription editor.  Top half lists elements; bottom half shows
   the surfaces of the selected element (or a source-row form when
@@ -94,13 +97,23 @@ System Data, Library.
 6. **Save the design.**  `Ctrl+S` writes a self-contained JSON
    describing prescription + source + optimization variables.
    *File > Export Prescription…* writes the prescription dict in
-   the canonical schema (read it back from a script via
-   `la.load_prescription`).  *File > Export Python Sim Script…*
-   emits a standalone Python script that reproduces the system.
+   the canonical schema.  To read it back in a script, `json.load`
+   the file and feed the dict to a top-level helper — e.g.
+   `la.trace_prescription(p, ...)` to trace it or
+   `la.surfaces_from_prescription(p)` to build the surface list
+   (there is no top-level `la.load_prescription`; that name exists
+   only as a method of the GUI's `SystemModel`, i.e.
+   `model.load_prescription(p)` in the REPL).  *File > Export Python
+   Sim Script…* emits a standalone Python script that reproduces
+   the system.
 
 Autosave fires after every edit (debounced 1 s) to
 `~/.lumenairy/last_session.json`; *Edit > Restore Last Session*
-brings it back after a crash.
+brings it back after a crash.  *Preferences > Auto-retrace* sets
+how aggressively the trace refreshes: **On every edit** (the
+default — a 200 ms debounced re-trace after each change), **Geometric
+only** (skip the wave-optics leg so big edits stay snappy), or
+**Manual** (nothing re-traces until you press `Ctrl+T`).
 
 ## Workflow: optimize a design
 
@@ -136,6 +149,20 @@ toggle** in the Optimizer's Compute Backend group.  The wave leg
 routes through `apply_real_lens_traced_jax` and `design_optimize`'s
 `jac='auto'` builds analytic Jacobians for JAX merit terms.
 
+*Why flip it?*  Normally the optimizer measures each variable's
+effect by nudging it and re-running the whole simulation (finite
+differences) — cheap for a handful of knobs, but slow and noisy
+when there are many, because the cost grows with the number of
+variables and the answer is only as good as the nudge step you
+chose.  With JAX on, the wave propagator is *differentiable*, so the
+gradient of every merit term with respect to *every* variable comes
+out of a single backward pass — the cost is roughly one extra
+forward-run regardless of how many knobs there are.  Reach for it
+when you have many free parameters (freeform polynomial
+coefficients, multi-element spacings) or a wave merit (Strehl, RMS
+wavefront) whose tiny gradients finite differences struggle to
+resolve cleanly.
+
 ## Workflow: analyze a finished design
 
 **Workspace tab: Analysis.**  Default docks are 2D Layout, Spot
@@ -166,6 +193,16 @@ One-keystroke launchers from the *Analysis* menu:
   image distance, image-plane RMS WFE, Strehl.
 * **Caustic Diagnostic** dock plots `det(J)` along the chief-ray
   axis with caustic crossings ranked by Maslov index.
+  *Reading it:* `det(J)` is the local stretch factor of the ray
+  bundle's cross-section — how much area a small patch of rays
+  spans as it propagates.  Where it crosses zero the bundle
+  momentarily collapses to a line or a point: that is a caustic, a
+  focus.  The Maslov index counts how many such focal crossings a
+  ray has already passed through, which is exactly the bookkeeping
+  the asymptotic propagators need to keep the phase correct (each
+  focus adds a known phase jump).  So this dock really answers
+  "*where, and how many times, does the beam focus along the axis,
+  and is my propagator handling each focus correctly?*"
 
 ## Workflow: high-contrast imaging
 
@@ -182,11 +219,29 @@ The Wave Optics dock is the centre of gravity.  Two tabs:
   complex128).  Method dropdown covers ASM, Fresnel, Fraunhofer,
   Rayleigh-Sommerfeld, SAS, Fresnel MFT, Fraunhofer MFT, ASM MFT,
   GBD, HFPI, Huygens-Fresnel, Subaperture.  Lens-model dropdown
-  picks `apply_thin_lens` / `apply_real_lens` /
-  `apply_real_lens_traced` / `apply_real_lens_maslov`.  Memory-aware
-  forecast strip warns before infeasible runs; it drives
-  `estimate_op_memory` from [[Function-Reference-Memory]] so the
-  same forecast is scriptable for headless batch runs.
+  picks `ASM phase-screen (fastest)` / `apply_real_lens` /
+  `apply_real_lens_traced` / `apply_real_lens_maslov` (the first is
+  the inline ASM phase-screen path, not a separate thin-lens
+  function).  Memory-aware forecast strip warns before infeasible
+  runs; it drives `estimate_op_memory` from
+  [[Function-Reference-Memory]] so the same forecast is scriptable
+  for headless batch runs.
+
+  *What the preset knobs mean.*  **N** is the grid sampling — how
+  many pixels across the field; a bigger N resolves a finer field
+  but costs roughly *N²* in both memory and time, so doubling N
+  quadruples the bill.  **dx** is the pixel pitch — a smaller dx
+  resolves steeper phase ramps (high-angle rays), but the simulated
+  window is `N·dx`, so shrinking dx without raising N shrinks the
+  physical aperture you can fit.  **complex64 vs complex128** trades
+  about 2× speed and memory for single- vs double-precision phase
+  accuracy — fine for previews, but single precision can lose the
+  last nanometre of OPD.  **Bandlimit** suppresses the aliased
+  high-angle content that the angular-spectrum (ASM) transfer
+  function would otherwise wrap back into the window as spurious
+  energy.  Rule of thumb: *Fast preview* to frame the problem and
+  iterate, *Production* for a design review, and *Sub-nm
+  validation* only when you are chasing OPD at the nanometre level.
 * **Custom MHS chain** — drives `lumenairy.MhsPipeline.from_prescription`
   directly: per-subdomain method, pre/post free-space distances,
   build pipeline, run.  Use it for advanced chained-domain
@@ -215,7 +270,11 @@ Tolerance, Sensitivity.
 1. **Rank what matters.**  Open the Sensitivity dock and pick an
    output metric (RMS spot, EFL, Strehl, ...).  The bar chart
    shows `d(merit)/d(var)` for every registered optimisation
-   variable.
+   variable.  Physically, each bar is how far the output metric
+   moves per unit change of that one knob, so the tallest bars are
+   the surfaces and spacings the shop must hold tightest — this is
+   your tolerance budget, telling you where the precision (and
+   money) needs to go *before* you ever run a Monte Carlo.
 2. **Set per-knob 1σ tolerances** in the Tolerance dock — radius
    (%), thickness (mm), decenter (mm).
 3. **Run Monte Carlo.**  The trials run in a background thread;
@@ -259,23 +318,35 @@ Detail Panel `Glass` cell to assign it.
 
 ## Reference: dock inventory by workspace
 
-Default workspaces:
+Default workspaces (as of v5.14.3, from
+`lumenairy/ui/workspace.py` `DEFAULT_WORKSPACES`,
+`DEFAULTS_REVISION=7`):
 
 | Workspace | Default docks |
 |---|---|
-| **Design** | 2D Layout · 3D Layout · System Data · Library |
-| **Optimize** | 2D Layout · Optimizer · Sliders |
-| **Analysis** | 2D Layout · Spot Diagram · Ray Fan / OPD · System Data · PSF / MTF |
-| **Wave Optics** | 2D Layout · Wave Optics · Zernike · Interferometry |
-| **Tolerancing** | 2D Layout · Tolerance · Sensitivity |
-| **Materials** | Materials · Glass Map |
+| **Design** | System Data · 2D Layout · 3D Layout · Library · Snapshots |
+| **Optimize** | Optimizer · Sliders · Spot Diagram · Ray Fan / OPD · PSF / MTF · System Data · Snapshots |
+| **Analysis** | Spot Diagram · Ray Fan / OPD · PSF / MTF · Distortion · Spot vs Field · Field Browser · Footprint · Through-focus · Caustic |
+| **Wave Optics** | Wave Optics · Zernike · Phase Retrieval · Interferometry · Jones Pupil · Partial Coherence |
+| **Tolerancing** | Tolerance · Sensitivity · Spot Diagram · Optimizer · Multi-Config · Diagnostics |
+| **Materials** | Materials · Glass Map · System Data · Optimizer |
+
+The 3.7.10 reorg made **2D Layout** and **3D Layout** Design-only
+by default: every other tab drops the layout dock (the central
+prescription editor is always visible and gives the same geometric
+orientation) so each tab's headline tool dominates the space.
 
 Every other dock is **available** but **not opened by default** in
 any workspace.  Add the ones you want via *View > Configure
-Workspace Docks…*.  All specialty docks are also reachable from
-the *View* menu's flat toggle list, organised into four groups:
-Layouts & overview, Geometric analysis, Wave optics & specialty,
-Materials & utilities.
+Workspace Docks…*.  Most specialty docks also appear in the *View*
+menu's flat toggle list, organised into four groups: Layouts &
+overview, Geometric analysis, Wave optics & specialty, Materials &
+utilities.  The seven v5.4 workflow docks (Coronagraph workflow,
+AO closed loop, Operator algebra, Thin-film coatings, Wavefront
+map, Chebyshev fit, Log viewer) are an exception — they are
+registered but have **no** View-menu toggle and no Analysis-menu
+entry, so the only way to surface them is *View > Configure
+Workspace Docks…*.
 
 ### Specialty docks
 
@@ -320,19 +391,72 @@ links below show the script-level entry point each dock wraps.
 * **Shack-Hartmann** — virtual MLA wavefront sensor on the most
   recent wave-optics focal field; drives `shack_hartmann` from
   [[Function-Reference-Adaptive-Optics]].
+* **AO closed loop** (objectName `ao_closed_loop`) — the full
+  deformable-mirror / wavefront-sensor / leaky-integrator control
+  loop, with a live residual-error plot.  Where the Shack-Hartmann
+  dock *measures* a wavefront, this dock *corrects* it iteratively;
+  drives `ao_closed_loop` from [[Function-Reference-Adaptive-Optics]].
+  Reachable only via *View > Configure Workspace Docks…*.
 * **LG Aberration Tensor** — Laguerre-Gauss aberration tensor
   heat-map with Seidel-equivalent labels; drives `aberration_tensor`
   / `lg_seidel_label` from [[Function-Reference-Asymptotic]].
-* **RCWA Grating** — 1-D thin-grating efficiency (scalar
-  approximation, not genuine RCWA — see 4.4 rename in
-  [[Release-Notes]] §4.4.0) with wavelength-sweep plot; drives
+* **Thin grating** (objectName `thin_grating`) — 1-D thin-grating
+  efficiency with a wavelength-sweep plot; drives
   [`thin_grating_efficiency_1d`](Function-Reference-Analysis#rcwa-adjacent-grating-analysis)
-  + `grating_efficiency_vs_wavelength`.
+  + `grating_efficiency_vs_wavelength`.  This dock is a *scalar*
+  thin-element approximation — fast, but it does not solve
+  Maxwell's equations across the grating.  For rigorous diffraction
+  the library now ships a full native RCWA subsystem
+  (`rcwa_efficiency_1d` / `rcwa_efficiency_2d`, `RCWAStack`,
+  `RCWAResult`, `rcwa_convergence`) and a polynomial-modal-method
+  (PMM) subsystem (`pmm_efficiency_1d` / `pmm_efficiency_2d`,
+  `PMMStack`, `PMM2DStack`, `pmm_jones_1d` / `pmm_jones_2d`, plus
+  slanted / segmented / dispersive-sweep variants).  The GUI dock
+  still wraps only the scalar `thin_grating_efficiency_1d`, but the
+  rigorous solvers are one import away in scripts — see
+  [[Function-Reference-RCWA]] and [[Function-Reference-PMM]].
 * **Snapshots** — name-and-save designs in-session for A/B
   comparison (`Ctrl+B`).
 * **Python Console (REPL)** — interactive console with `model`,
   `np`, `plt`, `result` (most recent `TraceResult`), `wave` (most
   recent wave-optics result), and `la` (lumenairy) pre-bound.
+
+The remaining docks were added in the v5.4 line and, as noted
+above, are reachable only through *View > Configure Workspace
+Docks…* (no View-menu toggle):
+
+* **Coronagraph workflow** (objectName `coronagraph`) — a 4-stop
+  high-contrast chain (apodised pupil → Lyot focal-plane mask →
+  Lyot stop → image plane) with a live log-scale contrast curve.
+  It threads the most recent Wave Optics result through
+  `apply_apodized_pupil` / `apply_lyot_focal_plane_mask` /
+  `apply_vortex_phase_mask` / `apply_lyot_stop`; see
+  [[Function-Reference-Coronagraphs]].
+* **Operator algebra** (objectName `algebra`) — surfaces
+  `lumenairy.algebra` (eight operator kinds) as an editable operator
+  *chain* with a tree view, a live ABCD-matrix display, save / load
+  of a chain, and a "from prescription" populator
+  (`Operator.from_prescription` / `CompositeOperator`).  Think of it
+  as a symbolic bench where each element is a matrix you can compose
+  and inspect; see [[Function-Reference-Operator-Algebra]].
+* **Thin-film coatings** (objectName `coatings`) — a stack editor
+  with a substrate dropdown, an R(λ) reflectance sweep, and AR /
+  Bragg-HR quick templates over `elements/coatings.py`.  It also
+  feeds the right-click *Edit AR coating…* surface editor; see
+  [[Function-Reference-Materials-and-Coatings]].
+* **Wavefront map** (objectName `wavefront_map`) — a 2-D OPD map
+  with OPD-source / units / aperture-overlay controls and a live
+  hook that refreshes on each optimiser iteration, so you can watch
+  the wavefront flatten as the design converges.
+* **Chebyshev fit** (objectName `chebyshev_fit`) — fits measured
+  `z(x, y)` profilometer / interferometer data to 2-D Chebyshev
+  coefficients via `chebyshev_fit_2d`, turning a measured surface
+  into a freeform-surface description you can drop back into the
+  prescription.
+* **Log viewer** (objectName `log_viewer`) — a filterable telemetry
+  view of per-Newton / per-SciPy-iteration / per-Monte-Carlo-trial
+  progress with CSV export; reach for it to see *why* an optimise
+  or tolerance run behaved the way it did.
 
 ### Element Table — right-click context menu
 
@@ -350,26 +474,41 @@ links below show the script-level entry point each dock wraps.
 
 ### Menu reference
 
-* **File** — New, Open Prescription File…, Save Design (JSON),
-  Save Design As… (JSON), Open Design (JSON), Open Demo Lens,
-  Export Prescription…, Export Python Sim Script…, Quit.
+The menubar order is **File, Edit, Insert, Analysis, View,
+Preferences, Options, Tools, Help** (Options precedes Tools).
+
+* **File** — New, Open Prescription File…, Load Thorlabs Lens…,
+  Save Design (JSON), Save Design As… (JSON), Open Design (JSON),
+  Open Demo Lens, Export Prescription…, Export Python Sim Script…,
+  Quit.
 * **Edit** — Undo, Redo, Save Snapshot, Restore Last Session.
-* **Insert** — Lens, Mirror, DOE, Source presets (plane wave /
-  Gaussian / Gaussian aperture / top-hat / fiber-mode / point
-  source), Thorlabs Catalog (grouped by family + EFL), Repeat last
-  insert, Delete element, Find nearest Thorlabs part…
+* **Insert** — Lens, From Template (Cemented doublet F/4.5 EFL
+  100 mm / Plossl eyepiece 25 mm / Petzval objective F/2.8 / Kepler
+  telescope 3× afocal / 4-f relay), Mirror, DOE, Source presets
+  (plane wave / Gaussian / Gaussian aperture / top-hat / fiber-mode
+  / point source), Thorlabs Catalog (grouped by family + EFL),
+  Repeat last insert, Delete element, Find nearest Thorlabs part…
 * **Analysis** — Retrace, F5..F10 launchers, the analysis docks,
   Custom MHS chain.
-* **View** — Configure Workspace Docks…, per-dock toggles in four
-  groups, Workspace submenu, Colors, Theme.
-* **Preferences** — Units, Auto-retrace mode, Error-routing policy.
-* **Tools** — Scale system…, Find nearest Thorlabs part…, Quick
-  Zernikes from ray-trace OPD, Chromatic focal shift…
+* **View** — Configure Workspace Docks…, Reset to Default Layout,
+  per-dock toggles in four groups, Workspace submenu, Compact Mode,
+  Colors, Theme.
+* **Preferences** — Units, Auto-retrace mode (On every edit /
+  Geometric only / Manual), Error-routing policy.
 * **Options** — Lens function options… (per-function kwarg
   overrides).
+* **Tools** — Scale system…, Find nearest Thorlabs part…, Quick
+  Zernikes from ray-trace OPD, Chromatic focal shift…
 * **Help** — Command Palette (Ctrl+K), Keyboard Shortcuts, What's
   New…, GUI README…, Examples folder…, Wiki / Documentation,
   Report a Bug, About.
+
+> **Note:** the bundled `GUI_README.md` shown by *Help > GUI
+> README…* still carries a v3.7.10 version banner and an old
+> application-layout diagram (2D + 3D Layout on every workspace).
+> It is queued for a re-sync to v5.14.3; **this wiki page is the
+> current reference** for the default-dock layout, menus, and
+> shortcuts.
 
 ### Keyboard shortcuts
 
@@ -398,7 +537,7 @@ links below show the script-level entry point each dock wraps.
 | Zernike decomposition | F8 |
 | PSF / MTF | F9 |
 | Caustic diagnostic | F10 |
-| Workspace tab N | Ctrl+1 … Ctrl+9 |
+| Jump to workspace tab N (no-op past the last tab) | Ctrl+1 … Ctrl+9 |
 | Compact mode (toggle menus / titlebars) | F11 |
 | Command palette | Ctrl+K (or Ctrl+Shift+P) |
 
@@ -437,10 +576,15 @@ the layouts immediately.
 * **Snapshots dock** — name-and-save designs in-session for A/B
   comparison (`Ctrl+B`); double-click to restore (itself undoable).
 * **User Library** — persistent material / lens / phase-mask
-  catalog at `~/.lumenairy/user_library/`.  Available from Python
-  scripts via `la.save_material`, `la.save_lens`,
-  `la.save_phase_mask`; the GUI's Library dock browses the same
-  store.
+  catalog at `~/.lumenairy/user_library/`.  These `save_*` /
+  `load_*` helpers live in the `lumenairy.user_library` submodule
+  and are **not** re-exported at the top level, so call them as
+  `from lumenairy import user_library` then
+  `user_library.save_material(...)` /
+  `user_library.save_lens(...)` /
+  `user_library.save_phase_mask(...)` (a bare
+  `la.save_material(...)` would raise `AttributeError`).  The GUI's
+  Library dock browses the same store.
 
 ## Embedded Python REPL
 
@@ -451,7 +595,9 @@ wave-optics result dict), and `la` (the lumenairy package)
 pre-bound.  The banner shows examples for the common round-trips
 (load a Thorlabs lens via `la.thorlabs_lens(...)`, push it into the
 model with `model.load_prescription(...)`, save to the user library
-with `la.save_lens(...)`, plot the most recent PSF with
+with `from lumenairy import user_library; user_library.save_lens(...)`
+— the `save_*` helpers live in that submodule, not on `la` — plot
+the most recent PSF with
 `plt.imshow(np.abs(wave['planes'][-1]['field'])**2)`).
 
 ## Known beta-quality friction
@@ -469,8 +615,8 @@ with `la.save_lens(...)`, plot the most recent PSF with
   the underlying VTK render-window can fail to initialise cleanly,
   which makes headless smoke tests of the full MainWindow
   unreliable.  The fallback path renders a static label.
-* Some specialty docks (Richards-Wolf, partial-coherence, RCWA,
-  Shack-Hartmann, LG aberration) ship with minimal default
+* Some specialty docks (Richards-Wolf, partial-coherence, Thin
+  grating, Shack-Hartmann, LG aberration) ship with minimal default
   plotting; deeper visualisation polish is on the roadmap.
 
 ## Reporting issues
@@ -485,8 +631,9 @@ When filing an issue, include:
   related.
 * A minimal-repro Python snippet using the REPL when the bug is
   data-related — most bugs reproduce by constructing a
-  `SystemModel`, calling `load_prescription`, and asserting on the
-  visible result.
+  `SystemModel`, calling its `model.load_prescription(p)` method
+  (the dict-based loader; there is no top-level
+  `la.load_prescription`), and asserting on the visible result.
 
 Issues at https://github.com/travaj24/LumenAiry/issues — tag
 GUI-related reports with the `gui` label.

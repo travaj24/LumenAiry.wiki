@@ -66,6 +66,18 @@ Key fields populated by the loader:
 | `all_thicknesses` | Gaps between ALL elements (refracting + mirror). |
 | `object_distance` | Distance from the stop/source plane to the first refracting surface. |
 
+> **Loader-specific key sets.**  The eight keys above are exactly
+> what `load_zemax_zmx` returns.  The text-prescription loader
+> `la.load_zemax_prescription_data_txt` returns a *different* set: it
+> shares `name`, `aperture_diameter`, `surfaces`, `thicknesses`,
+> `elements`, `all_thicknesses`, and `object_distance`, but it has
+> **no `coord_breaks`** (the PRESCRIPTION DATA text export carries no
+> COORDBRK rows) and instead adds `wavelength` and `units` from the
+> header.  If you need a single predictable schema regardless of the
+> source, run the dict through `la.normalize_prescription` first — it
+> fills the canonical superset (both `surfaces`/`elements`, both
+> thickness lists, and the optional metadata keys with safe defaults).
+
 **Sign and unit conventions:**  All distances are in **metres**, regardless of the `.zmx` file's `UNIT` keyword (mm, cm, inches, m -- the loader normalises).  All tilts are in **degrees** (matching the Zemax convention).  Decenters are in metres.
 
 ---
@@ -243,7 +255,9 @@ post-back-vertex gap, or trust the function's traced result.
 
 This function is **robust to mirror reflections and Zemax-signed thicknesses** because it uses actual ray traces, not paraxial matrix multiplication.  Any sign-convention issues in the prescription are reconciled by the ray tracer itself.
 
-By default the marginal ray is launched at 1/10 of the smallest finite semi-diameter in the surface list, which gives a strict paraxial result without numerical-conditioning problems.  If no surface declares a finite `semi_diameter` the fallback is the top-level `aperture_diameter / 20` (i.e. one-tenth of the entrance-pupil radius); if neither is present the call raises `ValueError`.  When an intermediate stop is smaller than the entrance pupil the default also clamps to that stop, which is usually what you want (the smallest aperture sets the actual marginal ray) — but if you specifically want a higher sample for aberration sensitivity, override with `aperture_radius=...`.
+By default the marginal ray is launched at 1/10 of the smallest finite semi-diameter in the surface list, which gives a strict paraxial result without numerical-conditioning problems.  If no surface declares a finite `semi_diameter`, the fallback is a fixed **1 mm** launch height (`aperture_radius = 1e-3`) — it does *not* read the top-level `aperture_diameter`.  Because the smallest finite semi-diameter wins, an intermediate stop that is narrower than the entrance pupil sets the marginal-ray height automatically, which is usually what you want (the limiting aperture sets the actual marginal ray).  If you specifically want a higher sample for aberration sensitivity — or a fold prescription has no finite semi-diameters at all and you don't want the 1 mm default — override with `aperture_radius=...`.
+
+> **Why 1/10 and not the full aperture?**  The closest-approach focus is only "paraxial" if the marginal ray stays close enough to the axis that spherical aberration doesn't bend it.  Think of it like measuring the slope of a curve: you want a small enough step that you're reading the tangent, not the chord.  At 1/10 of the limiting semi-diameter the ray is well inside the paraxial zone yet far enough from the axis that the chief-vs-marginal convergence is numerically well-conditioned (two nearly-parallel rays give an ill-posed closest-approach solve).  Launch it at the full aperture instead and you'd be measuring the *aberrated* crossing, not the Gaussian image.
 
 For aberrated systems (large field or fast lenses) the closest-approach point will be perturbed from the true geometric image.  As a rough magnitude: an f/2 system at λ/14 RMS WFE (Maréchal-diffraction-limited) puts the closest-approach paraxial focus ~5–20 µm from the best-RMS focus, scaling with `(f/#)² · λ` and the spherical-aberration coefficient; an f/8 well-corrected lens stays within ~1 µm.  Use `la.through_focus_rms` or `la.find_best_focus` if you need the best-RMS image plane instead.
 
@@ -275,12 +289,43 @@ for leg in legs:
             wavelength=wl, dx=dx)
     else:  # mirror
         m = leg['element']
+        # The mirror element stores a half-width 'semi_diameter' (m);
+        # apply_mirror wants a full clear-aperture *diameter*, so double it.
+        sd = m.get('semi_diameter')
+        ap = 2.0 * sd if sd else None
+        # leg['distance_in'] / leg['distance_out'] (v5.4.6) are the
+        # propagation gaps INTO and OUT OF this fold; use them to ASM-
+        # propagate the field to the mirror plane and away again.
+        E = la.propagate(E, z=leg['distance_in'], wavelength=wl, dx=dx)
         E = la.apply_mirror(
             E, wavelength=wl, dx=dx,
             radius=m.get('radius'),
             conic=m.get('conic', 0.0),
-            aperture_diameter=m.get('clear_aperture'))
+            aperture_diameter=ap)
+        E = la.propagate(E, z=leg['distance_out'], wavelength=wl, dx=dx)
 ```
+
+**What's in each leg.**  `split_prescription_at_mirrors` returns a
+list in propagation order.  A refractive leg is
+`{'kind': 'refractive', 'prescription': sub_rx}`, where `sub_rx` is
+the minimal `{'surfaces', 'thicknesses', 'aperture_diameter', 'name'}`
+dict that `apply_real_lens` consumes.  A mirror leg is
+`{'kind': 'mirror', 'element': m, 'distance_in': d_in,
+'distance_out': d_out}`.  The `distance_in` / `distance_out` gaps
+(added in **v5.4.6**) are the free-space distances from the previous
+element *to* the mirror and *from* the mirror to the next element,
+in metres — propagate by those before and after the reflection so the
+field arrives at, and leaves, the mirror plane at the right defocus.
+(Earlier releases dropped these gaps, which forced callers to
+re-derive the geometry from `all_thicknesses` by hand.)
+
+**Aperture key gotcha.**  The mirror element `m` stores its clear
+aperture as `m['semi_diameter']` — a **half-width in metres**, the
+same convention as every refractive surface.  `apply_mirror`'s
+`aperture_diameter` kwarg expects a full *diameter*, so pass
+`2 * m['semi_diameter']`.  There is no `clear_aperture` key on the
+element; reaching for one returns `None` and silently disables the
+aperture clip.
 
 For a *flat* fold mirror, `apply_mirror` returns the field
 unchanged apart from the aperture clip — the propagation direction
@@ -291,12 +336,28 @@ coordinate frame; if your post-fold leg needs to be visualised in
 world coordinates, apply the same `world_R` rotation you get from
 `world_surfaces_from_prescription` (the ray-side counterpart).
 
-**Polarisation at fold mirrors.**  `apply_mirror` is scalar.  For
-s/p phase / amplitude response from a real coating (Jones-aware
-fold) write a small wrapper that splits the field on a linear
-basis, applies the per-component reflection coefficient, and
-recombines.  The library does not yet ship a Jones-mirror helper;
-this is on the roadmap.
+**Polarisation at fold mirrors.**  The scalar `apply_mirror`
+applies only the sag (focusing) phase — it has no notion of a
+coating.  Since **v5.4.6** the library does ship a Jones-aware
+mirror: `JonesField.apply_mirror(wavelength, **kwargs)` dispatches
+the scalar `apply_mirror` to both the `Ex` and `Ey` components and
+forwards the field's own `dy` for anamorphic grids:
+
+```python
+jf = la.JonesField(Ex, Ey, dx)          # two-component (Ex, Ey) field
+jf.apply_mirror(wl, radius=R, conic=0.0, aperture_diameter=ap)
+```
+
+This is exact for the *phase* part of an **ideal** (phase-only)
+fold.  It does **not** model a metallic coating's distinct
+$R_s$ / $R_p$ Fresnel amplitudes and phases — for that, build the
+2×2 Jones reflection matrix and apply it with
+`la.apply_jones_matrix(jf, J)`.  Note also the physical subtlety:
+a real reflection reverses the propagation direction and therefore
+inverts circular-polarization handedness ($S_3 \to -S_3$);
+`JonesField.apply_mirror` leaves the `(Ex, Ey)` basis untouched, so
+the caller owns any handedness / world-frame convention (the same
+caveat that applies to the scalar path's `world_R`).
 
 **Acknowledging the unfolded equivalent.**  If every mirror in
 your design is flat *and* you only care about scalar on-axis

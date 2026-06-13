@@ -4,6 +4,8 @@
 > Companion chapters: [[Physics-VIII-Diffractive-Optical-Elements]],
 > [[Physics-X-Coherence-and-Polychromatic]],
 > [[Theory-and-Conventions]].
+>
+> *Verified against LumenAiry v5.14.3 (`pip install lumenairy`).*
 
 The first eight chapters of this textbook treat light as a complex
 scalar field $E(x, y; z)$.  That is a deliberate, productive
@@ -27,24 +29,54 @@ There are three regimes you cannot treat scalarly:
    dependent.  This is the Richards–Wolf regime.
 3. **Sub-wavelength structures** — metasurfaces, photonic crystals,
    resonant gratings.  These couple polarisation through their
-   sub-wavelength geometry and require an RCWA or FDTD treatment
-   that LumenAiry hands off to external tools (see
-   [[Physics-VIII-Diffractive-Optical-Elements#6-limits-of-scalar-theory-when-to-escalate-to-rcwa]]).
+   sub-wavelength geometry, where the field varies on the scale of
+   $\lambda$ itself and Jones calculus can no longer treat the element
+   as a thin abstract matrix.  As of v5.14.3 LumenAiry handles this
+   regime **natively** with rigorous solvers — a full Rigorous
+   Coupled-Wave Analysis (Fourier Modal Method, S-matrix machinery,
+   1-D and 2-D crossed gratings) in `lumenairy.elements.rcwa` and a
+   Polynomial Modal Method (PMM) family — so you stay inside the
+   library rather than escalating to an external tool.  In particular
+   [`rcwa_jones_1d`](Function-Reference-RCWA) /
+   [`rcwa_jones_2d`](Function-Reference-RCWA) compute a *full
+   $2 \times 2$ Jones matrix per diffraction order* for a metasurface
+   or birefringent grating — these are the rigorous, "measured"
+   counterpart of the idealised Jones matrices in §1 and the natural
+   source of the Jones-pupil formalism in §6.  Only deeply photonic,
+   fully aperiodic FDTD work (e.g. an irregular nanostructure with no
+   exploitable periodicity) is still left to an external tool.
 
-We address the first two regimes here.  The third is referenced
-where appropriate and treated externally.
+We develop the first two regimes in detail here.  The third is the
+subject of its own chapter — see [[Function-Reference-RCWA]] and
+[[Function-Reference-PMM]] — and is cross-referenced where its
+Jones output feeds the formalism below.
 
 ---
 
 ## 1. Jones vectors and Jones calculus
+
+**Intuition first.**  A Jones vector is just *the two knobs* of a
+light wave: how much of the wiggle is left–right (the $E_x$ knob)
+versus up–down (the $E_y$ knob), and — hidden in the complex phase
+of those two numbers — whether the two wiggles move *in step* (giving
+slanted linear polarisation) or *out of step* (giving a corkscrewing
+circular or elliptical polarisation).  A Jones *matrix* is then a
+recipe that re-mixes those two knobs as the beam crosses one
+component: a polariser turns one knob to zero, a waveplate retards
+one relative to the other.  Concretely, this is nothing more than the
+scalar complex amplitude of the first eight chapters *kept twice* —
+so a `JonesField` is "a scalar field, twice, that talk to each other
+only at polarising elements." Free space, lenses, and apertures act
+on the two copies identically; only polarisation-mixing elements
+couple them.
 
 The simplest vector model adds one more complex amplitude to a
 scalar field.  A monochromatic plane wave propagating along $+z$
 has transverse electric-field components
 
 $$
-\mathbf{E}(\mathbf{r}, t) = \mathrm{Re} \left\\{
-\begin{pmatrix} E_x \\\\ E_y \end{pmatrix} e^{i(k z - \omega t)} \right\\},
+\mathbf{E}(\mathbf{r}, t) = \mathrm{Re} \left\{
+\begin{pmatrix} E_x \\ E_y \end{pmatrix} e^{i(k z - \omega t)} \right\},
 $$
 
 where $(E_x, E_y)$ are complex.  The two-component column
@@ -76,6 +108,21 @@ independently — exactly the right thing for non-polarising elements
 (lenses, apertures, free-space propagation).  Polarisation-mixing
 elements get their own per-pixel $2 \times 2$ matrix multiply.
 
+Beyond the default angular-spectrum `propagate`, a `JonesField`
+exposes the full scalar propagator menu as bound methods that run on
+both components: `sas_propagate` (Scalable Angular Spectrum, for a
+beam that outgrows its grid; requires a square pitch `dx == dy`),
+`propagate_fresnel`, `propagate_fraunhofer`, and `propagate_tilted`
+(off-axis ASM — *valid only for small carrier tilts $\lesssim 5°$*,
+since it does not rotate the $(E_x, E_y)$ basis into the tilted frame).
+The element methods `apply_spherical_lens`, `apply_real_lens`,
+`apply_mask`, and `apply_aperture` round out the dispatch surface.
+(The polarisation-mixing helpers — `apply_polarizer`,
+`apply_polarizing_beam_splitter`, the waveplates — are module-level
+functions that take a `JonesField`, not bound methods.)  All of the
+bound methods mutate the field in place and return `self`, so calls
+chain: `jf.propagate(...).stokes_parameters()`.
+
 ### Jones matrices
 
 A linear, dispersionless, lossless optical element transforms a
@@ -97,7 +144,7 @@ Three workhorse Jones matrices cover most of polarisation optics:
 $+x$:
 
 $$
-J_\mathrm{pol}(\theta) = \begin{pmatrix} \cos^2\theta & \cos\theta\sin\theta \\\\ \cos\theta\sin\theta & \sin^2\theta \end{pmatrix}.
+J_\mathrm{pol}(\theta) = \begin{pmatrix} \cos^2\theta & \cos\theta\sin\theta \\ \cos\theta\sin\theta & \sin^2\theta \end{pmatrix}.
 $$
 
 It projects $\mathbf{J}_\mathrm{in}$ onto the transmission axis and
@@ -110,7 +157,7 @@ axis arrives later than the fast axis, so it picks up phase
 $e^{-i\phi}$ for $\phi > 0$:
 
 $$
-J_\mathrm{ret}(\theta, \phi) = R(\theta) \begin{pmatrix} 1 & 0 \\\\ 0 & e^{-i\phi} \end{pmatrix} R(-\theta) = \begin{pmatrix} \cos^2\theta + e^{-i\phi}\sin^2\theta & \cos\theta\sin\theta (1 - e^{-i\phi}) \\\\ \cos\theta\sin\theta (1 - e^{-i\phi}) & \sin^2\theta + e^{-i\phi}\cos^2\theta \end{pmatrix}.
+J_\mathrm{ret}(\theta, \phi) = R(\theta) \begin{pmatrix} 1 & 0 \\ 0 & e^{-i\phi} \end{pmatrix} R(-\theta) = \begin{pmatrix} \cos^2\theta + e^{-i\phi}\sin^2\theta & \cos\theta\sin\theta (1 - e^{-i\phi}) \\ \cos\theta\sin\theta (1 - e^{-i\phi}) & \sin^2\theta + e^{-i\phi}\cos^2\theta \end{pmatrix}.
 $$
 
 The rotation $R(\theta)$ brings the fast axis to $+x'$ before
@@ -122,7 +169,7 @@ $\phi = \pi/2$ (converts between linear and circular).
 **Rotator** by angle $\theta$:
 
 $$
-J_\mathrm{rot}(\theta) = \begin{pmatrix} \cos\theta & -\sin\theta \\\\ \sin\theta & \cos\theta \end{pmatrix}.
+J_\mathrm{rot}(\theta) = \begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{pmatrix}.
 $$
 
 A Faraday rotator implementing a 45° non-reciprocal rotation in a
@@ -155,10 +202,23 @@ jf5 = la.apply_jones_matrix(jf, J_custom)
 
 # Faraday rotator
 jf6 = la.apply_rotator(jf, angle=np.pi / 4)
+
+# Polarizing beam splitter: returns TWO complementary ports.
+# transmitted carries the p-axis (here +x); reflected carries s (+y).
+# Power is conserved exactly: |E_t|^2 + |E_r|^2 == |E_in|^2 per pixel.
+jf_t, jf_r = la.apply_polarizing_beam_splitter(jf, angle=0.0)
+
+# A real PBS with finite extinction (wanted:unwanted power ratio = 1000)
+jf_t2, jf_r2 = la.apply_polarizing_beam_splitter(
+    jf, angle_deg=0.0, extinction_ratio=1000.0)
 ```
 
 For a *spatially-varying* Jones matrix (e.g. a meta-surface), pass
-a callable that returns the $(2, 2, N, N)$ tensor:
+a callable that returns a per-pixel tensor.  `apply_jones_matrix`
+accepts **either** the canonical $(2, 2, N_y, N_x)$ layout **or** the
+$(N_y, N_x, 2, 2)$ layout that a `meshgrid`-based callable produces
+naturally (the latter is transposed internally via `np.moveaxis`), so
+you can write whichever is more convenient:
 
 ```python
 def J_metasurface(X, Y):
@@ -202,6 +262,18 @@ calculus:
 
 If you import Jones vectors from a tool using the EE convention
 $e^{+i\omega t}$, complex-conjugate them.
+
+**Why you should care (the practical version).**  In a self-contained
+LumenAiry pipeline the time-convention choice never surfaces — every
+factory, element, and Stokes formula is mutually consistent.  The
+convention only bites you in exactly two places: (a) when you *import*
+a Jones vector from an antenna / RF tool (IEEE) or an EE solver
+($e^{+i\omega t}$), and (b) when you read off the *sign* of $S_3$ /
+the handedness.  The one rule that fixes both, in bold so you can act
+without parsing the algebra above: **if your circular light comes out
+the wrong handedness, conjugate $E_y$ (equivalently flip
+$E_y \to -E_y$, or flip the sign of $S_3$).**  That single conjugation
+reconciles any of the rival conventions with LumenAiry's.
 
 ---
 
@@ -262,7 +334,21 @@ $-\theta$) or a non-reciprocal Faraday element.
 A **polariser** is a strongly dichroic absorber or a polarising
 beam splitter: one polarisation is transmitted; the orthogonal one
 is absorbed or rejected.  The ideal Jones matrix is the projector
-$J_\mathrm{pol}(\theta)$ in §1.
+$J_\mathrm{pol}(\theta)$ in §1.  A simple absorbing polariser
+(`apply_polarizer`) keeps only the transmitted port and discards the
+rest.  A **polarising beam splitter** instead *keeps both* — the p
+(transmission-axis) component goes out one port and the orthogonal s
+component out the other — so no power is thrown away.  Reach for
+`apply_polarizing_beam_splitter(field, angle)` whenever you need both
+complementary outputs (a balanced-detection or polarisation-diversity
+setup); it returns `(transmitted, reflected)` with
+$|E_t|^2 + |E_r|^2 = |E_\mathrm{in}|^2$ enforced per pixel.  A real
+PBS leaks a little of the wrong polarisation into each port; pass
+`extinction_ratio` (the wanted:unwanted *power* ratio, e.g. `1000`) to
+model that finite leakage while still conserving total power between
+the two ports.  Note the reflected port is returned in the *same*
+lab $(x, y)$ basis as the input (no handedness flip); apply your own
+mirror coordinate flip if a specific reflection geometry needs it.
 
 ### Polarised sources
 
@@ -291,13 +377,17 @@ jf_ell = la.create_elliptical_polarized(
 The elliptical factory implements the standard parameterisation
 
 $$
-\mathbf{J} = \begin{pmatrix} \cos\psi & -\sin\psi \\\\ \sin\psi & \cos\psi \end{pmatrix}\begin{pmatrix}\cos\chi \\\\ i\sin\chi\end{pmatrix},
+\mathbf{J} = \begin{pmatrix} \cos\psi & -\sin\psi \\ \sin\psi & \cos\psi \end{pmatrix}\begin{pmatrix}\cos\chi \\ i\sin\chi\end{pmatrix},
 $$
 
 so $\chi = 0$ gives linear at angle $\psi$, $|\chi| = \pi/4$ gives
-circular, and intermediate values give an ellipse with
-semi-major-to-semi-minor ratio $\tan(\pi/4 - |\chi|)$ oriented at
-$\psi$.
+circular, and intermediate values give an ellipse whose
+**minor-to-major axis ratio is $|\tan\chi|$** ($0$ for linear, $1$ for
+circular), oriented at $\psi$.  Equivalently the major-to-minor
+(semi-major / semi-minor) ratio is $\cot|\chi| = 1/|\tan\chi|$, which
+runs from $\infty$ (a degenerate line) down to $1$ (a circle) as
+$|\chi|$ grows from $0$ to $\pi/4$ — the intuitive direction for an
+axial ratio that must be $\ge 1$.
 
 ### Stokes parameters and degree of polarisation
 
@@ -355,7 +445,13 @@ beams in homogeneous media.  Two things can make it large:
 2. **The medium varies on scales comparable to $\lambda$**, e.g.
    at a sharp interface or in a metasurface.
 
-The first regime is the focus of this chapter.
+The first regime — high-NA focusing — is the focus of this chapter
+(§4 onward).  The second is handled rigorously inside LumenAiry by
+the native `rcwa_*` and `pmm_*` solvers (their own chapter — see
+[[Function-Reference-RCWA]] and [[Function-Reference-PMM]]), which
+solve Maxwell's equations exactly for a periodic sub-wavelength
+structure; `rcwa_jones_1d` / `rcwa_jones_2d` hand you back the full
+Jones matrix per order.  No external escalation is required.
 
 ### The polarisation-dependent term in the diffraction integral
 
@@ -433,6 +529,20 @@ spherical converging wave rotates the local polarisation through
 the geometric "obliquity" angle), and that rotation is what
 generates $E_z$.
 
+**A concrete picture.**  The electric field always wiggles
+*perpendicular* to the ray it rides on.  At low NA every ray is
+nearly parallel to the axis, so every E-vector lies flat in the focal
+plane and there is no $E_z$.  At high NA the marginal rays are tipped
+steeply toward the focus — picture a fan of straws all pointing at one
+spot on a table: to converge there, each straw must tip *up off the
+table top*, and its tip rises out of the plane.  The light's
+transverse E-vector tips the same way, and the out-of-plane piece of
+each tipped vector is exactly $E_z$.  Tie it to a number you can hold:
+at $\mathrm{NA} = 0.9$ the worst-case (marginal-ray) tip is
+$\arcsin(0.9) \approx 64°$, so the marginal E-vector is tipped two
+thirds of the way to vertical — no wonder $E_z$ becomes a leading
+contribution at the focus.
+
 For the same reason, *radially polarised* and *azimuthally
 polarised* input beams produce qualitatively different focal
 patterns at high NA — a radially polarised input has its
@@ -464,6 +574,23 @@ focal length.  The Abbe sine condition fixes the radial mapping;
 the **aplanatic apodisation** $\sqrt{\cos\theta}$ accounts for the
 solid-angle element on the Gaussian reference sphere.
 
+Intuitively, $\sqrt{\cos\theta}$ is an energy-dilution bookkeeping
+factor: a ray heading out near the rim ($\theta \to \theta_\mathrm{max}$)
+spreads the same slice of power over a steeper, larger patch of the
+reference sphere, so its *intensity* is diluted by $\cos\theta$ and
+its *amplitude* — what the integral carries — by the square root of
+that, $\sqrt{\cos\theta}$.  One subtlety for anyone comparing this
+formula to the source: the implementation samples the pupil on a
+Cartesian FFT grid, where the implicit area element is $dx_p\,dy_p$
+rather than the solid angle $d\Omega$.  Folding in the Cartesian-to-
+angular Jacobian ($\propto 1/\cos\theta$) flips the *effective* pupil
+weight to $1/\sqrt{\cos\theta}$ (`vector_diffraction.py:152-163`), so
+the code multiplies by $1/\sqrt{\cos\theta}$, not $\sqrt{\cos\theta}$.
+The two are the same physics expressed in two coordinate systems — the
+$\sqrt{\cos\theta}$ above is correct for the analytic solid-angle
+integral; the $1/\sqrt{\cos\theta}$ in the source is correct for the
+Cartesian-FFT discretisation of it.
+
 The local polarisation of each ray on the reference sphere is
 obtained by rotating the input polarisation through the
 geometric obliquity — that is, the polarisation perpendicular to
@@ -480,7 +607,7 @@ electric field at focal coordinate $\mathbf{r}_f = (x_f, y_f, z_f)$
 is
 
 $$
-\mathbf{E}(\mathbf{r}_f) = \frac{-i k f}{2\pi} e^{-i k f} \iint_{\Omega} P(\rho_p, \phi_p) \sqrt{\cos\theta}  \hat{\mathbf{e}}(\theta, \phi_p; \hat{\mathbf{p}})  e^{i k(\sin\theta (\cos\phi_p x_f + \sin\phi_p y_f) + \cos\theta z_f)}  d\Omega,
+\mathbf{E}(\mathbf{r}_f) = \frac{-i k}{2\pi f} e^{+i k f} \iint_{\Omega} P(\rho_p, \phi_p) \sqrt{\cos\theta}  \hat{\mathbf{e}}(\theta, \phi_p; \hat{\mathbf{p}})  e^{i k(\sin\theta (\cos\phi_p x_f + \sin\phi_p y_f) + \cos\theta z_f)}  d\Omega,
 $$
 
 where $d\Omega = \sin\theta d\theta d\phi_p$ is the
@@ -506,6 +633,20 @@ unchanged (no $E_z$).  For $\mathrm{NA} \to 1$, $\theta_\mathrm{max} \to \pi/2$,
 $E_z$ becomes comparable in magnitude to the transverse
 components.
 
+The scalar prefactor $\frac{-ik}{2\pi f}\,e^{+ikf}$ deserves two
+notes, because both pieces were corrected in v4.11.2 and the new form
+is what the code (`vector_diffraction.py:266`) actually applies.  The
+**amplitude scales as $1/f$** (so intensity as $1/f^2$): a tighter
+focus concentrates the same power into a smaller spot, which is the
+physically correct direction — the pre-4.11.2 $\propto f$ form had a
+1 m and a 1 cm focal length disagreeing by $10^4$ in Airy peak
+intensity *the wrong way*.  The on-axis phase is **$e^{+ikf}$**, not
+$e^{-ikf}$, to match the library's $\exp(-i\omega t)/\exp(+ikz)$
+forward-propagation convention (CONVENTIONS.md §7); the old
+$e^{-ikf}$ left a spurious $e^{-2ikf}$ mismatch when a Richards–Wolf
+focal field was coherently superposed with a reference arm.  See
+Appendix A.4 for the full derivation of this prefactor.
+
 ### Numerical recipe
 
 LumenAiry computes the integral via 2-D FFT for each $z$ plane.
@@ -529,19 +670,40 @@ X_p, Y_p = np.meshgrid(x_p, x_p)
 R_p = np.sqrt(X_p**2 + Y_p**2)
 pupil = (R_p <= f * NA).astype(complex)
 
-# Compute the vector focal field
+# Compute the vector focal field.
+# NOTE: we do NOT pass dx_focal -- the FFT fixes the focal pitch at
+# wl*f/(N_focal*dx_pupil); any user dx_focal that differs only
+# relabels the axes (and triggers a RuntimeWarning), so we let the
+# natural pitch stand.
 Ex, Ey, Ez, x_f, y_f = la.richards_wolf_focus(
     pupil, wavelength=wl, NA=NA, f=f, dx_pupil=dx_p,
-    N_focal=256, dx_focal=wl / (4 * NA),
+    N_focal=256,
     z_planes=[0.0],
     polarization='x')
 
 I_total = np.abs(Ex)**2 + np.abs(Ey)**2 + np.abs(Ez)**2
 ```
 
-The defaults: `N_focal = N_pupil`, `dx_focal = lambda / (4*NA)`
-(Nyquist for the Airy diameter), and `z_planes = [0.0]` (in-focus
-plane only).  Pass a list of $z$ values to get a 3-D PSF stack.
+**Focal-plane pitch is FFT-fixed.**  `richards_wolf_focus` evaluates
+the integral with a 2-D FFT, and an FFT can only resolve one focal
+pitch: `dx_focal_fft = wavelength * f / (N_focal * dx_pupil)`.  The
+function therefore *ignores* any caller-supplied `dx_focal` and always
+uses that natural pitch, emitting a `RuntimeWarning` when the value
+you passed differs from it by more than a part in $10^6$ — the
+`dx_focal` kwarg only relabels the output axes, it cannot change the
+sampling.  (Concretely, the call above has a natural pitch
+$\approx 7.8\times10^{-7}$ m, whereas the old `wl/(4*NA)` value would
+be $\approx 1.4\times10^{-7}$ m — a $\sim$5.6$\times$ mismatch that
+would just warn and be discarded, which is why we drop the kwarg.)
+For a genuinely free focal pitch — finer than the FFT grid, or
+zoomed onto a region of interest — use a Bluestein / matrix-Fourier
+(chirp-z) propagator instead.
+
+The other defaults: `N_focal = N_pupil`, and `z_planes = [0.0]`
+(in-focus plane only).  Pass a list of $z$ values to get a 3-D PSF
+stack.  (The docstring lists `dx_focal = lambda / (4*NA)` as a
+"default", but as just explained it is never the operative pitch —
+it is overwritten by the FFT-natural value.)
 
 For just the intensity, the convenience wrapper
 
@@ -565,7 +727,16 @@ vector.  Three useful presets:
 | `'circular'` (RHCP) | Azimuthally symmetric PSF, on-axis $E_z = 0$. |
 | `(1, -1)/np.sqrt(2)` (anti-diagonal linear) | PSF elongated along the input axis. |
 
-For radial / azimuthal polarisations, see the worked example below.
+**When to reach for which.**  Use `'x'` or `'y'` for a quick
+scalar-vs-vector sanity check (the elongation tells you immediately
+that the vector terms are active); use `'circular'` when you want an
+azimuthally symmetric spot with *no* polarisation-induced PSF
+elongation (the two linear elongations average out); and reach for
+the radial / azimuthal *decompose-and-sum* recipe only when you
+specifically want the tight longitudinal focus — it is the one preset
+that buys you a sub-scalar axial spot, at the cost of running the
+integral twice and summing.  For radial / azimuthal polarisations, see
+the worked example below.
 
 ### Worked example: Richards–Wolf focus of a radially polarised beam
 
@@ -651,16 +822,16 @@ two-photon microscopy and high-NA laser machining.
 
 ## 5. Vectorial HFPI for polarised cascaded systems
 
-> **Caveat — scalar obliquity in the current implementation.**
-> LumenAiry's vectorial HFPI currently multiplies the Jones vector
-> on each Monte-Carlo path by a *scalar* obliquity factor inherited
-> from the scalar HFPI dipole pattern; it does not yet project
-> $\mathbf{E}_\mathrm{in}$ onto the new direction's transverse
-> plane (the rigorous treatment).  For paraxial cascades the two
-> agree to better than 1%, but for $\theta \gtrsim 30°$
-> ray-bending segments the scalar-obliquity approximation will
-> under-rotate $E_z$.  Full transverse-plane projection is on the
-> roadmap — see "Convergence and noise" later in this section.
+> **Obliquity model.**  By default, vectorial HFPI multiplies each
+> path's Jones vector by a *scalar* obliquity factor inherited from the
+> scalar HFPI dipole pattern (exact to better than 1% for paraxial
+> cascades, but it under-rotates $E_z$ at $\theta \gtrsim 30°$
+> ray-bending segments).  Rigorous transverse-plane projection of
+> $\mathbf{E}_\mathrm{in}$ onto each new direction is available as an
+> opt-in: pass `vector_projection=True` to
+> `apply_vector_aperture_diffraction` (see below).  For a fully
+> rigorous high-NA *focus*, prefer Richards–Wolf (§4), which carries
+> $E_z$ explicitly.
 
 The Richards–Wolf integral is the right tool for the *focal region*
 of an aplanatic objective.  It is not the right tool for a
@@ -685,6 +856,15 @@ dipole-obliquity tensor for vector-correct secondary-source
 amplitudes.
 
 ### When to use vectorial HFPI
+
+**The one-line decision rule.**  Reach for **Richards–Wolf** when you
+only care about the field in a small box around *one* focus (the
+pupil-to-focus single shot).  Reach for **vectorial HFPI** when
+polarising elements sit at *finite distances along a multi-element
+path* and you must *propagate → polarise → propagate* — RW cannot
+insert an element between the pupil and the focus, HFPI can put a
+waveplate anywhere along the chain.  Everything in the list below is a
+special case of that distinction.
 
 - High-NA imaging where polarisation rotates strongly across the
   focal plane.
@@ -723,16 +903,21 @@ phase.
 A path that re-emits at a diffracting aperture obeys the
 m-theory dipole rule: the new secondary-source amplitude is
 weighted by $\cos\theta_\mathrm{new}$ (obliquity) and the Jones
-vector is, in the current implementation, scalar-multiplied by the
-same obliquity factor.  A more rigorous treatment would project
-$\mathbf{E}_\mathrm{in}$ onto the new direction's transverse plane
+vector is, by default, scalar-multiplied by the same obliquity factor.
+The more rigorous treatment — projecting $\mathbf{E}_\mathrm{in}$ onto
+the new direction's transverse plane
 
 $$
 \mathbf{E}_\mathrm{trans} = \mathbf{E}_\mathrm{in} - (\mathbf{E}_\mathrm{in}\cdot\hat{\boldsymbol{\rho}}) \hat{\boldsymbol{\rho}},
 $$
 
-where $\hat{\boldsymbol{\rho}}$ is the propagation unit vector;
-that variant is straightforward to add and on the roadmap.
+where $\hat{\boldsymbol{\rho}}$ is the propagation unit vector — is
+available via `vector_projection=True` on
+`apply_vector_aperture_diffraction`.  Because a `VectorPathBundle`
+stores only the two transverse components $(E_x, E_y)$, the
+unrepresentable longitudinal $E_z'$ piece of the projected vector is
+dropped; for a focus where $E_z$ must be carried explicitly, use
+Richards–Wolf (§4) instead.
 
 A path that enters a polarising element is the only place
 polarisation mixing happens: the Jones vector is multiplied by
@@ -901,7 +1086,7 @@ polarisation state $(p_x, p_y)$ through the system at every pupil
 coordinate $(x, y)$ gives a function
 
 $$
-\mathbf{J}_\mathrm{pupil}(x, y) = \begin{pmatrix} J_{xx}(x, y) & J_{xy}(x, y) \\\\ J_{yx}(x, y) & J_{yy}(x, y) \end{pmatrix},
+\mathbf{J}_\mathrm{pupil}(x, y) = \begin{pmatrix} J_{xx}(x, y) & J_{xy}(x, y) \\ J_{yx}(x, y) & J_{yy}(x, y) \end{pmatrix},
 $$
 
 with each $J_{ij}$ a complex 2-D scalar map.  This is the
@@ -941,6 +1126,54 @@ the obliquity-rotation in high-NA optics.
 A useful design rule of thumb: aim for $|J_{xy}|, |J_{yx}| \le 0.01 \cdot |J_{xx}|$ across the working aperture for a "polarisation-
 neutral" imaging system.
 
+#### Collapsing a Jones pupil to a Stokes / DOP image
+
+The four complex maps of $\mathbf{J}_\mathrm{pupil}$ are the complete
+polarisation transfer function, but for a quick "what does this system
+do to unpolarised light?" picture you usually want a single intensity
+image and a degree-of-polarisation map.  Two pure-NumPy helpers in
+`lumenairy.elements.polarization` close that loop:
+
+```python
+from lumenairy.elements.polarization import (
+    jones_pupil_to_stokes_unpolarized, stokes_to_dop)
+
+# J has shape (N, N, 2, 2) -- e.g. straight from compute_jones_pupil
+stokes = jones_pupil_to_stokes_unpolarized(J)   # {'S0','S1','S2','S3'}
+dop    = stokes_to_dop(stokes)                  # {'DOP','DOLP','DOCP'}
+```
+
+`jones_pupil_to_stokes_unpolarized(J)` returns the output Stokes maps
+for an *unpolarised* input (the Mueller-matrix first column — the
+intensity average of the x-input and y-input output Stokes), under the
+library's $S_3 = -2\,\mathrm{Im}(E_x E_y^*)$ sign.  `stokes_to_dop`
+then turns that Stokes dict into degree-of-polarisation (`DOP`),
+degree-of-*linear*-polarisation (`DOLP`), and degree-of-*circular*-
+polarisation (`DOCP`) maps.  Because both are plain NumPy, they run
+without a Qt / plotting backend and feed straight into your own
+imshow.  Note these helpers live in the element module, not the
+top-level `la.` namespace — import them by their module path as shown.
+
+#### A measured Jones pupil from a metasurface
+
+The Jones pupil above is *computed* by probing an idealised model with
+two input polarisations.  For a real sub-wavelength element — a
+metasurface or a birefringent grating — the rigorous source of the
+*per-order* Jones matrix is the native RCWA solver:
+[`rcwa_jones_1d`](Function-Reference-RCWA) (a binary grating whose
+ridge and groove are full $3\times3$ permittivity tensors) and
+[`rcwa_jones_2d`](Function-Reference-RCWA) return the zeroth-order
+$2\times2$ Jones reflection matrix in the lab $(x,y)$ basis, plus the
+per-order efficiencies for $E_x$- and $E_y$-incident waves.
+`jones_retardance_diattenuation` then reduces that $2\times2$ matrix to
+the physically interpretable retardance and diattenuation of the
+element.  In other words, §1's idealised waveplate/polariser matrices
+and this section's Jones pupil are the *abstractions*; `rcwa_jones_*`
+is where a metasurface's actual Jones matrix comes from.  (Take care
+with one convention: the Jones family takes the **permittivity**
+$\varepsilon = n^2$ as its tensor argument, whereas the scalar
+`rcwa_efficiency_1d` takes the refractive **index** $n$.)
+
 ---
 
 ## See also
@@ -951,14 +1184,21 @@ neutral" imaging system.
 - [[Physics-X-Coherence-and-Polychromatic]] — what happens when the
   Jones vectors of an ensemble are partially correlated (DOP < 1).
 - [[Function-Reference-Polarization]] — the full API surface for
-  `JonesField`, `apply_polarizer`, waveplates, Stokes and DOP
-  helpers.
+  `JonesField`, `apply_polarizer`, `apply_polarizing_beam_splitter`,
+  waveplates, Stokes and DOP helpers.
+- [[Function-Reference-RCWA]] — the native rigorous coupled-wave
+  solvers (`rcwa_efficiency_1d/2d`, `rcwa_jones_1d/2d`, `RCWAStack`)
+  that produce the per-order Jones matrices §6 consumes.
+- [[Function-Reference-PMM]] — the Polynomial Modal Method family, the
+  spectral-element alternative to RCWA for the same sub-wavelength
+  regime.
 - [[Huygens-Fresnel-Path-Integration]] — the scalar HFPI that the
   vectorial version of §5 extends.
 - [[Theory-and-Conventions]] — sign convention, Stokes ordering,
   RHCP definition, all in one page.
 - `la.JonesField`, `la.apply_jones_matrix`, `la.apply_polarizer`,
-  `la.apply_waveplate`, `la.apply_half_wave_plate`,
+  `la.apply_polarizing_beam_splitter`, `la.apply_waveplate`,
+  `la.apply_half_wave_plate`,
   `la.apply_quarter_wave_plate`, `la.apply_rotator`,
   `la.create_linear_polarized`, `la.create_circular_polarized`,
   `la.create_elliptical_polarized`, `la.stokes_parameters`,
@@ -966,11 +1206,15 @@ neutral" imaging system.
   `la.richards_wolf_focus`, `la.debye_wolf_psf`,
   `la.VectorPathBundle`, `la.init_vector_paths_from_field`,
   `la.propagate_vector_to_plane`,
-  `la.apply_vector_aperture_diffraction`,
+  `la.apply_vector_aperture_diffraction` (with `vector_projection=`),
   `la.accumulate_vector_to_grid`,
   `la.propagate_vector_hfpi_freespace_aperture`,
   `la.compute_jones_pupil`, `la.plot_jones_pupil`,
-  `la.plot_stokes`, `la.plot_polarization_ellipses`.
+  `la.plot_stokes`, `la.plot_polarization_ellipses`,
+  `la.rcwa_jones_1d`, `la.rcwa_jones_2d`,
+  `la.jones_retardance_diattenuation`.
+- From `lumenairy.elements.polarization` (not top-level `la.`):
+  `jones_pupil_to_stokes_unpolarized`, `stokes_to_dop`.
 
 ---
 
@@ -1086,12 +1330,30 @@ component to the focal point at $\mathbf{r}_f$ via the kernel
 $e^{i\mathbf{k}\cdot\mathbf{r}_f}$ with $\mathbf{k} = k(\sin\theta\cos\phi_p, \sin\theta\sin\phi_p, \cos\theta)$, gives
 
 $$
-\mathbf{E}(\mathbf{r}_f) = \frac{-i k f}{2\pi} e^{-i k f} \iint_{\Omega} P(\rho_p, \phi_p)\sqrt{\cos\theta} \hat{\mathbf{e}} e^{i k(\sin\theta (\cos\phi_p x_f + \sin\phi_p y_f) + \cos\theta z_f)} d\Omega.
+\mathbf{E}(\mathbf{r}_f) = \frac{-i k}{2\pi f} e^{+i k f} \iint_{\Omega} P(\rho_p, \phi_p)\sqrt{\cos\theta} \hat{\mathbf{e}} e^{i k(\sin\theta (\cos\phi_p x_f + \sin\phi_p y_f) + \cos\theta z_f)} d\Omega.
 $$
 
-The leading $-i k f / (2\pi)  e^{-i k f}$ prefactor is the
-Fraunhofer constant from the objective's far-field transform, with
-$e^{-i k f}$ the on-axis propagation phase to the focal point.
+The leading $-i k / (2\pi f)\, e^{+i k f}$ prefactor is the Fraunhofer
+constant from the objective's far-field transform, with $e^{+i k f}$
+the on-axis propagation phase to the focal point (matching the
+library's $\exp(-i\omega t)/\exp(+ikz)$ convention; CONVENTIONS.md §7).
+Two features are worth pinning down, because both were corrected in
+v4.11.2 (`vector_diffraction.py:238-269`):
+
+- **Amplitude scales as $1/f$** (intensity $\propto 1/f^2$): a tighter
+  focus packs the same power into a smaller spot.  When the angular
+  integral is evaluated by FFT over a Cartesian pupil grid, the change
+  of variables $(\theta,\phi) \to (k_x, k_y)$ contributes a Jacobian
+  $\propto 1/(k^2\cos\theta)$, and the pupil mapping $x_p = f\sin\theta$
+  gives $dk_x = (k/f)\,dx_p$; the two net to the $1/f$ prefactor (times
+  $dx_p^2$ for the discrete FFT).  The pre-4.11.2 $\propto f$ form had a
+  1 m vs 1 cm focal length disagreeing by $10^4$ in Airy-peak intensity
+  *in the wrong direction*.
+- **On-axis phase is $e^{+ikf}$**, not $e^{-ikf}$.  The old $e^{-ikf}$
+  was opposite-sign to every other forward propagator in the library
+  (`angular_spectrum_propagate`, `fresnel_propagate`, …), so a
+  Richards–Wolf focal field coherently superposed with a reference arm
+  picked up a spurious $e^{-2ikf}$ mismatch.
 
 ### A.5 FFT implementation
 
@@ -1111,10 +1373,12 @@ Code path in `richards_wolf_focus`:
 3. For each $z_f$, multiply by the defocus kernel and 2-D FFT
    each component to get $(E_x, E_y, E_z)$ at the focal plane.
 
-The grid spacing of the focal-plane output is
+The grid spacing of the focal-plane output is fixed by the FFT at
 $\lambda f / (N_\mathrm{focal} \cdot dx_\mathrm{pupil})$ (the
-standard FFT pixel-pitch relation), or the user-specified
-`dx_focal`.
+standard FFT pixel-pitch relation).  As noted in §4, a caller-supplied
+`dx_focal` cannot override this — it only relabels the output axes
+(and warns via `RuntimeWarning` when it disagrees); for a genuinely
+free focal pitch use a Bluestein / matrix-Fourier propagator.
 
 ### A.6 Validity
 

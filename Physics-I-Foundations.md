@@ -58,6 +58,18 @@ $\mathbf{E}$.  Using $\nabla\cdot\mathbf{D} = 0$ with
 $\mathbf{D} = \epsilon_0 n^2 \mathbf{E}$ gives the identity
 $\nabla\cdot\mathbf{E} = -2\,\mathbf{E}\cdot\nabla\ln n$, so
 $\nabla(\nabla\cdot\mathbf{E}) \propto |\mathbf{E}|\cdot|\nabla\ln n|$.
+
+Physically, that vector-coupling term $\nabla(\nabla\cdot\mathbf{E})$
+is the polarization talking to itself: it is the field bending its
+own direction because the medium's index changes underfoot.  It only
+matters where $n$ changes appreciably *within a single wavelength* —
+the sharp interface of a coating, a grating tooth, a metasurface
+post.  In smooth media (air, bulk glass) the index is essentially
+constant over a wavelength, the term vanishes, and each Cartesian
+component of $\mathbf{E}$ marches along independently.  That
+independence is exactly why one complex *scalar* field is enough to
+do almost all of free-space optics.
+
 When the refractive index varies slowly compared to the
 wavelength — i.e. its gradient scale length is much larger than
 $\lambda$ — that coupling term is small and each Cartesian
@@ -79,7 +91,7 @@ need the full vector physics LumenAiry hands you off to
 `lumenairy.propagators.vectorial_hfpi`; everywhere else the scalar
 field $E(\mathbf{r}, t)$ is the right object.
 
-For monochromatic light, $E(\mathbf{r}, t) = \mathrm{Re}\\{ E(\mathbf{r})  e^{-i \omega t} \\}$.  Substituting
+For monochromatic light, $E(\mathbf{r}, t) = \mathrm{Re}\{ E(\mathbf{r})  e^{-i \omega t} \}$.  Substituting
 into the scalar wave equation collapses the time dependence and
 leaves the **Helmholtz equation**
 
@@ -110,12 +122,58 @@ $$
 \qquad \nabla_\perp^2 = \partial_x^2 + \partial_y^2.
 $$
 
+Intuitively, the envelope $U$ is the beam's *shape* with its fast
+carrier ripple $e^{ikz}$ peeled away.  Light oscillates millions of
+times per millimetre; following every crest would be hopeless, so we
+factor that out and watch only the slowly-deforming silhouette — a
+spreading spot, a forming focus — the way you would track the
+slowly-changing outline of a water-wave packet rather than each
+individual ripple inside it.  SVEA is the statement that this
+silhouette changes gently over a wavelength of travel, which is what
+lets the paraxial equation drop the $\partial_z^2$ term.
+
 LumenAiry stores `E` as the **complete** complex field (envelope
 times carrier), so the angular spectrum method handles arbitrary
-non-paraxial content within Nyquist.  The SVEA is invoked only by
-the few explicitly paraxial helpers (`apply_thin_lens` in paraxial
-mode, the ABCD utilities, the Fresnel kernel).  See Goodman,
-*Introduction to Fourier Optics*, chapter 2 for the full derivation.
+non-paraxial content within Nyquist.  The SVEA is invoked only by the
+few explicitly paraxial helpers (the default `lens_model='paraxial'`
+quadratic-phase model in `apply_thin_lens`, the ABCD utilities, the
+Fresnel kernel).  `apply_thin_lens` also offers exact / sine-condition
+models — `lens_model='nonparaxial'`, `'aplanatic'`, and `'local_only'`
+— for high-NA work where the paraxial quadratic phase no longer
+holds; and strictly, multiplying by a lens phase screen is a thin-
+element transmittance, not a full SVEA propagation step in its own
+right.  See Goodman, *Introduction to Fourier Optics*, chapter 2 for
+the full derivation.
+
+### Material indices
+
+The Helmholtz equation needs $n(\mathbf{r})$, and the index of a real
+glass depends on wavelength (dispersion).  You do not hard-code a
+number; you look one up from the built-in registry:
+
+```python
+import lumenairy as la
+
+n  = la.get_glass_index('N-BK7', 1.55e-6)          # -> ~1.5007 (real)
+nc = la.get_glass_index_complex('N-BK7', 1.55e-6)  # -> n + 1j*kappa
+la.list_glasses()                                   # every known name
+la.search_glasses('SF')                             # fuzzy name search
+```
+
+`get_glass_index(glass_name, wavelength)` resolves in a fixed order:
+`'air'` -> `1.0`; a registered callable; the built-in 3-term Sellmeier
+fit from `SELLMEIER_COEFFICIENTS`; and only then, if you pass a
+`(shelf, book, page)` tuple, the optional `refractiveindex.info`
+database (the `[glass]` extra — *not* a hard dependency; the hard
+deps are just numpy / scipy / matplotlib / psutil).  `GLASS_VALIDITY`
+records each fit's wavelength range.
+
+`get_glass_index_complex` returns $n + i\kappa$ following the library's
+loss convention (CONVENTIONS.md §6–7): under the $e^{-i\omega t}$ time
+factor, **$\kappa > 0$ means absorption**, and a slab of thickness $t$
+attenuates the field amplitude by $\exp(-2\pi\,\kappa\,t / \lambda)$.
+For a custom dispersion law beyond the registry, build a `Material`
+and hand it to the propagator chain.
 
 ---
 
@@ -172,7 +230,7 @@ in coordinate orientations, not phase signs.
 | Source tool | LumenAiry equivalent | Notes |
 |---|---|---|
 | Zemax OpticStudio Huygens PSF | `propagate_through_system(...)` exit-plane field | Same sign convention; Zemax positive Z is into the page, LumenAiry positive z is along propagation. |
-| Zemax wavefront-map OPD `[waves]` | `la.opd_from_phase(np.angle(E_pupil), wl) / wl` | Multiply by 2π and exp(i·) to recover the phase factor LumenAiry stores. |
+| Zemax wavefront-map OPD `[waves]` | `opd = np.angle(E_pupil) * wl / (2*np.pi)` (or `la.wave_opd_2d(...)` for the windowed/unwrapped OPD-in-waves) | Multiply your OPD-in-waves by 2π and `exp(i·)` to recover the phase factor LumenAiry stores. |
 | Code V WBE | `apply_real_lens_traced` output | Use `slant_correction=True` for normal-incidence parity. |
 | OpticStudio polarization Jones map | `JonesField(Ex, Ey)` | Stokes ordering is identical. |
 | HCIPy `Field` | `(E, dx)` pair | HCIPy stores `dx` on the grid; LumenAiry stores it on the call.  Same sign. |
@@ -221,6 +279,16 @@ $$
 \sin\theta_{\max} = \frac{\lambda}{2  dx}.
 $$
 
+The picture to keep in mind: the pixel pitch `dx` is a ruler, and you
+cannot measure a ripple finer than two pixels across — that is all
+Nyquist is.  A steeply-tilted plane wave projects a *fast* transverse
+ripple onto the grid (the steeper the tilt, the finer the ripple), so
+the bound $dx \le \lambda/(2\sin\theta_{\max})$ is just "two pixels per
+ripple at the steepest angle you actually care about."  Go below that
+and the grid mis-reads a too-fine ripple as a coarser one travelling
+the wrong way — the aliasing that turns into spurious foci and
+wraparound rings.
+
 At $\lambda = 1.55 \mu\mathrm{m}$ and $dx = 5 \mu\mathrm{m}$ the
 grid handles tilts up to $\sin\theta_{\max} = 0.155$, i.e. ~8.9°
 or NA 0.155 — fine for most paraxial work, marginal for fast
@@ -244,6 +312,24 @@ constraints follow:
   $f_{\max} \le 1/(2 dx)$.  Equivalently
   $L \ge 2 \lambda z / dx$, which `angular_spectrum_propagate`
   enforces internally with the bandlimit mask.
+
+A single dimensionless number summarises how hard the propagation is
+pushing on the grid — the **Fresnel oversampling ratio**
+
+$$
+Q \;\equiv\; \frac{\lambda z}{N\, dx^2}
+        \;=\; \frac{z}{z_\text{grid}},
+\qquad z_\text{grid} = \frac{N\, dx^2}{\lambda},
+$$
+
+where $z_\text{grid} = L\,dx/\lambda$ is the distance at which a
+beam filling the grid diffracts by one full pixel.  $Q \lesssim 1$ is
+the comfortable band-limited-ASM regime: diffraction has not yet
+outgrown the array.  As $Q$ climbs past $1$ the angular spectrum
+spills outside the band-limit cone, the mask starts discarding real
+power, and you should switch to the scaled-grid propagator (SAS) or
+enlarge the grid.  We use $Q$ again in Section 7 as a one-line
+diagnostic.
 
 ### Padding strategies
 
@@ -274,20 +360,47 @@ the matrix-FFT propagators (`fresnel_propagate_mft`,
 grids: you sample only the part of the output plane you actually
 care about.
 
+Rule of thumb for *which fix to reach for*: **pad** when the beam
+fills the grid and you genuinely need the full plane at the same
+pitch — zero-padding just gives diffraction more empty room to spread
+into.  Switch to the **MFT propagators** when you only need a small
+output window (a tight focal spot, a single detector ROI) and
+doubling the whole grid to get it would be wasteful — the matrix-FFT
+samples exactly the output patch and pitch you ask for, no padding
+required.
+
 ### Evanescent-wave guard rails
 
 When $k_\perp > k$ the longitudinal wavenumber
 $k_z = \sqrt{k^2 - k_\perp^2}$ is imaginary and the corresponding
-plane-wave component decays exponentially.  In a propagating
-simulation those components contain numerical garbage from the
-sub-Nyquist sampling regime.  LumenAiry casts the square-root
-argument as `complex` so you never see a NaN, and the
-Matsushima-Shimobaba (2009) bandlimit (default on) zeroes the
-offending
-high-$k_\perp$ region before the IFFT.  You can disable it with
-`bandlimit=False` when you *want* the evanescent decay (very near
-field; sub-wavelength propagation), but you should know that you
-are then trusting your own sub-Nyquist tail.
+plane-wave component is *evanescent* — it would decay exponentially
+in a true near-field calculation.  On a propagating grid those
+components are also exactly where sub-Nyquist numerical garbage lives.
+
+LumenAiry handles this with a real-valued mask, not a complex square
+root.  The ASM kernel forms $k_z^2 = k^2 - k_\perp^2$ as a real array,
+builds the boolean mask `prop = kz_sq > 0`, takes the square root only
+inside that propagating cone, and writes
+
+$$
+H(k_x,k_y;z) = \begin{cases}
+  e^{\,i k_z z}, & k_z^2 > 0 \quad(\text{propagating}) \\[2pt]
+  0,             & k_z^2 \le 0 \quad(\text{evanescent})
+\end{cases}
+$$
+
+(see `asm.py`).  So evanescent components are **zeroed, not
+exponentially decayed**, no complex `sqrt` is taken, and no `NaN` can
+ever appear.  Turning off the band-limit with `bandlimit=False`
+removes only the *Matsushima–Shimobaba (2009) far-field anti-aliasing
+mask*; it does **not** re-enable evanescent decay — the
+$k_\perp > k$ cone is zeroed regardless of `bandlimit`.  In other
+words this transfer function never models evanescent fields at all.
+For genuine sub-wavelength / near-field work where evanescent decay
+carries physics, you need a different tool (a near-field Huygens–
+Fresnel or full-vector propagator), not a flag on the ASM.  This is
+the same "zeroed, not decayed" behaviour behind the band-limit
+power-loss diagnostic in [Section 7](#7-worked-example-energy-conservation-through-the-asm).
 
 ### Anti-aliasing checklist
 
@@ -379,10 +492,19 @@ LumenAiry runs on four array backends, dispatched on the type of
 the input array.  You do not pick one ahead of time; you pass in
 the array you have and the library does the right thing.
 
+**Which one do I actually use?**  In practice, start with plain NumPy
+arrays on the CPU and change nothing — that is the right answer for
+the vast majority of work.  Hand the *same* functions a CuPy array
+when grids grow past a few thousand pixels *and* you have an NVIDIA
+GPU.  Hand them a JAX array only when you need gradients (e.g. to
+optimise a prescription end-to-end).  You never `import` a backend and
+you never branch on it: the *type of the array you pass in* decides,
+and the library dispatches at that boundary.
+
 | Backend | When it wins | Opt-in |
 |---|---|---|
 | **NumPy + pyFFTW** | Single-machine CPU; large grids (`N >= 256`). The pyFFTW path is multi-threaded with per-shape plan caching. | Default; install `pyfftw`. |
-| **NumPy + scipy.fft** | Same as above but with `workers=-1` pocketfft. Used as fallback. | `la.set_use_pyfftw(False)`. |
+| **NumPy + scipy.fft** | Same as above but with `workers=-1` pocketfft. The automatic fallback when pyFFTW is absent, the grid is below `FFTW_MIN_SIZE`, or a plan has been blacklisted. | Set `lumenairy.propagators.propagation.USE_PYFFTW = False` (or `la.reset_fft_backend()` after clearing it). |
 | **CuPy** | NVIDIA GPU; very large grids (`N >= 2048`) or batched calls. Sub-second 8k×8k ASM is routine on consumer hardware. | Pass a `cp.ndarray` in, or set `use_gpu=True` on factories. |
 | **JAX** | Automatic differentiation for optimisation; XLA-jitted pipelines on CPU / GPU / TPU. | Pass a `jnp.ndarray` in. |
 
@@ -423,6 +545,28 @@ Inside a `multiprocessing.Pool` you usually want
 (N workers × N threads each = $N^2$ contention).  See
 [[Function-Reference-Backend]] for the full list of knobs.
 
+### Which path am I on? (diagnostics)
+
+To confirm *which* FFT path a given array will actually take — without
+running a propagation — call `fft_backend_for`:
+
+```python
+from lumenairy.backend import fft_backend_for, backend_name, to_numpy
+import numpy as np
+
+fft_backend_for(np.zeros((512, 512), complex))
+# -> 'pyfftw'  ('scipy.fft' / 'numpy.fft' / 'cupy' / 'jax' otherwise)
+```
+
+For CPU NumPy arrays the selection order is fixed: **pyFFTW** (if
+installed and `N >= FFTW_MIN_SIZE` and the shape is not blacklisted)
+-> **scipy.fft** with `workers=-1` -> **numpy.fft** as the last
+resort.  `backend_name(E)` reports the array backend itself
+(`'numpy'` / `'cupy'` / `'jax'`).  When you need to move a field
+across backends at an I/O boundary — say, pull a result off the GPU
+to write a file — use `to_numpy(E)` and `to_backend(E, 'cupy')`
+rather than touching CuPy/JAX directly.
+
 ### GPU memory
 
 CuPy uses lazy device allocation.  An 8192×8192 complex128 field
@@ -451,6 +595,22 @@ live in [Function-Reference-Sources](Function-Reference-Sources#source);
 treat that page as the single source of truth and report any drift
 between this section and that page as a bug against the foundations
 chapter (this page summarises; the reference defines).
+
+### The smart `propagate` dispatcher
+
+Underneath both pieces of state sits one entry point.  The top-level
+`la.propagate(E, *, z=, wavelength=, dx=, method='auto', accuracy=, output_grid=, output_dx=, return_result=)`
+is the function that `Source.propagate` wraps.  With `method='auto'`
+it inspects the geometry and picks a member of `la.VALID_METHODS`
+(`'asm'`, `'sas'`, `'fresnel'`, `'fraunhofer'`, `'rs'`, `'maslov'`,
+`'asymptotic'`, `'gbd'`, `'hfpi'`, `'hf'`, `'mhs'`); supplying
+`output_grid` / `output_dx` auto-promotes the ASM / Fresnel /
+Fraunhofer members to their matrix-FFT variants.  To see the decision
+*without* running it, call
+`la.which_propagator(E, z, wavelength, dx)`, which returns
+`{'method', 'reason', 'fresnel_number'}`.  The method-by-method
+treatment lives in [[Physics-III-Free-Space-Propagation]] and
+[[Function-Reference-Propagation]].
 
 ### The `Source` (bundled field + metadata)
 
@@ -483,18 +643,33 @@ A `Source` is a `@dataclass` holding:
 | `wavelength` | Vacuum wavelength [m]. |
 | `source_point` | Object-plane $(x_0, y_0)$ used by asymptotic and LG-tensor propagators; ignored otherwise. |
 | `name` | Optional human-readable label, threaded through descendants for trace-ability. |
+| `dy` | Optional anamorphic y-pitch [m]; defaults to `dx` (square grid). Last field, so positional `Source(E, dx, wavelength)` still works. |
 
-The dataclass is intentionally minimal — it carries only the four
-things every propagator actually needs.  Anything else (a Zernike
-decomposition, a measured aberration map, a calibration table)
-belongs in a sibling object, not on the `Source`.
+The dataclass is intentionally minimal — five user-facing fields
+(`E`, `dx`, `wavelength`, `source_point`, `name`) plus the optional
+anamorphic `dy`, i.e. essentially just the things every propagator
+needs to know about a beam.  Anything else (a Zernike decomposition, a
+measured aberration map, a calibration table) belongs in a sibling
+object, not on the `Source`.
+
+**When do I reach for each?**  A bare ndarray is perfectly fine for a
+one-shot calculation.  Reach for a `Source` when you want the field to
+*remember its own* `dx` and `wavelength` so you can chain
+`.propagate()` calls without re-passing them — the metadata rides
+along and the auto-generated `name` gives you a trace of what was
+done.  Reach for a `PropagationResult` (next) when you need the audit
+trail: every intermediate plane, the method used, the output pitch —
+exactly what you want for a propagation movie or for debugging where
+power went.
 
 ### The `PropagationResult` (what was actually done)
 
 The bare `create_*` source helpers, the `propagate(...)` dispatcher,
 and `angular_spectrum_propagate` return a *plain ndarray* by
-default.  Pass `return_result=True` (or call from inside
-`Source.propagate`) and you get a `PropagationResult` instead:
+default.  Pass `return_result=True` to those bare functions and you
+get a `PropagationResult` instead; `Source.propagate`, by contrast,
+returns a fresh `Source` (so you can keep chaining), not a
+`PropagationResult`.  The result object carries:
 
 | Field | Meaning |
 |---|---|
@@ -506,6 +681,11 @@ default.  Pass `return_result=True` (or call from inside
 | `history` | List of `(label, field, dx)` for multi-stage propagators. |
 | `intermediates` | Shorthand: `[h[1] for h in history]`. |
 | `metadata` | Free-form dict for propagator-specific outputs. |
+| `dy` | Output y-pitch [m]; defaults to `dx` for square-grid kernels. |
+
+It also exposes the `dx_out` / `dy_out` aliases (matching the
+`(E_out, dx_out, dy_out)` tuple-kernel naming) and a `labels()` helper
+that returns the ordered plane labels from `history` (or `[]`).
 
 `PropagationResult` has the property `shape`, defines `__iter__`
 so that the two-tuple unpack `E, intermediates = result` works
@@ -526,9 +706,11 @@ matrix-FFT propagators decouple input and output `dx`).  The
 spacing, which is the spacing on the returned `field`.  In the
 grid-preserving case it equals the input `dx`; in the
 grid-changing case it equals the requested `output_dx`.  When
-chaining with `Source.propagate(method='fresnel_mft', z=z,
-output_dx=new_dx)` the returned `Source` carries `new_dx` so the
-next call sees the correct pitch.
+chaining with `Source.propagate(method='fresnel', z=z,
+output_dx=new_dx)` — `'fresnel'` is the valid method string, and it
+auto-promotes to the Fresnel-MFT kernel internally as soon as an
+output grid is supplied — the returned `Source` carries `new_dx` so
+the next call sees the correct pitch.
 
 ---
 
@@ -541,6 +723,17 @@ multiplication by a complex unit on every propagating mode — no
 absorbing media, no aperture, the FFT is unitary, the IFFT is its
 inverse.
 
+Why this *must* hold, physically: propagation through free space only
+rotates the phase of each plane-wave component around the unit circle
+($|H| = 1$ for every propagating mode).  Rotating phases never touches
+amplitudes, so total power is conserved down to floating-point round-
+off.  The corollary is the useful part — when this check shows power
+*dropping*, no physics has broken; it means some of your beam's plane-
+wave components have fallen outside the band-limit cone (the
+evanescent / aliasing zone, where $H$ is set to $0$, not $|H|=1$) and
+were discarded.  A power drop is the simulation telling you the grid
+is too coarse or too small, full stop.
+
 ```python
 import numpy as np
 import lumenairy as la
@@ -551,7 +744,7 @@ N    = 1024
 dx   = 5e-6
 w0   = 1.0e-3
 sigma = w0 / np.sqrt(2)
-E0, x, y = la.create_gaussian_beam(N, dx, sigma, wavelength=wl,
+E0, x, y = la.create_gaussian_beam(N, dx, wl, sigma=sigma,
                                     normalize='power')
 
 # ---- Propagate -------------------------------------------------------
@@ -594,8 +787,13 @@ E1 = la.angular_spectrum_propagate(E0, z=0.250, wavelength=wl, dx=dx)
 P1 = np.sum(np.abs(E1)**2) * dx**2
 print(f'|P1 - P0| / P0 = {abs(P1 - P0) / P0:.2e}')
 # |P1 - P0| / P0 = 0.4   <- bandlimit ate 40% of the power.
-# Q = wl * z / (N * dx**2) ~ 24  -> use SAS or pad the grid.
+# Q = wl * z / (N * dx**2) ~ 15 (>> 1; see Section 3) -> SAS or pad.
 ```
+
+(That `Q = lambda z / (N * dx**2)` is the Fresnel oversampling ratio
+defined in [Section 3](#3-sampling-grids-and-nyquist-for-optical-fields):
+$Q \gg 1$ means diffraction has outgrown the grid, which is exactly the
+condition under which the band-limit mask starts discarding real power.)
 
 The same one-liner serves as the regression test for every new
 propagator added to the library.  Add the **opposite-z round-trip
@@ -637,16 +835,29 @@ bug.  When working on rectangular pitch, audit your call sites.
 ## Appendix B. The FFT plan cache
 
 `la.set_pyfftw_planner('FFTW_ESTIMATE' | 'FFTW_MEASURE' |
-'FFTW_PATIENT')` controls the planner.  `ESTIMATE` is the
-default — it picks a plan from heuristics and takes microseconds.
-`MEASURE` actually times candidate plans (seconds the first time,
-re-used thereafter, cached in `~/.pyfftw_wisdom`); use for batch
-jobs that re-use the same grid for thousands of iterations.
-`PATIENT` is slower still and rarely worth it.
+'FFTW_PATIENT' | 'FFTW_EXHAUSTIVE')` controls the planner.
+`ESTIMATE` is the default — it picks a plan from heuristics and takes
+microseconds.  `MEASURE` actually times candidate plans (seconds the
+first time, re-used thereafter, cached in `~/.pyfftw_wisdom`); use for
+batch jobs that re-use the same grid for thousands of iterations.
+`PATIENT` and `EXHAUSTIVE` search progressively harder (and plan
+progressively slower) and are rarely worth it outside a fixed-shape
+production loop.
 
 The plan cache is keyed on `(shape, dtype, direction, threads)`.
 `la.warmup_fft_plans(shapes, dtype, threads)` pre-builds plans for
 a sequence of shapes so the first real call is fast.
+
+Two cache knobs matter after a memory crunch:
+
+- `la.reset_fft_backend()` — clears the plan cache *and* the
+  bad-shape blacklist, so big FFTs that fell back to scipy during a
+  transient OOM can retry the fast pyFFTW path once the pressure is
+  off.
+- `la.set_fft_plan_cache_size(n)` — caps how many distinct plans stay
+  resident (default 8).  Lower it when many shapes are churning
+  through and the cached aligned workspaces are themselves the memory
+  problem.
 
 ## Appendix C. Memory-safe operation sizing
 
