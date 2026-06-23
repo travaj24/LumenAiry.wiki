@@ -385,7 +385,7 @@ image = la.koehler_image(
     focal_length=5e-3)
 ```
 
-`koehler_image` iterates over a grid of `n_source_points`$^2$
+`koehler_image` iterates over a grid of `n_source_points`²
 illumination angles inside the condenser cone, propagates each as
 a coherent sub-image through the prescription, and accumulates the
 intensities (each weighted by $\cos\theta$ for a uniform-radiance /
@@ -759,7 +759,7 @@ $n_\mathrm{wavelengths}$" below) and how wide a through-focus window
 to scan.  It is the cheapest possible sanity check on whether
 chromatic blur even matters for your system.
 
-For an N-BK7 singlet with $f = 50 $mm over the O-band, the BFL
+For an N-BK7 singlet with $f = 50$ mm over the O-band, the BFL
 shifts by $\sim 150 \mu$m peak-to-valley — enough to broaden the
 spot at the centroid focus by $2$–$3\times$ over the
 diffraction-limited spot.
@@ -1038,7 +1038,7 @@ intensity**.  Three options:
   fibre-coupling calculations, where the detector plane is fixed
   by the downstream optics, not by the paraxial physics.
 
-The default is option 2: $z_\mathrm{image} = $ paraxial BFL at the
+The default is option 2: $z_\mathrm{image} =$ paraxial BFL at the
 centroid wavelength $\bar\lambda = \sum_i w_i \lambda_i$.
 
 ### A.4 The accumulator
@@ -1049,9 +1049,9 @@ names are loop-local, not a public call sequence).  For each
 wavelength $\lambda_i$:
 
 1. Propagate the input field through the prescription:
-   $E_{\mathrm{exit},i} = $ `apply_real_lens`$(E_\mathrm{in}, \mathrm{rx}, \lambda_i, dx)$.
+   $E_{\mathrm{exit},i} =$ `apply_real_lens`$(E_\mathrm{in}, \mathrm{rx}, \lambda_i, dx)$.
 2. ASM-propagate to the common image plane:
-   $E_{\mathrm{image},i} = $ `angular_spectrum_propagate`$(E_{\mathrm{exit},i}, z_\mathrm{image}, \lambda_i, dx)$.
+   $E_{\mathrm{image},i} =$ `angular_spectrum_propagate`$(E_{\mathrm{exit},i}, z_\mathrm{image}, \lambda_i, dx)$.
 3. Square: $I_i = |E_{\mathrm{image},i}|^2$.
 4. Accumulate: $I_\mathrm{acc} \mathrel{+}= w_i I_i$.
 

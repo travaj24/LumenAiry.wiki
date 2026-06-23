@@ -200,9 +200,9 @@ plus the substrate floor at the bottom of the band stack.  Think of it as
 thickness `t`**: the paint wraps around corners, runs down the walls, and
 pools on the floors, all in one pass.
 
-Mathematically the film is the **$L_\infty$ (square structuring element)
+Mathematically the film is the **$L_{\inf}ty$ (square structuring element)
 morphological dilation of the current solid set, minus the solid
-itself.** Dilating by `t` in the chessboard ($L_\infty$) metric is exactly
+itself.** Dilating by `t` in the chessboard ($L_{\inf}ty$) metric is exactly
 right for axis-aligned staircase cross-sections: it produces square outer
 corners, the same convention a hand-built rectangle model uses. The film
 only occupies space that was `BACKGROUND`, so **earlier materials are

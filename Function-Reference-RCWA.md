@@ -410,7 +410,7 @@ diattenuator $H$) via the SVD.  Returns
 `(retardance, diattenuation, fast_axis_rad)`: the retardance is the
 retarder-eigenpolarization phase difference [rad, in $(-\pi, \pi]$] —
 for a TE/TM-aligned grating, $\arg(r_\text{TM}) - \arg(r_\text{TE})$;
-the diattenuation is $(T_\max - T_\min)/(T_\max + T_\min)$ of the
+the diattenuation is $(T_{\max} - T_{\min})/(T_{\max} + T_{\min})$ of the
 intensity eigentransmittances (0 = none, 1 = ideal polariser); and
 `fast_axis_rad` is the orientation of the maximum-transmittance input
 eigenpolarization.

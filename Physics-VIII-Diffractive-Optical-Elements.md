@@ -337,9 +337,9 @@ $\Delta r_n = r_n - r_{n-1} \approx \sqrt{\lambda f / n}/2$,
 shrinking as $1/\sqrt{n}$ at the rim.  Sampling Nyquist demands
 roughly two pixels per zone width at the outermost zone you care
 about; this drives the grid pitch when you simulate a large-NA FZP.
-For a 1 mm-radius FZP at $\lambda = 1.31 \mu$m, $f = 50 $mm,
+For a 1 mm-radius FZP at $\lambda = 1.31 \mu$m, $f = 50$ mm,
 the outermost zone width is about 32 µm — comfortable for a
-$dx = 2 \mu$m grid.  Push the same lens to $f = 5 $mm and the
+$dx = 2 \mu$m grid.  Push the same lens to $f = 5$ mm and the
 outer zones are 3 µm wide — pixel-limited.
 
 ---
@@ -453,7 +453,7 @@ In a simulation the choice is purely cost vs fidelity:
 
 A useful empirical cross-check is the **peak-to-edge intensity
 ratio** at the focal plane.  Comparing the trio on identical
-4 mm-aperture inputs at $\lambda = 1.31 \mu$m, $f = 50 $mm:
+4 mm-aperture inputs at $\lambda = 1.31 \mu$m, $f = 50$ mm:
 
 | Element | Peak-to-edge |
 |---|---|

@@ -381,8 +381,8 @@ $$
 \sigma_{\text{fit}}^2 \approx 0.28 \left( \frac{d_{\text{act}}}{r_0} \right)^{5/3}
 $$
 
-in rad$^2$ at the operating wavelength; for $d_{\text{act}}/r_0 = 1$
-this is 0.28 rad$^2$ (about Strehl 0.76), and you need
+in rad² at the operating wavelength; for $d_{\text{act}}/r_0 = 1$
+this is 0.28 rad² (about Strehl 0.76), and you need
 $d_{\text{act}}/r_0 \lesssim 0.5$ for diffraction-limited
 performance.
 
@@ -941,7 +941,7 @@ Three sweeps capture the loop's design tradeoffs:
 |---|---|
 | **Gain 0.1 -> 0.9** at $\ell = 0.01$, $D/r_0 = 4$ | Strehl rises monotonically up to ~$g = 0.6$ then degrades from overshoot.  Below $g = 0.2$ the loop is slow but well-damped; above $g = 0.8$ residual oscillation kicks in. |
 | **Iterations 1 -> 50** at $g = 0.5$ | Strehl crosses 0.5 by iteration 4, 0.8 by iteration 10, plateaus at 0.87-0.91 by iteration 15-20.  The plateau is the modal-fitting + DM-fitting floor. |
-| **WFS noise 0 -> 0.1 rad RMS** | Strehl plateau drops linearly with noise variance: ~0.02 Strehl per 0.01 rad$^2$ of slope noise.  Pure-integrator loops with no leak diverge for noise above ~0.03 rad RMS unless the gain is reduced. |
+| **WFS noise 0 -> 0.1 rad RMS** | Strehl plateau drops linearly with noise variance: ~0.02 Strehl per 0.01 rad² of slope noise.  Pure-integrator loops with no leak diverge for noise above ~0.03 rad RMS unless the gain is reduced. |
 
 The 0.87-0.91 plateau is the loop's **fitting error floor** — the
 combined effect of (i) the 15-mode reconstructor missing

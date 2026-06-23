@@ -443,7 +443,7 @@ quarter-wave optical thickness
 $d = \lambda_\mathrm{center} / (4\,n_\mathrm{layer})$. Returns a one-element
 `[(n_layer, d)]` list in `coating_reflectance` order (ambient-side first
 — unobservable for a single layer, but stated so multilayer callers
-agree). This is the textbook MgF$_2$-like AR; it nulls the reflection at
+agree). This is the textbook MgF₂-like AR; it nulls the reflection at
 exactly one wavelength.
 
 ### `broadband_ar_v_coat`
@@ -455,8 +455,8 @@ broadband_ar_v_coat(n_substrate, wavelength_center) -> [(n, d), (n, d)]
 A simple **2-layer V-coat** for broader-band use. Returns two quarter-wave
 layers in `coating_reflectance` order, **ambient-side first**:
 
-1. a **low-index** MgF$_2$-like layer ($n_L = 1.38$) on the air side, then
-2. a **high-index** TiO$_2$-like layer ($n_H = 2.3$) next to the substrate,
+1. a **low-index** MgF₂-like layer ($n_L = 1.38$) on the air side, then
+2. a **high-index** TiO₂-like layer ($n_H = 2.3$) next to the substrate,
 
 with thicknesses $d_L = \lambda_c/(4 n_L)$ and $d_H = \lambda_c/(4 n_H)$.
 
@@ -475,7 +475,7 @@ get_coating_material_index(material, wavelength) -> float | ndarray
 
 Bulk optical glasses and thin-film coating materials
 are *different cabinets*. The substances you sputter as a coating —
-MgF$_2$, SiO$_2$, TiO$_2$, Ta$_2$O$_5$, HfO$_2$, … — are not in the bulk
+MgF₂, SiO₂, TiO₂, Ta₂O₅, HfO₂, … — are not in the bulk
 `GLASS_REGISTRY` in a thin-film-relevant way, so they get their own index
 book: `COATING_MATERIAL_REGISTRY`. This function is its accessor.
 

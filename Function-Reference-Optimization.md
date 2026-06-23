@@ -148,7 +148,7 @@ print(f'RMS wavefront     : {result.context_final.rms_wavefront_waves():.4f} wav
 > The Marechal approximation links Strehl ratio $S$ to RMS
 > wavefront error $\sigma$ (in **waves**):
 >
-> $$S \approx \exp\!\left(-(2\pi\sigma)^2\right).$$
+> $S \approx \exp\!\left(-(2\pi\sigma)^2\right)$.
 >
 > Inverting at $S = 0.95$ gives
 > $\sigma = \sqrt{-\ln 0.95}\,/\,(2\pi) \approx 0.036$ waves

@@ -269,7 +269,7 @@ bell-shaped as it propagates (only its width and curvature change).
 > where the **intensity** (field *squared*) has fallen to `1/e²` of
 > its peak.  Because intensity squares the field, the two differ by
 > `√2`:
-> $$ w_0 = \sigma\sqrt{2}. $$
+> $w_0 = \sigma\sqrt{2}$.
 > So if a datasheet gives you a beam *diameter* `D`, use
 > `sigma = (D/2)/√2`.  When in doubt, prefer
 > [`Source.gaussian(w0=...)`](#source), which takes the engineer's

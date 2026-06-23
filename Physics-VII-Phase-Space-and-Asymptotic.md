@@ -184,7 +184,7 @@ the propagators use internally.  See
 `la.M2(E, dx, wavelength, dy=None)`, which returns the per-axis
 ISO 11146 beam-quality factors as a tuple `(M2_x, M2_y)` -- the
 phase-space second-moment figures on each transverse axis (both
-$\ge 1$, with a perfect TEM$_{00}$ Gaussian giving exactly 1.0).
+$\ge 1$, with a perfect TEM₀₀ Gaussian giving exactly 1.0).
 These are the diagonal second moments of the Wigner covariance,
 with the phase-curvature (Wigner cross-term) correction folded in
 so a single plane at any $z$ recovers the invariant $M^2$.
@@ -681,7 +681,7 @@ E_lg = la.propagate_modal_asymptotic(
 ```
 
 With its default `source_amplitudes=None` / `pupil_amplitudes=None`
-the source is a single LG$_{0,0}$ Gaussian and the pupil a matched
+the source is a single $\mathrm{LG}_{0,0}$ Gaussian and the pupil a matched
 soft aperture -- the on-axis diffraction-limited beam.  Supply
 `source_amplitudes={(p, ell): amp}` to inject named-aberration LG
 content.  `s2_grid_x` / `s2_grid_y` are keyword-only and required.
@@ -746,7 +746,7 @@ order polynomial fit.
 
 Place a Gaussian beamlet at every pixel (or every $N$-th pixel) of
 the input grid, with on-axis amplitude equal to the input field
-value at that pixel and waist set to $w_0 = $ (waist_factor) $\times dx$.
+value at that pixel and waist set to $w_0 =$ (waist_factor) $\times dx$.
 Each beamlet has:
 
 * A base position $\mathbf r_i = (x_i, y_i, z_{\rm in})$.
@@ -974,7 +974,7 @@ paths = la.init_paths_from_field(
 
 Each path has:
 
-* A starting position $\mathbf r_i \in $ source plane (sampled
+* A starting position $\mathbf r_i \in$ source plane (sampled
   on a uniform grid with pixel area $dx^2$; LumenAiry does NOT
   apply intensity-proportional importance sampling by default —
   see note below).

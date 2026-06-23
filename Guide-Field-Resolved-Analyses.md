@@ -183,7 +183,7 @@ For visualisation, the underlying `TraceResult` has `image_rays.x`, `image_rays.
 > **Units gotcha.**  `strehl_marechal(rms_waves)` takes the RMS
 > wavefront error in **waves** (not radians) and internally applies
 >
-> $$S \approx \exp\!\bigl(-(2\pi\sigma_{\text{waves}})^2\bigr),$$
+> $S \approx \exp\!\bigl(-(2\pi\sigma_{\text{waves}})^2\bigr)$,
 >
 > which is exactly $\exp(-\sigma_\varphi^2)$ with the phase RMS
 > $\sigma_\varphi = 2\pi\sigma_{\text{waves}}$ in radians.  If you
@@ -191,7 +191,7 @@ For visualisation, the underlying `TraceResult` has `image_rays.x`, `image_rays.
 > of $(2\pi)^2$.  `strehl_phase_integral(pupil)` instead takes a
 > complex pupil and evaluates the full integral
 >
-> $$S = \left|\frac{1}{A}\int e^{i\varphi}\,dA\right|^2,$$
+> $S = \left|\frac{1}{A}\int e^{i\varphi}\,dA\right|^2$,
 >
 > the exact small-aberration Strehl that avoids the peak-finding
 > bias of `strehl_ratio` on asymmetric PSFs.

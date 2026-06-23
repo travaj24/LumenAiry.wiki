@@ -293,7 +293,7 @@ $$
 $$
 
 where $D_{s_1}$ is the back-projected pupil diameter at the source and
-$V_{v_2} = $ `pupil_box_half` is the **direction-cosine half-range of
+$V_{v_2} =$ `pupil_box_half` is the **direction-cosine half-range of
 the fit** (default `0.05`).  Both numerator and denominator of the
 pupil term are in the same direction-cosine units, so $w_p / V_{v_2}$
 is a meaningful dimensionless ratio.  When $\epsilon \sim 1$,

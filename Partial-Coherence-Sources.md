@@ -299,7 +299,7 @@ the storage form automatically** based on grid size — because the dense
 MCF is an $(N_\mathrm{pix} \times N_\mathrm{pix})$ matrix and grows as the
 *fourth* power of the linear grid size:
 
-- **Dense (`J_full`)** — used when $N_y N_x \le$ `max_full_N`$^2$
+- **Dense (`J_full`)** — used when $N_y N_x \le$ `max_full_N`²
   (default `max_full_N=64`, i.e. up to $64\times64$ grids).  Stores the
   full $(N_\mathrm{pix} \times N_\mathrm{pix})$ matrix
   $J = \tfrac{1}{n_r}\,E_\mathrm{mat}^{\mathsf H} E_\mathrm{mat}$

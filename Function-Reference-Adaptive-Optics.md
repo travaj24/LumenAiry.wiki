@@ -506,7 +506,7 @@ integ.update(error)   # step the integrator, return updated command
 integ.reset()         # zero the command vector
 ```
 
-Steady state for constant unit error: $c_\infty = \mathrm{gain}/\mathrm{leak}$
+Steady state for constant unit error: $c_{\inf}ty = \mathrm{gain}/\mathrm{leak}$
 (the fixed point of $c = (1-\mathrm{leak})\,c + \mathrm{gain}\cdot e$ at
 $e = 1$).  This is the "ceiling" the leak imposes: a constant error can
 push the command no further than $\mathrm{gain}/\mathrm{leak}$, no matter

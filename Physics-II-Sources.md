@@ -133,7 +133,7 @@ that carries non-negligible amplitude.
 
 ### Gaussian beam
 
-The fundamental Gaussian (TEM$_{00}$) is the workhorse — it is
+The fundamental Gaussian (TEM₀₀) is the workhorse — it is
 the lowest-order eigenmode of a stable cavity, the natural
 output of a single-mode laser, and the simplest beam that has
 both finite extent and analytic propagation.  At the waist
@@ -258,7 +258,7 @@ E_LG, x, y = la.create_laguerre_gauss(
 )
 ```
 
-LG$_{01}$ is the optical "vortex" donut beam; LG$_{0\ell}$ with
+LG₀₁ is the optical "vortex" donut beam; $\mathrm{LG}_{0\ell}$ with
 $|\ell| > 0$ has a phase singularity on axis and an intensity
 zero there.
 
@@ -418,7 +418,7 @@ for the sampling discussion.
 
 ## 4. Discretizing real lasers: M^2, divergence, sampling guard-bands
 
-A real laser is never a perfect TEM$_{00}$ Gaussian.  The
+A real laser is never a perfect TEM₀₀ Gaussian.  The
 deviation is parameterised by the **beam-quality parameter** $M^2$
 (pronounced "M-squared"), the ratio of the actual beam's
 divergence-beam-size product to the ideal Gaussian's:

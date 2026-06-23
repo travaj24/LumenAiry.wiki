@@ -1125,7 +1125,7 @@ The integral (Richards & Wolf 1959, Eq. 3.7) is
 
 $$
 \mathbf{E}(P) = -\,\frac{i k f}{2\pi}\,e^{+ikf}
-\int\!\!\int \mathbf{E}_\infty(\theta,\phi)\,
+\int\!\!\int \mathbf{E}_{\inf}ty(\theta,\phi)\,
 e^{\,i\mathbf{k}\cdot\mathbf{r}}\,\sin\theta\;d\theta\,d\phi,
 $$
 

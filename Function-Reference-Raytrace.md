@@ -610,8 +610,8 @@ astigmatism_waves_to_zernike(astig_waves) -> float
   underlies the Seidel field scaling.
 - **`defocus_waves_to_zernike`** / **`astigmatism_waves_to_zernike`**
   — convert a geometric defocus / astigmatism magnitude (in waves)
-  to its OSA Zernike coefficient ($c_{(2,0)} = $ defocus$/2\sqrt3$,
-  $c_{(2,2)} = $ astig$/\sqrt6$).
+  to its OSA Zernike coefficient ($c_{(2,0)} = \text{defocus}/2\sqrt3$,
+  $c_{(2,2)} = \text{astig}/\sqrt6$).
 
 ### `seidel_coefficients`
 

@@ -191,7 +191,7 @@ controls the output scaling, and it **peak-normalises by default**
 so it has unit peak. This is a genuine rescaling step, not the raw
 analytic Gaussian.
 
-With `normalize='peak'` the field has $|E|_\max = 1$, so
+With `normalize='peak'` the field has $|E|_{\max} = 1$, so
 $|E|^2 = \exp(-r^2/\sigma^2)$ and the integrated intensity is
 
 $$

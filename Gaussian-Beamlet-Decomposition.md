@@ -147,7 +147,7 @@ interfere.
    each beamlet is assigned a closed-form complex amplitude equal
    to the local field sample times the pixel area over the beamlet
    normalisation, $A_{ij} = E_\text{in}[i,j]\,\dfrac{\Delta^2}{\pi w_0^2}$
-   (where $\Delta = $ `sample_step * dx` and $w_0 = $ `waist_factor * dx`).
+   (where $\Delta =$ `sample_step * dx` and $w_0 =$ `waist_factor * dx`).
    Returns a `BeamletBundle` with **five** fields:
    `positions`, `directions`, `Q` (the complex beam parameter, the
    central state variable), `amplitude`, and `waist0`.
