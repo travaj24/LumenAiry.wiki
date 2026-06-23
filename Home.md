@@ -82,7 +82,7 @@ them, the [[Glossary]] indexes the vocabulary by example.
 > diffraction orders and full polarization response are what you need.
 > LumenAiry lets you mix all three in one workflow.
 
-## Tour: the twelve physics chapters
+## Tour: the fourteen physics chapters
 
 The Physics chapters are a self-contained textbook on the physics
 LumenAiry models.  Read them in order if you are new to coherent
@@ -102,6 +102,8 @@ optics; otherwise jump to the chapter that names your problem.
 | [[Physics X Coherence and Polychromatic]] | Köhler illumination, extended-source partial coherence, mutual coherence, polychromatic PSF / Strehl |
 | [[Physics XI Adaptive Optics]] | Turbulence screens, Shack-Hartmann sensing, deformable mirrors, modal reconstructors, control loops |
 | [[Physics XII Coronagraphy]] | Lyot / vortex coronagraphs, apodised pupils, contrast-curve metrology |
+| [[Physics XIII: How RCWA Works\|Physics-XIII-RCWA-Fourier-Modal-Method]] | How the Fourier Modal Method works, intuitively and mathematically: Bloch-Floquet harmonics, the per-layer eigenproblem, Li's inverse rule, the S-matrix cascade, reading off diffraction efficiencies |
+| [[Physics XIV: How PMM Works\|Physics-XIV-PMM-Polynomial-Modal-Method]] | How the Polynomial Modal Method works: wall-snapped spectral-element meshes (no Gibbs / no Fourier floor), the nodal eigenproblem, segment stitching, and the slanted-wall coordinate-shear trick |
 
 Companion reading: [[Phase Conventions and Inter-Library Comparison]]
 spells out where LumenAiry agrees and where it disagrees with

@@ -14,6 +14,12 @@ infinitely thin phase screen, RCWA solves Maxwell's equations exactly for
 a periodic structure of finite depth — capturing reflection, in-grating
 propagation, metal loss, and full polarization coupling.
 
+> **Want to understand *how* the solve works?**  [[Physics-XIII-RCWA-Fourier-Modal-Method]]
+> is a from-scratch, intuition-first walkthrough of the algorithm —
+> Bloch-Floquet harmonics, the per-layer eigenproblem, Li's inverse rule,
+> and the S-matrix cascade — with the math shown. Read it before (or
+> alongside) this API reference.
+
 > **CORRECTION (read first).**  Several older wiki pages and docstrings
 > say *"real RCWA is not implemented — use S4 / inkstone / grcwa."*  As
 > of **v5.14.3 that text is STALE.**  A genuinely rigorous solver

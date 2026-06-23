@@ -20,6 +20,8 @@
 - [[Physics X Coherence and Polychromatic]]
 - [[Physics XI Adaptive Optics]]
 - [[Physics XII Coronagraphy]]
+- [[Physics XIII: How RCWA Works|Physics-XIII-RCWA-Fourier-Modal-Method]]
+- [[Physics XIV: How PMM Works|Physics-XIV-PMM-Polynomial-Modal-Method]]
 - [[Phase Conventions and Inter-Library Comparison]]
 
 ### Function Reference
@@ -56,6 +58,8 @@
 
 ### Rigorous Gratings (RCWA / PMM)
 
+- [[How RCWA works (physics)|Physics-XIII-RCWA-Fourier-Modal-Method]]
+- [[How PMM works (physics)|Physics-XIV-PMM-Polynomial-Modal-Method]]
 - [[Function-Reference-RCWA]]
 - [[Function-Reference-PMM]]
 - [[Function-Reference-Grating-Geometry]]

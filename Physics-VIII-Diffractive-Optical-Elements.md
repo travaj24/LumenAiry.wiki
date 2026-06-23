@@ -1136,10 +1136,16 @@ workflow.
   split-and-inject recipe, the `apply_doe_phase_traced` raytrace path,
   and end-to-end prescriptions.  This chapter owns the physics; the
   Guide owns the step-by-step recipes.
+- [[Physics-XIII-RCWA-Fourier-Modal-Method]] — **how RCWA actually
+  works**, from Bloch-Floquet harmonics to the per-layer eigenproblem
+  and the S-matrix cascade (intuition + the solve math).
+- [[Physics-XIV-PMM-Polynomial-Modal-Method]] — **how PMM actually
+  works**: wall-snapped spectral elements (no Gibbs floor) and the
+  slanted-wall coordinate-shear trick.
 - [[Function-Reference-RCWA]] — the native rigorous Fourier Modal
-  Method: `rcwa_efficiency_1d/2d`, `rcwa_jones_*`, `RCWAStack`,
+  Method API: `rcwa_efficiency_1d/2d`, `rcwa_jones_*`, `RCWAStack`,
   convergence and segment builders (§6).
-- [[Function-Reference-PMM]] — the native Polynomial Modal Method
+- [[Function-Reference-PMM]] — the native Polynomial Modal Method API
   (no Gibbs / staircase floor; slanted gratings): `pmm_efficiency_*`,
   `pmm_jones_*`, `PMMStack` (§6).
 - [[Diffractive-Optical-Elements]] — the original standalone wiki

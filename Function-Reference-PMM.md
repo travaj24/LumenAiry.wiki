@@ -26,6 +26,12 @@ permittivity $\mathrm{Im}(\varepsilon) > 0$) meaning **loss**.  These are
 *identical* to the RCWA family's, so you can swap `pmm_*` for `rcwa_*` on
 the same geometry and compare per-order efficiencies directly.
 
+> **Want to understand *how* the solve works?**  [[Physics-XIV-PMM-Polynomial-Modal-Method]]
+> is a from-scratch, intuition-first walkthrough — why a Fourier basis
+> rings at a wall, how the wall-snapped spectral-element mesh fixes it, the
+> nodal eigenproblem, and the slanted-wall coordinate-shear trick — with
+> the math shown. Read it before (or alongside) this API reference.
+
 ---
 
 ## 1. What the PMM is, and why "non-Fourier" matters
