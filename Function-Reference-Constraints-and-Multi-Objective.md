@@ -45,7 +45,7 @@ Every public symbol on this page is re-exported at the top level, so
 
 ## Soft penalties vs hard constraints
 
-**Physical picture.**  The merit-term zoo nudges a design with *springs*.
+The merit-term zoo nudges a design with *springs*.
 Each term is a soft penalty — the further a quantity drifts from its
 target, the harder the spring pulls back, but the spring can always be
 stretched if doing so buys a bigger reward somewhere else.  A
@@ -216,7 +216,7 @@ on its `result.prescription` field and feeds directly into
 
 ## Pareto fronts: when there is no single best design
 
-**Physical picture.**  Suppose you want a *small* spot **and** an *exact*
+Suppose you want a *small* spot **and** an *exact*
 focal length **and** *low* weight.  These usually fight: shrinking the
 spot pushes the focal length off, trimming weight reintroduces
 aberration.  There is no single winner — improving one objective
@@ -377,7 +377,7 @@ E_out = la.apply_real_lens(E_in, prescription=pres,
 
 ## Optional dependency: pymoo
 
-**Intuition.**  The genetic-algorithm machinery (NSGA-II) lives in the
+The genetic-algorithm machinery (NSGA-II) lives in the
 third-party **pymoo** package, which is *not* installed with the base
 library — most LumenAiry users never touch Pareto optimization, so it
 would be dead weight in the default install.
@@ -415,7 +415,7 @@ Install with `pip install lumenairy[multi_objective]` (or directly
 RawParameterization(x0, bounds=None, scale_floor=None)
 ```
 
-**Intuition.**  `DesignParameterization` maps a flat vector *onto a real
+`DesignParameterization` maps a flat vector *onto a real
 lens prescription* — each slot of `x` is a path like
 `('surfaces', 0, 'radius')` into a surfaces/thicknesses dict, and
 `build(x)` returns a prescription a ray-trace can chew on.  But what if
@@ -478,7 +478,7 @@ param = la.RawParameterization(
 
 ## Custom wave-propagator registry
 
-**Intuition.**  `design_optimize` runs a *wave leg* — it propagates a
+`design_optimize` runs a *wave leg* — it propagates a
 field through the candidate design each evaluation so that wave-domain
 merits (focal-spot Strehl, RMS wavefront) have something to read.  By
 default that leg is `apply_real_lens` (registry name `'real_lens'`).

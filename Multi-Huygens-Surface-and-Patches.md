@@ -40,7 +40,7 @@ then a hard aperture, then more free space. No single method is good at
 all of those at once — ASM breaks down at a refractive interface, a
 ray trace loses diffraction at the aperture, GBD wants a smooth pupil.
 
-**Physical picture.** Think of a long optical bench broken into *rooms*
+Think of a long optical bench broken into *rooms*
 by glass walls. Each *wall* is a Huygens surface — a flat plane where
 the field is sampled onto a shared pixel grid. Inside each *room* the
 light is propagated with whatever method fits that room (free space
@@ -204,7 +204,7 @@ polynomial of total degree `poly_order` can describe the whole
 source-plus-pupil domain — true near the axis, but it drifts at the
 edges.
 
-**Physical picture.** Fitting one global polynomial to a wide field is
+Fitting one global polynomial to a wide field is
 like trying to fit a single parabola to an entire wide image: it is
 accurate near the axis and drifts at the edges, because the lens
 *looks like a different lens* for each off-axis source point (different

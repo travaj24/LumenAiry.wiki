@@ -57,7 +57,7 @@ always pass and receive $\kappa \ge 0$ for absorbing materials.  See
 Material(wavelengths, n, k=None, *, name=None)
 ```
 
-**The intuition.**  A real glass or metal does not have *one* refractive
+A real glass or metal does not have *one* refractive
 index — it has a whole *table* of index vs colour, because a wave of one
 colour and a wave of another travel at slightly different speeds in the
 same material (dispersion).  `Material` is that table, wrapped so the
@@ -138,7 +138,7 @@ Material.from_csv(path, *, wl_unit=1.0, name=None,
                   delimiter=None, skip_header=0) -> Material
 ```
 
-**The intuition.**  Every coating vendor and every entry on
+Every coating vendor and every entry on
 refractiveindex.info hands you the same thing: a little text file with a
 wavelength column and one or two index columns.  `from_csv` turns that
 file into a plug-in `Material` in one line, so a measured or downloaded
@@ -174,7 +174,7 @@ stack.add_layer(70e-9, eps=cu)        # dispersive, lossy copper layer
 get_glass_index(glass_name, wavelength) -> float
 ```
 
-**The intuition.**  Where `Material` is *your* table, `get_glass_index`
+Where `Material` is *your* table, `get_glass_index`
 is the *cabinet of named, pre-stocked glasses* — N-BK7, fused silica,
 the SF flints, the lanthanum crowns.  Ask for a glass by its catalogue
 name and a wavelength (in metres) and you get back the real refractive
@@ -296,7 +296,7 @@ list_glasses() -> list[str]
 search_glasses(pattern) -> list[str]
 ```
 
-**The intuition.**  These two are how you *browse the cabinet*.
+These two are how you *browse the cabinet*.
 `list_glasses()` returns every registered glass name, sorted (excluding
 the internal `__...__` markers) — ideal for an auto-complete list or for
 printing the menu on a typo.  `search_glasses(pattern)` narrows the
@@ -473,7 +473,7 @@ with thicknesses $d_L = \lambda_c/(4 n_L)$ and $d_H = \lambda_c/(4 n_H)$.
 get_coating_material_index(material, wavelength) -> float | ndarray
 ```
 
-**The intuition.** Bulk optical glasses and thin-film coating materials
+Bulk optical glasses and thin-film coating materials
 are *different cabinets*. The substances you sputter as a coating —
 MgF$_2$, SiO$_2$, TiO$_2$, Ta$_2$O$_5$, HfO$_2$, … — are not in the bulk
 `GLASS_REGISTRY` in a thin-film-relevant way, so they get their own index
@@ -515,7 +515,7 @@ coating_reflectance_jax(layers, wavelength, angle=0.0,
                         polarization='avg') -> jax.Array
 ```
 
-**The intuition.** Computing the reflectance of a *given* stack tells you
+Computing the reflectance of a *given* stack tells you
 where you are; what you really want, for design, is the **slope** of
 reflectance versus each layer's thickness — *which way, and how much, to
 nudge each film to push the reflection toward zero.* `coating_reflectance_jax`

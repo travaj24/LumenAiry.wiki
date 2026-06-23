@@ -55,7 +55,7 @@ glass, no thickness, no surface sag.  Fast and ideal for
 schoolbook configurations and sanity checks; reach for
 `apply_real_lens` once you care about real-world tolerances.
 
-**Physical picture.** A real lens focuses light because glass slows
+A real lens focuses light because glass slows
 the wave down, and the glass is thickest at the centre.  A flat
 wavefront entering the lens has its centre held back the most and
 its edges held back the least, so the wavefront emerges curved into
@@ -79,13 +79,13 @@ diverge at the rim.
 - **`use_gpu`** *(bool)* — dispatch to CuPy if available.
 - **`lens_model`** *(str)* — phase model.  One of:
   - `'paraxial'` — quadratic $\phi = -\tfrac{k}{2f}\, r^2$.  Valid for
-    $r/f < {\sim}0.1$ (half-angle $< {\sim}6°$).  The textbook lens:
+    $r/f < {\sim}0.1$ (half-angle $< {\sim}6^\circ$).  The textbook lens:
     reach for it on slow optics (f-number $\gg 1$) and on-axis sanity
     checks.
   - `'nonparaxial'` — exact spherical wavefront
     $\phi = k\,(f - \sqrt{f^2 + r^2})$.  Accurate to $r/f \sim 0.5$
-    ($\sim 30°$).  Use it for fast lenses where the cone half-angle
-    exceeds $\sim 6°$, so the quadratic underestimates the edge delay
+    ($\sim 30^\circ$).  Use it for fast lenses where the cone half-angle
+    exceeds $\sim 6^\circ$, so the quadratic underestimates the edge delay
     and would smear the focus.
   - `'aplanatic'` — satisfies the Abbe sine condition
     ($\sin\theta = r/f$), giving

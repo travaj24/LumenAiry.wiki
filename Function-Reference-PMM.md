@@ -30,7 +30,7 @@ the same geometry and compare per-order efficiencies directly.
 
 ## 1. What the PMM is, and why "non-Fourier" matters
 
-**The picture.**  RCWA represents a grating's sharp material wall as a
+RCWA represents a grating's sharp material wall as a
 Fourier sum — the way a square wave is built from infinitely many sines.
 Truncate that sum and you get **Gibbs ripples** at the wall: an
 oscillatory overshoot that never goes away, only gets pushed around.  No
@@ -86,7 +86,7 @@ indices, and `angle`.
 
 ## 3. The 1-D family: scalar efficiency vs full Jones
 
-**The picture.**  Two questions a grating user asks:
+Two questions a grating user asks:
 
 - *"What fraction of light goes into each order?"* — for **one**
   polarization.  That is **efficiency** (a real power fraction per order).
@@ -288,7 +288,7 @@ $(3,3)$ tensor.  Returns `(orders, R_eff, T_eff, jones_reflection)` as
 
 ## 4. Slanted gratings and the inclined-coordinate trick
 
-**The picture.**  A blazed or tilted grating has **diagonal** side-walls.
+A blazed or tilted grating has **diagonal** side-walls.
 A Fourier method (RCWA) cannot represent a slanted wall directly, so it
 **staircases** the slant into many laterally-shifted thin layers and
 converges only in the slice count — slow and Gibbs-limited.
@@ -378,7 +378,7 @@ The `factorization` kwarg picks the slant treatment:
 
 ## 5. Multilayer stacks: `PMMStack`
 
-**The picture.**  Real devices are sandwiches — an AR film on top of a
+Real devices are sandwiches — an AR film on top of a
 grating on top of a spacer on top of a substrate.  `PMMStack` lets you
 `add_layer` each slice (uniform, patterned, vertical or slanted, isotropic
 or full tensor), set the incident wave, and `solve` once.  The whole stack
@@ -507,7 +507,7 @@ integral $\mathrm{Im}(E^* \cdot \varepsilon \cdot E)$.  Requires
 
 ## 6. 2-D crossed gratings: hybrid vs no-floor
 
-**The picture.**  In 2-D a *fully* spectral nodal modal method is
+In 2-D a *fully* spectral nodal modal method is
 unstable — the degenerate uniform-region nodal eigenproblem is
 flux-inconsistent and the all-nodal solve violates energy conservation
 (the same wall RCWA hits).  So LumenAiry offers **two** routes.
@@ -673,7 +673,7 @@ union-grid constraint, unlike the 1-D `PMMStack`).  The 2-D counterpart of
 
 ## 7. Differentiable PMM for inverse design (JAX)
 
-**The picture.**  To *design* a grating you want the gradient of
+To *design* a grating you want the gradient of
 efficiency with respect to each index, thickness, wavelength, and angle so
 an optimizer can steer it.  Autodiff gives that for free: pass JAX arrays
 in and the entry point routes to a self-contained `jax.numpy` twin that is
@@ -714,7 +714,7 @@ Differentiable entry points and their scope:
 
 ## 8. Dispersive sweeps and prepared assemblies
 
-**The picture.**  Most of a single solve's cost is geometry setup that
+Most of a single solve's cost is geometry setup that
 **does not change with color**: the shared union grid, the spectral-element
 operators, the Fourier projector.  For a spectrum, build the geometry once
 and redo only the cheap per-wavelength step.
@@ -805,7 +805,7 @@ for wl in np.linspace(1.25e-6, 1.35e-6, 51):
 
 ## 9. Convergence diagnostics: corners and the Li–Granet class
 
-**The picture.**  At a right-angle dielectric/metal corner the
+At a right-angle dielectric/metal corner the
 in-plane electric field is **mathematically singular** — it blows up as a
 fractional power of the distance to the vertex.  That singularity slows
 *every* modal method (FMM/RCWA, AMM, and PMM alike), and in the worst case

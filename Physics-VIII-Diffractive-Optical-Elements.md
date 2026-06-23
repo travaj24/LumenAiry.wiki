@@ -93,7 +93,7 @@ decomposition** of the transmission function.
 
 ### Fourier coefficients are the diffraction orders
 
-Before the algebra, the picture: **a periodic phase screen can only
+Before the algebra: **a periodic phase screen can only
 redirect light into a discrete comb of angles** — the diffraction
 orders — *because it repeats*.  A screen with no repeat (a smooth lens,
 a random diffuser) sprays light into a continuum of directions; the
@@ -859,7 +859,7 @@ Reach for these when any of the §6 red flags apply:
 - $\Lambda < 3\lambda$ (near- or sub-wavelength period)
 - ridge depth $> \lambda$ (deep grating)
 - $\Delta n > 1$ (high index contrast / metals / semiconductors)
-- angle-of-incidence $> 30°$, or any polarisation-sensitive design
+- angle-of-incidence $> 30^\circ$, or any polarisation-sensitive design
 
 In these regimes the scalar TEA can be off by tens of percent and the
 order distribution can shift qualitatively (orders the TEA fills can be

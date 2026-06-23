@@ -122,8 +122,10 @@ weight is built up multiplicatively as it walks the system, not
 from a closed-form $n$-leg Green's function.  At the source the
 weight of a path emitted from source point $\mathbf r_s$ is
 
-$$w_0 = E_\mathrm{in}(\mathbf r_s)\,\cos\theta\,dx^2\cdot\frac{1}{i\lambda}\,d\Omega,
-\qquad d\Omega = \frac{2\pi\,(1 - \cos\theta_\mathrm{max})}{N_\mathrm{paths}}$$
+$$
+w_0 = E_\mathrm{in}(\mathbf r_s)\,\cos\theta\,dx^2\cdot\frac{1}{i\lambda}\,d\Omega,
+\qquad d\Omega = \frac{2\pi\,(1 - \cos\theta_\mathrm{max})}{N_\mathrm{paths}}
+$$
 
 where $\theta$ is the emission angle from the surface normal,
 $dx^2$ is the source-pixel area, $\tfrac{1}{i\lambda}$ is the
@@ -340,9 +342,11 @@ family in `lumenairy/propagators/hf.py`.  Where the Monte-Carlo
 floor, `hf.py` evaluates the Huygens-Fresnel diffraction integral
 *directly* and in closed form:
 
-$$E_\mathrm{out}(s_2) = \int E_\mathrm{in}(s_1)\,
+$$
+E_\mathrm{out}(s_2) = \int E_\mathrm{in}(s_1)\,
 \sqrt{\left|\det\frac{\partial^2 \Phi}{\partial s_1\,\partial s_2}\right|}\,
-e^{\,2\pi i\,\Phi(s_1, s_2)}\,d^2 s_1.$$
+e^{\,2\pi i\,\Phi(s_1, s_2)}\,d^2 s_1.
+$$
 
 The crucial ingredient is the **Van Vleck density factor**
 $\sqrt{\lvert\det\,\partial^2\Phi/\partial s_1\partial s_2\rvert}$.

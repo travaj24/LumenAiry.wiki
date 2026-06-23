@@ -253,16 +253,18 @@ apply_doe_phase_traced(rays, order_x, order_y=0, *,
 Apply a thin-grating / DOE diffraction-order direction shift to a ray
 bundle.
 
-**The physical picture.**  A grating or DOE gives each ray a
+A grating or DOE gives each ray a
 sideways *kick* in angle.  The size of that kick is proportional to
 the diffraction order $m$ and inversely proportional to the line
 spacing $\Lambda$ (the period): finer gratings (smaller period) and
 longer wavelengths kick harder.  Each ray's transverse direction
 cosines just have that kick *added* to them:
 
-$$L_\text{new} = L + \frac{m_x\,\lambda}{\Lambda_x},
+$$
+L_\text{new} = L + \frac{m_x\,\lambda}{\Lambda_x},
   \qquad
-  M_\text{new} = M + \frac{m_y\,\lambda}{\Lambda_y}$$
+  M_\text{new} = M + \frac{m_y\,\lambda}{\Lambda_y}
+$$
 
 `N` is recomputed from $L^2 + M^2 + N^2 = 1$.  Orders for which
 $L_\text{new}^2 + M_\text{new}^2 > 1$ are **evanescent** — the kick
@@ -693,13 +695,15 @@ Reconstruct the third-order wavefront error from Seidel totals
 using the Hopkins / Welford expansion (in Lagrange-invariant $H^2$
 form, with the field-curvature DC term written explicitly):
 
-$$W(\rho,\theta)
+$$
+W(\rho,\theta)
   = \tfrac{1}{8}\,S_1\,\rho^4
   + \tfrac{1}{2}\,S_2\,\rho^3\cos\theta
   + \tfrac{1}{2}\,S_3\,\rho^2\cos^2\theta
   + \tfrac{1}{4}\,S_3\,\rho^2
   + \tfrac{1}{4}\,S_4\,H^2\,\rho^2
-  + \tfrac{1}{2}\,S_5\,\rho\cos\theta$$
+  + \tfrac{1}{2}\,S_5\,\rho\cos\theta
+$$
 
 where $H = n_0\,y_c\,u_m - n_0\,y_m\,u_c$ is the Lagrange invariant
 (computed inside `seidel_coefficients` and carried as the

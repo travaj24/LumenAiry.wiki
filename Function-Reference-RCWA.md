@@ -60,7 +60,7 @@ bright* each order is:
 | Near- or sub-wavelength period | $\Lambda \lesssim 3\lambda$ |
 | Deep grating | ridge depth $> \lambda$ |
 | High index contrast / metals / semiconductors | $\Delta n > 1$ |
-| Steep or polarization-sensitive | angle $> 30°$, or any polariser |
+| Steep or polarization-sensitive | angle $> 30^\circ$, or any polariser |
 
 In these regimes the TEA can be off by tens of percent and the order
 *distribution* can flip qualitatively.  For the still-higher-accuracy
@@ -112,7 +112,7 @@ its **bottom**, so both exponents stay $\le 0$.
 
 This single choice is the most important convergence lever in RCWA.
 
-**The intuition.**  At a vertical dielectric wall, the field component
+At a vertical dielectric wall, the field component
 *normal* to the wall ($E_x$ for a wall running along $y$) jumps
 discontinuously, while the displacement $D_x = \varepsilon E_x$ stays
 continuous.  If you Fourier-multiply $\varepsilon\cdot E_x$ naively —
@@ -296,7 +296,7 @@ flagged in a summary warning).  JAX inputs raise (use `jax.vmap` over
 
 ### The anisotropic Jones family
 
-**The intuition.**  A birefringent or liquid-crystal grating does not
+A birefringent or liquid-crystal grating does not
 merely diffract — it **rotates and retards** the polarization, because
 its permittivity is a *tensor* whose in-plane block couples the TE and TM
 channels.  The right output is therefore not a pair of scalar
@@ -392,7 +392,7 @@ reflective_outcoupling(jones_reflection, *, qwp_angle=None)
 Cross-port (out-coupled) power fraction of the reflective-Jones device
 **PBS → QWP\@45 → grating → QWP\@45 → PBS**.  The in-coupling PBS launches
 $x$-polarized light, a quarter-wave plate (fast axis at `qwp_angle`,
-default $45°$) converts it, the grating reflects it ($J$), the wave
+default $45^\circ$) converts it, the grating reflects it ($J$), the wave
 passes back through the QWP, and the out-coupling PBS routes the
 orthogonal ($y$) component to the side port.  Returns
 $|[Q J Q]_{yx}|^2$.  For a lossless grating whose retardance $\Gamma$ is
@@ -460,7 +460,7 @@ wavelength → scalar (un-batched) output.
 
 ## 5. 2-D crossed gratings and analytic shapes
 
-**The intuition.**  A 2-D array of pillars or holes diffracts the
+A 2-D array of pillars or holes diffracts the
 incoming beam into a *2-D lattice* of orders $(m, n)$ — a grid of spots
 rather than a fan.  Tilt the incidence off-axis (conical mounting,
 `theta`, `phi`) and the whole grid tilts with it.
@@ -616,7 +616,7 @@ per wavelength with the wavelength-specific indices.
 
 ## 6. Multi-layer metasurface stacks (`RCWAStack` / `RCWAResult`)
 
-**The intuition.**  Real metasurfaces are *stacks* — a patterned layer on
+Real metasurfaces are *stacks* — a patterned layer on
 a spacer on a mirror on a substrate — and the inter-layer interference is
 usually the whole point of the device.  `RCWAStack` is a fluent builder
 for those stacks; `RCWAResult` is the rich result object it returns.
@@ -801,7 +801,7 @@ returning a $(2, n_\text{layers})$ array whose rows sum to
 
 ## 7. Trusting the result: convergence, stability, accuracy
 
-**The intuition.**  Too few harmonics can fabricate a *plausible but
+Too few harmonics can fabricate a *plausible but
 wrong* answer — most dangerously a fake deep reflection null at a sharp,
 high-Q resonance.  The order count is the master accuracy knob; these
 tools verify you turned it high enough.
@@ -905,7 +905,7 @@ $\sum R + \sum T \le 1$, so $A = 1 - \sum R - \sum T \ge 0$.
 
 ## 8. Backends and performance
 
-**The intuition.**  The cost is dominated by an $O(N^3)$ dense
+The cost is dominated by an $O(N^3)$ dense
 non-Hermitian eigensolve **per layer**, where $N$ grows with the order
 count ($N = 2M+1$ in 1-D, $\sim(2M_x+1)(2M_y+1)$ in 2-D).  So `n_orders`
 is the master knob for *both* accuracy and runtime — doubling it makes

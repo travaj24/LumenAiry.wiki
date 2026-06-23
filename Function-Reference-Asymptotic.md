@@ -350,7 +350,7 @@ any other value raises `ValueError`.
 
 > **What the Maslov index is, in plain terms.**  Every time a
 > wavefront passes through a focus (a caustic), its phase picks up a
-> fixed $90°$-per-fold jump — the Maslov / Gouy phase.  A naive
+> fixed $90^\circ$-per-fold jump — the Maslov / Gouy phase.  A naive
 > `sqrt()` of the complex beam matrix flips its sign *arbitrarily*
 > across these folds, which would stamp an unphysical $\pi$ jump on
 > the field.  `maslov_tracking` controls how the code keeps that

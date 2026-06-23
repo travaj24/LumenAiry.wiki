@@ -283,7 +283,7 @@ where $a_{ij}$ is the command vector, $(x_{ij}, y_{ij})$ is the
 actuator-grid position, and $\sigma_{IF}$ is the influence-function
 width derived from `inter_actuator_coupling`.
 
-**Physical picture.**  A real DM is a thin reflective membrane sitting
+A real DM is a thin reflective membrane sitting
 on a bed of actuators.  Pushing one actuator drags its neighbours up a
 little, because the membrane is continuous — you cannot make a single
 infinitely sharp spike.  Each actuator therefore contributes a smooth

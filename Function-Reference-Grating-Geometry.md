@@ -447,12 +447,14 @@ clear-aperture semi-diameter.
 Both families are shifted-Jacobi polynomials in $x = u^2$ over $[0, 1]$,
 differing only in the orthogonality weight:
 
-$$\int_0^1 Q_m(x)\, Q_n(x)\, w(x)\, dx = \delta_{mn},
+$$
+\int_0^1 Q_m(x)\, Q_n(x)\, w(x)\, dx = \delta_{mn},
 \qquad
 \begin{cases}
 w(x) = x\,(1 - x) & \text{(Q-bfs, shifted Jacobi } P_m^{(1,1)}) \\[2pt]
 w(x) = x^2        & \text{(Q-con, shifted Jacobi } P_m^{(0,2)})
-\end{cases}$$
+\end{cases}
+$$
 
 They differ in *what base shape is subtracted before fitting the
 departure* — best-fit sphere for Q-bfs, the full conic for Q-con — which
@@ -470,8 +472,10 @@ Forbes 2007.  Reach for it when the natural reference is a *sphere* (a
 slow surface whose departure from the best-fit sphere you want to dial in
 orthogonally):
 
-$$z(r) = z_\mathrm{bfs}(r) + u^2\,(1 - u^2)\sum_{m=0}^{M} a_m\, Q_m^\mathrm{bfs}(u^2),
-\qquad u = \frac{r}{r_\mathrm{max}},$$
+$$
+z(r) = z_\mathrm{bfs}(r) + u^2\,(1 - u^2)\sum_{m=0}^{M} a_m\, Q_m^\mathrm{bfs}(u^2),
+\qquad u = \frac{r}{r_\mathrm{max}},
+$$
 
 where the best-fit sphere is
 $z_\mathrm{bfs}(r) = \dfrac{c\,r^2}{1 + \sqrt{1 - c^2 r^2}}$ with curvature
@@ -539,8 +543,10 @@ ellipse, hyperbola) rather than a sphere — i.e. when the base surface
 already carries a meaningful conic constant and you want the departure
 *from that conic* to be the orthogonal dials:
 
-$$z(r) = z_\mathrm{conic}(r) + u^4 \sum_{m=0}^{M} a_m\, Q_m^\mathrm{con}(u^2),
-\qquad u = \frac{r}{r_\mathrm{max}},$$
+$$
+z(r) = z_\mathrm{conic}(r) + u^4 \sum_{m=0}^{M} a_m\, Q_m^\mathrm{con}(u^2),
+\qquad u = \frac{r}{r_\mathrm{max}},
+$$
 
 where the base conic is
 $z_\mathrm{conic}(r) = \dfrac{c\,r^2}{1 + \sqrt{1 - (1 + k)\,c^2 r^2}}$

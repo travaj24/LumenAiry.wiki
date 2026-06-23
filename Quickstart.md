@@ -194,8 +194,10 @@ analytic Gaussian.
 With `normalize='peak'` the field has $|E|_\max = 1$, so
 $|E|^2 = \exp(-r^2/\sigma^2)$ and the integrated intensity is
 
-$$\int |E|^2 \, dA = \pi \sigma^2 = \tfrac{1}{2}\pi w_0^2
-  \quad (\text{since } w_0 = \sigma\sqrt2),$$
+$$
+\int |E|^2 \, dA = \pi \sigma^2 = \tfrac{1}{2}\pi w_0^2
+  \quad (\text{since } w_0 = \sigma\sqrt2),
+$$
 
 which is **not** unity — it scales with the beam size in physical units.
 When you want the *total power* fixed to 1 (the natural choice for

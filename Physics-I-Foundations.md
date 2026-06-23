@@ -279,7 +279,7 @@ $$
 \sin\theta_{\max} = \frac{\lambda}{2  dx}.
 $$
 
-The picture to keep in mind: the pixel pitch `dx` is a ruler, and you
+Keep in mind: the pixel pitch `dx` is a ruler, and you
 cannot measure a ripple finer than two pixels across — that is all
 Nyquist is.  A steeply-tilted plane wave projects a *fast* transverse
 ripple onto the grid (the steeper the tilt, the finer the ripple), so

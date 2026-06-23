@@ -26,7 +26,7 @@ $e^{-i\omega t}$ time convention throughout (see
 
 ## Why partial coherence
 
-**The picture.**  Imagine watching the electric field wiggle up and down
+Imagine watching the electric field wiggle up and down
 at two points on a wavefront, $\mathbf{r}_1$ and $\mathbf{r}_2$.  In a
 perfectly *coherent* beam the two points wiggle in lockstep forever: know
 the field at $\mathbf{r}_1$ and you know it at $\mathbf{r}_2$, for all
@@ -260,7 +260,7 @@ ens, dx, dy, wl = la.create_annular_incoherent_source(
 
 ## The `PartialCoherenceMCF` / `MCF` class
 
-**The picture.**  The **mutual coherence function** (MCF) is the single
+The **mutual coherence function** (MCF) is the single
 object that *quantifies* partial coherence.  It answers one question for
 every pair of points: *"If I know the field at $\mathbf{r}_1$, how
 predictable is it at $\mathbf{r}_2$?"*  For a laser the answer is "totally
@@ -395,7 +395,7 @@ propagate_ensemble(
     show_progress=False, **kwargs)
 ```
 
-**The picture.**  Each realisation in the ensemble is a perfectly ordinary
+Each realisation in the ensemble is a perfectly ordinary
 coherent wavefront, so you push it through *any* coherent propagator
 exactly as you would a laser beam — then you **average the intensities**
 to recover the Wolf partial-coherence intensity

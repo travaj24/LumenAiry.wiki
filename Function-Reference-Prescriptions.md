@@ -191,8 +191,10 @@ make_biconic(R1_x, R1_y, R2_x, R2_y, d, glass,
 Anamorphic biconic / toroidal singlet: each surface has independent
 x- and y-axis radii and conics.
 
-$$z(x,y) = \frac{C_x\, x^2}{1+\sqrt{1-(1+K_x)\,C_x^2\, x^2}}
-        + \frac{C_y\, y^2}{1+\sqrt{1-(1+K_y)\,C_y^2\, y^2}}$$
+$$
+z(x,y) = \frac{C_x\, x^2}{1+\sqrt{1-(1+K_x)\,C_x^2\, x^2}}
+        + \frac{C_y\, y^2}{1+\sqrt{1-(1+K_y)\,C_y^2\, y^2}}
+$$
 
 with curvature $C = 1/R$ and conic constant $K$ on each axis.
 Physically, the two terms are just two cylinders' worth of sag
@@ -264,7 +266,7 @@ $$h = 2f\,\tan\alpha.$$
 > *chief-ray fold angle* of $2\alpha$ (in → out).  Catalog OAPs
 > (Thorlabs MPD-series, Edmund Optics) advertise that **fold
 > angle** as their "off-axis angle".  So the popular **"90-degree
-> OAP"** has a $90°$ chief-ray fold and you pass
+> OAP"** has a $90^\circ$ chief-ray fold and you pass
 > `off_axis_angle = pi/4` (the surface-normal angle is half).  At
 > $\alpha = \pi/4$ the decenter is $2f\tan(\pi/4) = 2f$ — finite
 > and physical, in contrast to the (wrong) $f\tan(\pi/2) = \infty$

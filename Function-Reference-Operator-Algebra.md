@@ -50,7 +50,7 @@ library-wide $\exp(-i\omega t)$ time convention applies throughout
 
 ## Why an algebra
 
-**The picture.**  A telescope, a relay, a beam expander — each is just
+A telescope, a relay, a beam expander — each is just
 a *list of things light passes through in order*.  In first-order
 optics every one of those things acts on a ray by the same simple
 rule: it takes the ray's height $x$ and angle $\theta$ and returns a
@@ -227,7 +227,7 @@ step to an existing LumenAiry function.
 FreeSpace(distance, *, method='auto')
 ```
 
-**The picture.**  In free space a ray just *drifts*: its angle never
+In free space a ray just *drifts*: its angle never
 changes, but its height grows in proportion to how far it has
 travelled and how steeply it was already heading.  That is the
 **shear** matrix
@@ -275,7 +275,7 @@ drift_rs = la.FreeSpace(1e-4, method='rs')   # very-near-field RS leg
 ThinLens(f)
 ```
 
-**The picture.**  A lens bends a ray's *angle* in proportion to how
+A lens bends a ray's *angle* in proportion to how
 far off-axis the ray strikes — a high ray is kicked steeply inward, an
 on-axis ray not at all — but it never displaces the ray sideways.  In
 matrix terms that is a *kink with no height jump*:
@@ -316,7 +316,7 @@ flat = la.ThinLens(np.inf)     # zero-power placeholder (identity)
 CylindricalLens(f_x=np.inf, f_y=np.inf)
 ```
 
-**The picture.**  A glass rod lying on the bench focuses light across
+A glass rod lying on the bench focuses light across
 its width but does nothing along its length — it squeezes a round beam
 into a line.  `CylindricalLens` is the algebra's anamorphic primitive:
 it carries a *separate* ABCD per axis, so you can focus in $x$, in $y$,
@@ -358,7 +358,7 @@ anamorph.is_anamorphic                      # True
 Magnify(a_x, a_y=None)
 ```
 
-**The picture.**  A pure zoom rescales the picture without bending any
+A pure zoom rescales the picture without bending any
 ray — there is no focusing, no kink, just a change of scale.  Its ABCD
 is therefore **diagonal** (zero off-diagonals):
 
@@ -411,7 +411,7 @@ stretch = la.Magnify(a_x=2.0, a_y=1.0)  # anamorphic: x only
 FourierTransform(f_focal)
 ```
 
-**The picture.**  Put a field one focal length in front of a lens and
+Put a field one focal length in front of a lens and
 read the plane one focal length behind it: what you see there is the
 field's **angular spectrum** — its near field has become its far
 field.  Each spatial frequency in the input lands at a distinct point
@@ -468,7 +468,7 @@ upstream of the focusing element.
 Aperture(diameter, shape='circular', *, inner_diameter=0.0)
 ```
 
-**The picture.**  A hard stamp: transmission is exactly 1 inside the
+A hard stamp: transmission is exactly 1 inside the
 opening and exactly 0 outside it, with a sharp edge.  Great for
 modelling a real stop or a pupil; the sharp edge is also what *causes*
 diffraction ringing, which is why you sometimes reach for the soft
@@ -510,7 +510,7 @@ sq = la.Aperture(0.010, shape='rectangular')        # 10 mm square
 GaussianAperture(sigma)
 ```
 
-**The picture.**  A soft-edged stamp.  Instead of a cliff at the rim,
+A soft-edged stamp.  Instead of a cliff at the rim,
 transmission falls off as a Gaussian, so the beam's edge is *apodized*
 — the diffraction ringing a hard edge would launch is suppressed.
 Reach for it as an apodizer ahead of a downstream propagation, or
@@ -545,7 +545,7 @@ Operator.from_prescription(prescription, wavelength, *, method='auto')
     -> CompositeOperator
 ```
 
-**The picture.**  The rest of the library describes a real lens as a
+The rest of the library describes a real lens as a
 *surface table* — a prescription dict of radii, glasses, and
 thicknesses (see [[Function-Reference-Prescriptions]]).
 `from_prescription` walks that exact table and emits the equivalent

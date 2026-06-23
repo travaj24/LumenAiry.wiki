@@ -204,7 +204,7 @@ for fast / strongly-aberrated optics where the local beam
 parameters change rapidly across the pupil and a single-step FFT
 would alias.
 
-**The physical picture.**  Instead of marching the whole wavefront
+Instead of marching the whole wavefront
 through one giant FFT, GBD chops the beam into many narrow Gaussian
 "pencil beams" (beamlets), each of which propagates by a simple
 closed-form rule — because a Gaussian *stays* Gaussian through any
@@ -414,7 +414,7 @@ non-paraxial regimes where Fresnel breaks down.  Slower than ASM
 for clean coherent beams (it's Monte Carlo) but mandatory for
 hard-edged, cascaded, or rough-surface modelling.
 
-**The physical picture.**  Huygens said every point on a wavefront
+Huygens said every point on a wavefront
 is itself a little source of spherical wavelets.  HFPI takes that
 literally and Monte-Carlos it: it launches thousands of random rays
 from the source, lets them re-emit fresh wavelets at each aperture
@@ -667,7 +667,7 @@ prescription, computed patch-by-patch.  This is **not** a free-space
 `prescription` using the modal asymptotic kernel, tiled so a single
 global polynomial fit doesn't degrade off-axis.
 
-**The physical picture.**  A single global polynomial can't
+A single global polynomial can't
 faithfully represent the system's optical-path map across a wide
 field — the Chebyshev fit gets sloppy at the edges of the source /
 pupil box, so off-axis points pick up spurious aberration.  The fix
@@ -770,7 +770,7 @@ planes) connected by *subdomains* (ASM, aperture, GBD, prescription,
 …).  Each subdomain converts a field on its input surface to a field
 on its output surface using whatever propagator suits that leg.
 
-**The physical picture.**  A long optical chain rarely wants one
+A long optical chain rarely wants one
 propagator end-to-end.  MHS is a relay race: you drop "Huygens
 surfaces" along the path and hand the baton (the complex field) to
 the best runner for each leg — raytrace through a thick lens, ASM
@@ -932,7 +932,7 @@ $$
 I_\mathrm{partial}(\mathbf{r}) = \bigl\langle\,|E_k(\mathbf{r})|^2\,\bigr\rangle_k .
 $$
 
-**The physical picture.**  A partially-coherent beam can't be
+A partially-coherent beam can't be
 described by a single field — it is an *ensemble* of fluctuating
 fields whose statistics encode the coherence.  The Wolf result says
 you simply propagate each member of the ensemble coherently, then
@@ -1109,7 +1109,7 @@ the full complex $(E_x, E_y, E_z)$ near focus; `debye_wolf_psf`
 wraps it and returns the intensity PSF
 $|E_x|^2 + |E_y|^2 + |E_z|^2$.
 
-**The physical picture.**  Each point of the exit pupil launches a
+Each point of the exit pupil launches a
 plane wave converging toward focus at its own angle.  At high NA
 those angles are steep, so the waves arrive non-paraxially and their
 ($\mathbf{E}$-vector) polarisations no longer all point the same

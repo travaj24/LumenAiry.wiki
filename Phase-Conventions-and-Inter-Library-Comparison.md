@@ -108,7 +108,7 @@ conjugate image plane, a Gaussian beam still has finite waist and its
 wavefront has curvature `R = v − f` (from Gaussian-beam ABCD
 propagation past the focal point).
 
-**The physical picture.**  A camera focused at infinity still produces a
+A camera focused at infinity still produces a
 *curved* (not flat) wavefront at its sensor, because a focused beam is
 converging just before focus and diverging just after — the wavefront is
 only momentarily flat exactly at the waist.  $R = v - f$ is literally the

@@ -113,7 +113,7 @@ exposes the full scalar propagator menu as bound methods that run on
 both components: `sas_propagate` (Scalable Angular Spectrum, for a
 beam that outgrows its grid; requires a square pitch `dx == dy`),
 `propagate_fresnel`, `propagate_fraunhofer`, and `propagate_tilted`
-(off-axis ASM — *valid only for small carrier tilts $\lesssim 5°$*,
+(off-axis ASM — *valid only for small carrier tilts $\lesssim 5^\circ$*,
 since it does not rotate the $(E_x, E_y)$ basis into the tilted frame).
 The element methods `apply_spherical_lens`, `apply_real_lens`,
 `apply_mask`, and `apply_aperture` round out the dispatch surface.
@@ -325,7 +325,7 @@ and the backward pass rotates by $+\theta$ *again* in the lab frame
 of an optical isolator, call `apply_rotator(jf, +theta)` on both
 the forward and the backward legs — *do not* swap the sign on the
 return path.  After the two passes the polarisation has rotated by
-$2\theta = 90°$ (for $\theta = 45°$), which the downstream analyser
+$2\theta = 90^\circ$ (for $\theta = 45^\circ$), which the downstream analyser
 blocks.  This is the discipline the caller must enforce; the
 library cannot tell whether the rotator you are calling represents
 a reciprocal mechanical rotator (where the return leg uses
@@ -529,7 +529,7 @@ spherical converging wave rotates the local polarisation through
 the geometric "obliquity" angle), and that rotation is what
 generates $E_z$.
 
-**A concrete picture.**  The electric field always wiggles
+The electric field always wiggles
 *perpendicular* to the ray it rides on.  At low NA every ray is
 nearly parallel to the axis, so every E-vector lies flat in the focal
 plane and there is no $E_z$.  At high NA the marginal rays are tipped
@@ -539,7 +539,7 @@ table top*, and its tip rises out of the plane.  The light's
 transverse E-vector tips the same way, and the out-of-plane piece of
 each tipped vector is exactly $E_z$.  Tie it to a number you can hold:
 at $\mathrm{NA} = 0.9$ the worst-case (marginal-ray) tip is
-$\arcsin(0.9) \approx 64°$, so the marginal E-vector is tipped two
+$\arcsin(0.9) \approx 64^\circ$, so the marginal E-vector is tipped two
 thirds of the way to vertical — no wonder $E_z$ becomes a leading
 contribution at the focus.
 
@@ -825,7 +825,7 @@ two-photon microscopy and high-NA laser machining.
 > **Obliquity model.**  By default, vectorial HFPI multiplies each
 > path's Jones vector by a *scalar* obliquity factor inherited from the
 > scalar HFPI dipole pattern (exact to better than 1% for paraxial
-> cascades, but it under-rotates $E_z$ at $\theta \gtrsim 30°$
+> cascades, but it under-rotates $E_z$ at $\theta \gtrsim 30^\circ$
 > ray-bending segments).  Rigorous transverse-plane projection of
 > $\mathbf{E}_\mathrm{in}$ onto each new direction is available as an
 > opt-in: pass `vector_projection=True` to
@@ -1045,7 +1045,7 @@ fig, axes = la.plot_stokes(jf, suptitle='After waveplate stack')
   footprint.
 - $S_1$ (H minus V): positive where $E_x$ dominates, negative
   where $E_y$ does.  Constant for a uniformly polarised beam.
-- $S_2$ ($+45°$ vs $-45°$ linear): zero unless the polarisation
+- $S_2$ ($+45^\circ$ vs $-45^\circ$ linear): zero unless the polarisation
   has diagonal-linear content.
 - $S_3$ (circular): positive for right-circular, negative for
   left-circular, zero for linear.

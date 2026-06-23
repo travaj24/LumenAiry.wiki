@@ -300,7 +300,7 @@ symmetric pupil: the half-wave step on opposing quadrants makes the
 centred starlight cancel exactly when propagated back to the pupil,
 where the Lyot stop trims the residual.
 
-**Intuition.**  Think of it as a coarse, four-petal cousin of the
+Think of it as a coarse, four-petal cousin of the
 vortex.  Where the vortex winds the phase smoothly through a full
 turn, the FQPM applies the same destructive symmetry in two flat
 half-wave steps — cheaper to fabricate (just two etch depths) and
@@ -343,7 +343,7 @@ of sectors tightens the inner working angle relative to the FQPM and
 breaks the residual on-axis leakage that a non-circular pupil leaves
 through a four-quadrant design.
 
-**Intuition.**  More petals = a finer approximation to the vortex's
+More petals = a finer approximation to the vortex's
 smooth phase winding, so the null gets tighter and cleaner — at the
 cost of *eight* diffraction dead lines instead of four (twice as many
 narrow blind alleys radiating from the star).  It sits between the
@@ -435,7 +435,7 @@ apodized-pupil Lyot coronagraphs (APLC, Soummer 2005) and
 shaped-pupil coronagraphs (Kasdin et al. 2003) — a simpler-to-
 evaluate analog of the optimal Kasdin / Soummer apodisations.
 
-**Intuition.**  Apodizing is a soft lens vignette — or, in
+Apodizing is a soft lens vignette — or, in
 signal-processing terms, a *window function* applied to the pupil.
 A hard pupil edge is a sharp boundary, and the Fourier transform of a
 sharp edge is a slowly-decaying ripple: those are the bright Airy
@@ -483,7 +483,7 @@ you 10⁻⁸ contrast," which a single on-axis ratio cannot.  Lives in
 [`lumenairy.analysis`](Function-Reference-Analysis); reach for it
 instead of computing `psf.max() / ref.max()` by hand.
 
-**Intuition.**  A coronagraph's job is not to dim the star at one
+A coronagraph's job is not to dim the star at one
 point but to clear a *dark moat* around it.  This function walks
 outward in concentric rings, asks "how bright is the leftover light
 in this ring compared with the star's true peak?", and plots the

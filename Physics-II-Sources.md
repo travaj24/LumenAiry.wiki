@@ -93,8 +93,8 @@ $$
 
 $$
 E(x, y) = \begin{cases}
-A\,e^{+i k r}/r, & z_0 \le 0 \;\text{(diverging — source before grid)} \\
-A\,e^{-i k r}/r, & z_0 > 0   \;\text{(converging — focus after grid)}
+A\,e^{+i k r}/r, & z_0 \le 0 \;\text{(diverging: source before grid)} \\
+A\,e^{-i k r}/r, & z_0 > 0   \;\text{(converging: focus after grid)}
 \end{cases}
 $$
 
@@ -353,7 +353,7 @@ post-propagation field that decay slowly with grid refinement —
 the kind of thing that looks like a real diffraction effect
 until you double the grid and watch it persist.
 
-**The picture.**  A hard edge is the optical version of a sudden
+A hard edge is the optical version of a sudden
 cliff.  Fourier optics can only build a field out of a finite set
 of smooth waves, and you cannot make a vertical cliff out of smooth
 waves without overshooting and wobbling right at the lip — exactly
@@ -661,7 +661,7 @@ A Gaussian with $w_0 = \mathrm{MFD}/2$.  The numerical aperture
 `na` is informational — the near-field profile is determined
 entirely by MFD; NA encodes the far-field divergence
 $\theta_\mathrm{NA} \approx \arcsin(\mathrm{NA})$.  For
-SMF-28 at 1550 nm, MFD $\approx 10.4 \mu\mathrm{m}$, NA $\approx 0.14$, so $w_0 = 5.2 \mu\mathrm{m}$ and $\theta \approx 8°$.  The MFD-based Gaussian is the standard model used by
+SMF-28 at 1550 nm, MFD $\approx 10.4 \mu\mathrm{m}$, NA $\approx 0.14$, so $w_0 = 5.2 \mu\mathrm{m}$ and $\theta \approx 8^\circ$.  The MFD-based Gaussian is the standard model used by
 every fiber-coupling efficiency calculator in the wild.
 
 ### `create_led_source` — Lambertian LED with sampled emission cone
@@ -856,7 +856,7 @@ Gaussians:
 $\mu(\Delta\mathbf{r}) = \exp\!\big(-|\Delta\mathbf{r}|^2 / (2\sigma_g^2)\big)$,
 with $\sigma_g$ the transverse coherence length.
 
-**The intuition.**  Picture the beam as a bundle of independent
+Picture the beam as a bundle of independent
 "speckle cells" each about $\sigma_g$ wide, each with its own random
 phase, all sharing the same intensity envelope.  When
 $\sigma_g \gg w_0$ the whole beam is one cell — fully coherent, an

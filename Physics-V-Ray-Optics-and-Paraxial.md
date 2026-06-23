@@ -30,7 +30,7 @@ that says where the wavefronts are.  The **eikonal** $S$ has
 units of length and is the optical path length from some
 reference plane to the point $\mathbf{r}$.
 
-**Intuition.** Think of $S$ as the running stopwatch of the
+Think of $S$ as the running stopwatch of the
 wavefront. Multiply the geometric distance light has travelled by
 the local refractive index and $S$ tells you how many wavelengths
 of phase have piled up since the reference plane. The eikonal
