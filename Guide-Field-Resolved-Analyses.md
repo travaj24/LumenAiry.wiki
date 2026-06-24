@@ -41,7 +41,11 @@ These are the bread-and-butter of lens design.  4.4 made them all available from
 
 ## 2. `distortion_vs_field` and `distortion_grid`
 
-Geometric distortion is the deviation of the actual chief-ray image height from the **rectilinear** reference $h_{\text{paraxial}} = f \tan\theta$.  Positive distortion = pincushion (image stretched outward), negative = barrel (image compressed inward), mixed = both signs across the sweep (typical of well-corrected wide-field lenses).
+Geometric distortion is the deviation of the actual chief-ray image height from the **rectilinear** reference
+
+$$h_{\text{paraxial}} = f \tan\theta.$$
+
+Positive distortion = pincushion (image stretched outward), negative = barrel (image compressed inward), mixed = both signs across the sweep (typical of well-corrected wide-field lenses).
 
 > **Wide-field / fisheye note.**  `distortion_vs_field` uses the
 > rectilinear projection only.  Fisheye lenses are designed
@@ -165,7 +169,7 @@ for entry in sd:
 
 Each entry is a `SpotDiagramField` dataclass (defined in `analysis.field`, re-exported at the top level as `la.SpotDiagramField`) supporting both `entry['rms_radius']` (4.4 dict back-compat) and `entry.rms_radius` access, plus `.keys()`, `.items()`, and `.get()`.
 
-For visualisation, the underlying `TraceResult` has `image_rays.x`, `image_rays.y` (image-plane positions) and `image_rays.alive` (vignetting mask).  Plot one scatter per field, optionally with the Airy disc radius `1.22 * lambda * F_number` (where `F_number = f / D`) overlaid as a circle to see whether the spot is diffraction-limited.
+For visualisation, the underlying `TraceResult` has `image_rays.x`, `image_rays.y` (image-plane positions) and `image_rays.alive` (vignetting mask).  Plot one scatter per field, optionally with the Airy disc radius $1.22 \lambda F$ (where the F-number is $F = f/D$) overlaid as a circle to see whether the spot is diffraction-limited.
 
 `rms_radius` -- root-mean-square distance of all alive rays from their centroid (units: metres).  Sensitive to outliers; useful for ranking field points and characterising spot envelopes off-axis.
 
@@ -280,8 +284,12 @@ Returns `+inf` for a Petzval-flat system (e.g. a glass plate with `R = inf`, whe
 is the number you check **first**: it tells you whether your basic glass
 choice can *ever* give a flat field at all.  Flattening it requires
 mixing positive and negative elements whose powers and indices make
-$\sum \phi/n \approx 0$ -- you cannot flatten the field by bending a
-single positive element, only by adding negative-power glass.  The
+the power-over-index sum vanish:
+
+$$\sum \phi/n \approx 0.$$
+
+You cannot flatten the field by bending a single positive element, only
+by adding negative-power glass.  The
 real-ray sagittal / tangential shifts (below) are what you check
 **later**, once astigmatism matters, because a real sensor is *flat* and
 you care where the two line-foci actually land on it.

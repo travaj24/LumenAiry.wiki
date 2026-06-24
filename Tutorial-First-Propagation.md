@@ -131,14 +131,32 @@ formatting (a bare `:.3e` on the tuple raises `TypeError`).  It is the
 second-moment width, the ISO 11146 standard for non-Gaussian beam
 diameter.
 
-The expected D4σ for a Gaussian with $w_0 = 1$ mm is
-$D4\sigma = 2 w_0 = 2.0$ mm — not $\sqrt{2} w_0$.  (Numerically: the
-code computes $4\sqrt{\operatorname{Var}}$ of the **intensity**
-distribution.  The intensity $|E|^2 \propto e^{-r^2/\sigma_{\text{field}}^2}$
-is itself a Gaussian with std $\sigma_I = \sigma_{\text{field}}/\sqrt{2}$,
-so $4\sqrt{\operatorname{Var}} = 4\sigma_I = 2\sqrt{2} \sigma_{\text{field}}$,
-and since $w_0 = \sqrt{2} \sigma_{\text{field}}$ this equals
-$2 w_0$.)  Confirm the print reads 2.000 mm.
+The expected D4σ for a Gaussian with $w_0 = 1$ mm is $2 w_0 = 2.0$ mm,
+not $\sqrt{2} w_0$:
+
+$$
+D4\sigma = 2 w_0 = 2.0 \text{ mm}.
+$$
+
+Numerically, the code computes $4\sqrt{\operatorname{Var}}$ of the
+**intensity** distribution.  The intensity is itself a Gaussian whose
+standard deviation is $\sigma_I = \sigma_{\text{field}}/\sqrt{2}$:
+
+$$
+|E|^2 \propto e^{-r^2/\sigma_{\text{field}}^2},
+\qquad
+\sigma_I = \frac{\sigma_{\text{field}}}{\sqrt{2}}.
+$$
+
+The second-moment diameter therefore reads
+
+$$
+4\sqrt{\operatorname{Var}} = 4\sigma_I = 2\sqrt{2} \sigma_{\text{field}}
+= 2 w_0,
+$$
+
+using $w_0 = \sqrt{2} \sigma_{\text{field}}$.  Confirm the print reads
+2.000 mm.
 
 `create_gaussian_beam` defaults to `normalize='peak'` (unit **peak
 amplitude**), so without an explicit choice `beam_power` would **not**
@@ -207,7 +225,13 @@ We'll place the input plane at one focal length before the lens
 and the output at the back focal plane — the classic **f-f
 Fourier-transform configuration**.  The Gaussian at the front
 focal plane Fourier-transforms to a tightly focused Gaussian at
-the back focal plane with width $w_0' = \lambda f / (\pi w_0) \approx 99$ µm.  Then we propagate from the back focal plane out
+the back focal plane whose width is
+
+$$
+w_0' = \frac{\lambda f}{\pi w_0} \approx 99 \ \mu\mathrm{m}.
+$$
+
+Then we propagate from the back focal plane out
 to a 1 m detector to see the post-focus divergence.
 
 **What is the lens actually doing?**  A lens turns an *angle* at its
@@ -303,11 +327,21 @@ D4σ at target : 7.094 mm
 ```
 
 The Gaussian focuses to $w_0' \approx 99$ µm at the back focal plane
-(z = $f$ past the lens), then diverges with
-$z_R' = \pi (w_0')^2 / \lambda \approx 19.7$ mm.  From the back focal
-plane to the 1 m detector is $\approx 0.8$ m, so the beam has expanded
-by $\sqrt{1 + (0.8/0.0197)^2} \approx 40\times$, giving a $1/e^2$
-radius of $\sim 3.5$ mm and the D4σ $\approx 7.1$ mm printed above.
+(z = $f$ past the lens), then diverges with a focused Rayleigh range
+
+$$
+z_R' = \frac{\pi (w_0')^2}{\lambda} \approx 19.7 \text{ mm}.
+$$
+
+From the back focal plane to the 1 m detector is $\approx 0.8$ m, so
+the beam has expanded by
+
+$$
+\sqrt{1 + (0.8/0.0197)^2} \approx 40\times,
+$$
+
+giving a $1/e^2$ radius of $\sim 3.5$ mm and the D4σ $\approx 7.1$ mm
+printed above.
 
 ### Strehl ratio
 

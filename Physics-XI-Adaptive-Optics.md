@@ -6,10 +6,10 @@
 > bases) and [[Physics-X-Coherence-and-Polychromatic]] (turbulence
 > coherence properties) are recommended pre-reading.
 >
-> **Conventions.**  Time dependence `exp(-i omega t)`, SI throughout,
-> field `E(x, y; z)`, wavenumber `k = 2 pi / lambda`.  Pupil-plane
-> phase `phi(x, y)` is in **radians** of optical path difference
-> (multiply by `lambda / (2 pi)` for OPD in metres).  See
+> **Conventions.**  Time dependence $\exp(-i \omega t)$, SI throughout,
+> field $E(x, y; z)$, wavenumber $k = 2\pi/\lambda$.  Pupil-plane
+> phase $\phi(x, y)$ is in **radians** of optical path difference
+> (multiply by $\lambda/(2\pi)$ for OPD in metres).  See
 > [[Theory-and-Conventions]] for the master reference.
 
 Adaptive optics (AO) is the closed-loop control problem of an optical
@@ -75,8 +75,12 @@ integrator) accumulates that error into the DM command
 $\mathbf{c}[t]$, which is sent to the mirror, and the cycle repeats
 at the frame rate of the WFS — typically a few hundred Hz to a few
 kHz.  Closed-loop stability requires
-$\text{gain} \cdot \text{loop delay} \lesssim 1$ at the highest
-disturbance temporal frequency we want to correct.
+
+$$
+\text{gain} \cdot \text{loop delay} \lesssim 1
+$$
+
+at the highest disturbance temporal frequency we want to correct.
 
 ---
 
@@ -166,8 +170,8 @@ rest of the loop assumes, and it integrates cleanly into a wavefront
 > **Slope vs. phase-gradient — do not conflate them.**  The SH slope
 > $dW/dx$ $[\text{m/m}]$ is *not* the phase-gradient $d\phi/dx$
 > $[\text{rad/m}]$.  They differ by the wavenumber:
-> $ d\phi/dx = k dW/dx $ with $ k = 2\pi/\lambda$, equivalently
-> $ dW/dx = (\lambda/2\pi) d\phi/dx$.  At $\lambda = 600$ nm that is
+> $d\phi/dx = k \cdot dW/dx$ with $k = 2\pi/\lambda$, equivalently
+> $dW/dx = (\lambda/2\pi) \cdot d\phi/dx$.  At $\lambda = 600$ nm that is
 > a factor of $\sim 10^{7}$.  `make_shack_hartmann_wfs` (Section 5.5)
 > calibrates exactly this conversion internally — it measures the SH
 > response on a known phase ramp so that the reconstructor receives
@@ -192,7 +196,7 @@ Three families dominate, in order of increasing complexity:
   $\approx 1/4$ instead of $\approx 1/5.5$.
 - **Quad-cell**: four-pixel detector reads
   $(I_{TL}, I_{TR}, I_{BL}, I_{BR})$ and approximates
-  $\bar{x} \approx \frac{1}{2}\theta_{\text{spot}} \frac{(I_R - I_L)}{(I_R + I_L)}$.
+  $\bar{x} \approx \tfrac{1}{2}\theta_{\text{spot}} (I_R - I_L)/(I_R + I_L)$.
   Cheap, fast, but the response saturates for large tilts —
   acceptable only inside a closed loop where residuals are small.
 - **Matched-filter / correlation**: cross-correlate the focal-plane
@@ -266,7 +270,7 @@ function depends on hardware:
 
 - **MEMS / electrostatic plate**: cubic-spline-like with neighbour
   coupling; Boston Micromachines 1k-actuator DMs are well modelled
-  by a Gaussian of width $\sigma \approx d_{\text{act}} / \sqrt{-2 \ln c}$
+  by a Gaussian of width $\sigma \approx d_{\text{act}} (-2 \ln c)^{-1/2}$
   where $c \in [0.05, 0.30]$ is the **inter-actuator coupling** (the
   fraction of one actuator's influence that bleeds into its
   neighbour).
@@ -542,7 +546,12 @@ target_phase = build_phase_from_modes(modes)      # YOUR code: evaluate the
 dm.fit_phase(target_phase)                         # sets dm.command
 ```
 
-Mathematically `fit_phase` is solving $\min_{\mathbf{a}} \lVert F\mathbf{a} - \boldsymbol{\phi}_{\text{target}} \rVert^2$,
+Mathematically `fit_phase` is solving
+
+$$
+\min_{\mathbf{a}} \lVert F\mathbf{a} - \boldsymbol{\phi}_{\text{target}} \rVert^2,
+$$
+
 i.e. $\mathbf{a} = F^{+}\boldsymbol{\phi}_{\text{target}}$ with $F$ the
 influence-function basis from Section 3 — the same projection the
 older docs told you to hand-build from the private `dm._IF_basis`

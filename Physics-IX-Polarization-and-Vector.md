@@ -633,7 +633,7 @@ unchanged (no $E_z$).  For $\mathrm{NA} \to 1$, $\theta_\mathrm{max} \to \pi/2$,
 $E_z$ becomes comparable in magnitude to the transverse
 components.
 
-The scalar prefactor $\frac{-ik}{2\pi f} e^{+ikf}$ deserves two
+The scalar prefactor $-ik/(2\pi f) e^{+ikf}$ deserves two
 notes, because both pieces were corrected in v4.11.2 and the new form
 is what the code (`vector_diffraction.py:266`) actually applies.  The
 **amplitude scales as $1/f$** (so intensity as $1/f^2$): a tighter

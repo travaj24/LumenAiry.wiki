@@ -200,9 +200,9 @@ plus the substrate floor at the bottom of the band stack.  Think of it as
 thickness `t`**: the paint wraps around corners, runs down the walls, and
 pools on the floors, all in one pass.
 
-Mathematically the film is the **$L_{\inf}ty$ (square structuring element)
+Mathematically the film is the **$L_\infty$ (square structuring element)
 morphological dilation of the current solid set, minus the solid
-itself.** Dilating by `t` in the chessboard ($L_{\inf}ty$) metric is exactly
+itself.** Dilating by `t` in the chessboard ($L_\infty$) metric is exactly
 right for axis-aligned staircase cross-sections: it produces square outer
 corners, the same convention a hand-built rectangle model uses. The film
 only occupies space that was `BACKGROUND`, so **earlier materials are
@@ -478,10 +478,12 @@ z(r) = z_\mathrm{bfs}(r) + u^2 (1 - u^2)\sum_{m=0}^{M} a_m Q_m^\mathrm{bfs}(u^2)
 $$
 
 where the best-fit sphere is
-$z_\mathrm{bfs}(r) = \dfrac{c r^2}{1 + \sqrt{1 - c^2 r^2}}$ with curvature
-$c = 1/\texttt{radius}$, and the $Q_m^\mathrm{bfs}$ are evaluated by the
-shifted-Jacobi $(\alpha, \beta) = (1, 1)$ three-term recurrence (Forbes
-2010 §3.2).  The orthonormality convention is
+
+$$z_\mathrm{bfs}(r) = \dfrac{c r^2}{1 + \sqrt{1 - c^2 r^2}},$$
+
+with curvature $c = 1/\texttt{radius}$, and the $Q_m^\mathrm{bfs}$ are
+evaluated by the shifted-Jacobi $(\alpha, \beta) = (1, 1)$ three-term
+recurrence (Forbes 2010 §3.2).  The orthonormality convention is
 
 $$\int_0^1 Q_m^\mathrm{bfs}(u^2) Q_n^\mathrm{bfs}(u^2) u^2 (1 - u^2) d(u^2) = \delta_{mn}.$$
 
@@ -549,9 +551,11 @@ z(r) = z_\mathrm{conic}(r) + u^4 \sum_{m=0}^{M} a_m Q_m^\mathrm{con}(u^2),
 $$
 
 where the base conic is
-$z_\mathrm{conic}(r) = \dfrac{c r^2}{1 + \sqrt{1 - (1 + k) c^2 r^2}}$
-with $c = 1/\texttt{radius}$ and conic constant $k = \texttt{conic}$, and the
-$Q_m^\mathrm{con}$ use the shifted-Jacobi $(\alpha, \beta) = (0, 2)$
+
+$$z_\mathrm{conic}(r) = \dfrac{c r^2}{1 + \sqrt{1 - (1 + k) c^2 r^2}},$$
+
+with $c = 1/\texttt{radius}$ and conic constant $k = \texttt{conic}$, and
+the $Q_m^\mathrm{con}$ use the shifted-Jacobi $(\alpha, \beta) = (0, 2)$
 recurrence (Forbes 2010 §3.1).  The orthonormality convention is
 
 $$\int_0^1 Q_m^\mathrm{con}(u^2) Q_n^\mathrm{con}(u^2) u^4 d(u^2) = \delta_{mn}.$$

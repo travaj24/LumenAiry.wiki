@@ -357,7 +357,12 @@ t = \operatorname{clip}\left(\frac{d-\text{inner}}{\text{hw}-\text{inner}}, 0, 1
 \qquad d = |x-c_x|,
 $$
 
-and the 2-D window is $W = W_{\text{axis}}^{(x)}\cdot W_{\text{axis}}^{(y)}$.
+and the 2-D window is
+
+$$
+W = W_{\text{axis}}^{(x)}\cdot W_{\text{axis}}^{(y)}.
+$$
+
 So $W=1$ wherever $|x-c_x|<\text{inner}$ (the plateau), then a raised
 cosine carries it down to 0 at the patch edge $|x-c_x|=\text{hw}$.
 `edge_smoothness` sets the taper width as a fraction of the half-width
@@ -517,7 +522,7 @@ the two subsystems:
   to span a box) and answers it with
   $n = \lceil (W - w) / (w(1-\text{overlap}))\rceil + 1$: covering a 2 mm
   box with 0.5 mm patches at 25% overlap needs `n_patches=(5, 5)`. That
-  is a different quantity from the `n = \lceil W / (w(1-\text{overlap}))\rceil`
+  is a different quantity from the $n = \lceil W / (w(1-\text{overlap}))\rceil$
   that `patches_for_box` uses internally to tile a box it is *given*.
 - [[Physics-VII-Phase-Space-and-Asymptotic#6-multi-huygens-surface-cascading-hfpi-across-a-system]]
   — the MHS / cascaded-HFPI treatment.

@@ -326,14 +326,23 @@ T_phase = la.create_fresnel_zone_plate(
 ```
 
 `n_zones` truncates the zone plate to a finite outer radius
-$r_\mathrm{max} = \sqrt{n_\mathrm{zones} \lambda f}$.  Leaving it
+
+$$
+r_\mathrm{max} = \sqrt{n_\mathrm{zones} \lambda f}.
+$$
+
+Leaving it
 `None` extends the zones to the grid edge — convenient for
 diagnostics but rarely a real lens.
 
 ### Sampling
 
 The width of zone $n$ is
-$\Delta r_n = r_n - r_{n-1} \approx \sqrt{\lambda f / n}/2$,
+
+$$
+\Delta r_n = r_n - r_{n-1} \approx \frac{1}{2}\sqrt{\lambda f / n},
+$$
+
 shrinking as $1/\sqrt{n}$ at the rim.  Sampling Nyquist demands
 roughly two pixels per zone width at the outermost zone you care
 about; this drives the grid pitch when you simulate a large-NA FZP.
@@ -380,8 +389,13 @@ material that *should* have steered light into the first order; instead
 that mismatch scatters into the unwanted orders, and the $\mathrm{sinc}^2$
 law is precisely the size of the residual.  A useful rule to keep in
 your head: **every doubling of the level count cuts the stray-light
-fraction by roughly a factor of four** (the residual scales as
-$1-\mathrm{sinc}^2(1/n)\approx \pi^2/3n^2$): 2→4→8→16 levels give
+fraction by roughly a factor of four**, since the residual scales as
+
+$$
+1-\mathrm{sinc}^2(1/n)\approx \frac{\pi^2}{3 n^2}.
+$$
+
+So 2→4→8→16 levels give
 $\approx$ 40% → 81% → 95% → 99% into the first order, i.e.
 59% → 19% → 5% → 1% stray.  The
 trade is fabrication cost: more levels means more lithography
@@ -1198,8 +1212,11 @@ $$
 $$
 
 The $1/\sqrt{N\cdot N}$ normalisation makes the transform unitary,
-so the energy $\sum_{m_x, m_y}|\hat{T}_n|^2$ equals
-$\sum_{x, y}|T_n|^2 = N^2$ for unit-modulus $T_n$.
+so for unit-modulus $T_n$ the energy is conserved:
+
+$$
+\sum_{m_x, m_y}|\hat{T}_n|^2 = \sum_{x, y}|T_n|^2 = N^2.
+$$
 
 **Step 2 — far-field constraint.**  Inside the target order set
 $\mathcal{T}$ (the rectangle of orders the design is supposed to

@@ -376,12 +376,14 @@ uniaxial_tensor(n_o, n_e, theta, *, phi=0.0)
 ```
 
 The rotated uniaxial $(3,3)$ permittivity tensor (a liquid-crystal /
-birefringent layer).  The director starts along $+z$
-($\varepsilon = \mathrm{diag}(n_o^2, n_o^2, n_e^2)$), is tilted by polar
-angle `theta` from $+z$ toward $+x$, then rotated azimuthally by `phi`
-about $+z$ ($R = R_z(\phi) R_y(\theta)$, so
-$\varepsilon = R \varepsilon_\text{diag} R^{\mathsf T}$).  Setting
-`theta` $= \pi/2$ puts the director in the $x$–$y$ plane (the
+birefringent layer).  The director starts along $+z$ with
+$\varepsilon_\text{diag} = \mathrm{diag}(n_o^2, n_o^2, n_e^2)$, is tilted
+by polar angle `theta` from $+z$ toward $+x$, then rotated azimuthally by
+`phi` about $+z$, so the returned tensor is
+
+$$\varepsilon = R \varepsilon_\text{diag} R^{\mathsf T}, \qquad R = R_z(\phi) R_y(\theta).$$
+
+Setting `theta` $= \pi/2$ puts the director in the $x$–$y$ plane (the
 in-plane-rotating LC), giving a full in-plane block with
 $\varepsilon_{zz} = n_o^2$.  `n_o`, `n_e` are the ordinary /
 extraordinary indices ($n + i\kappa$ for loss).
@@ -765,9 +767,12 @@ to_multiorder_field(nx, ny, dx, *, incident=(1.0, 0.0), port='reflection',
 ```
 
 For a strongly diffracting cell (deflector / grating coupler / metalens)
-most power is in non-zero orders, so use `to_multiorder_field`:
-$E(x,y) = \sum_m A_m \exp(i(k_{x,m}x + k_{y,m}y))$ over the propagating
-orders (default: all with $\mathrm{Re}(k_z) > 0$).  `filter='lanczos'`
+most power is in non-zero orders, so use `to_multiorder_field`, which sums
+
+$$E(x,y) = \sum_m A_m \exp\big(i(k_{x,m}x + k_{y,m}y)\big)$$
+
+over the propagating orders (default: all with $\mathrm{Re}(k_z) > 0$).
+`filter='lanczos'`
 multiplies each order by the Lanczos sigma factor
 $\mathrm{sinc}(m/(M_x{+}1)) \mathrm{sinc}(n/(M_y{+}1))$ to suppress the
 Gibbs ringing of a truncated reconstruction (a visualisation aid, not

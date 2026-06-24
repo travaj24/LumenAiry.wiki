@@ -7,8 +7,8 @@
 > [[Physics-XI-Adaptive-Optics]] (the wavefront-control layer that
 > sits beneath every coronagraph) are recommended pre-reading.
 >
-> **Conventions.**  Time dependence `exp(-i omega t)`, SI throughout,
-> field `E(x, y; z)`, wavenumber `k = 2 pi / lambda`.  Focal-plane
+> **Conventions.**  Time dependence $e^{-i \omega t}$, SI throughout,
+> field $E(x, y; z)$, wavenumber $k = 2\pi/\lambda$.  Focal-plane
 > coordinates use $\lambda f / D$ as the natural diffraction unit.
 > See [[Theory-and-Conventions]] for the master reference.
 
@@ -54,8 +54,13 @@ coronagraphed PSF into a science-grade detection threshold.
 ### The 1/r^3 diffraction envelope
 
 A circular aperture of diameter $D$ illuminated by a plane wave
-forms an Airy PSF at the focal plane.  The on-axis peak intensity
-is $I_0 = (\pi D^2 / 4 \lambda f)^2$ and the radial profile is
+forms an Airy PSF at the focal plane.  The on-axis peak intensity is
+
+$$
+I_0 = \left( \frac{\pi D^2}{4 \lambda f} \right)^2
+$$
+
+and the radial profile is
 
 $$
 I_{\text{Airy}}(r) = I_0 \left[ \frac{2 J_1(\pi r D / \lambda f)}{\pi r D / \lambda f} \right]^2.
@@ -98,8 +103,12 @@ finite in extent.  Most coronagraph architectures advertise IWAs
 around $1-3 \lambda/D$, with the smallest values restricted to
 charge-2 vortex masks under perfect wavefront control.
 
-For comparison, the Airy-envelope intensity at $r = 3 \lambda f/D$
-is approximately $8/(\pi (3\pi)^3) \approx 3 \times 10^{-3}$ —
+For comparison, the Airy-envelope intensity at $r = 3 \lambda f/D$ is
+
+$$
+\frac{8}{\pi (3\pi)^3} \approx 3 \times 10^{-3}
+$$
+
 seven to eight orders of magnitude above the Earth-Sun bar.  The
 coronagraph has to bridge that gap.
 
@@ -186,7 +195,10 @@ E_{f}(u, v) = \mathcal{F}\lbrace A\rbrace \left( \frac{u}{\lambda f}, \frac{v}{\
 $$
 
 For a circular pupil this is the Airy function
-$E_f \propto J_1(\pi r D / \lambda f) / r$.
+
+$$
+E_f \propto \frac{J_1(\pi r D / \lambda f)}{r}.
+$$
 
 The occulter $M(u, v)$ is a hard-edge mask:
 
@@ -205,9 +217,13 @@ The second term is the **inverse Fourier transform of the blocked
 core**.  Because the blocked core is compact and centred, its
 inverse transform is a smooth function that spreads across the
 entire Lyot pupil.  The key insight: the difference
-$A(x, y) - \mathcal{F}^{-1}\lbrace E_f (1 - M)\rbrace$ is **enriched at the
-pupil edge** — the un-occulted Lyot field is dominated by rim
-diffraction.
+
+$$
+A(x, y) - \mathcal{F}^{-1}\lbrace E_f (1 - M)\rbrace
+$$
+
+is **enriched at the pupil edge** — the un-occulted Lyot field is
+dominated by rim diffraction.
 
 The Lyot stop $L(x, y) = 1$ inside diameter $D_L < D$, 0 outside
 removes that rim:
@@ -379,10 +395,15 @@ $$
 A standard identity for Fourier transforms in polar coordinates
 states that multiplying the transform by $e^{i \ell \theta_f}$ is
 equivalent to applying the operator
-$(\partial_x + i \partial_y)^{\ell} \cdot r^{-\ell}$ to the inverse
-transform (up to constants).  For an azimuthally-symmetric pupil
-$A(r_p)$ the result of charge-2 transformation is a function with
-**all of its energy outside the original pupil radius $a$**:
+
+$$
+(\partial_x + i \partial_y)^{\ell} \cdot r^{-\ell}
+$$
+
+to the inverse transform (up to constants).  For an
+azimuthally-symmetric pupil $A(r_p)$ the result of charge-2
+transformation is a function with **all of its energy outside the
+original pupil radius $a$**:
 
 $$
 E_{\text{Lyot}}^{\ell=2}(r_p, \phi_p) = \begin{cases} 0 & r_p \leq a \\ \text{some smooth function} & r_p > a \end{cases}
@@ -672,9 +693,14 @@ approximation to the same ideal.
 The **optimal** apodiser that maximises the energy concentrated
 within a target focal-plane region (the "dark hole") subject to a
 fixed pupil-plane support is the **prolate-spheroidal wave
-function** (PSWF), denoted $\Psi_0^c$ where $c$ is the space-
-bandwidth product
-$c = \pi \rho_0 D / (\lambda f)$.  The PSWF is the eigenfunction
+function** (PSWF), denoted $\Psi_0^c$ where $c$ is the
+space-bandwidth product
+
+$$
+c = \frac{\pi \rho_0 D}{\lambda f}.
+$$
+
+The PSWF is the eigenfunction
 of the finite Fourier transform with the largest eigenvalue
 (closest to unity), and as such it represents the function maximally
 concentrated in both the pupil and a given focal-plane region.
@@ -775,9 +801,13 @@ PSF is dominated by a few bright speckles.  `'rms'` is the largest
 because $\langle I^2 \rangle \geq \langle I \rangle^2$, with equality
 only for constant intensity.  The distinction between `'rms'` and
 `'std'` is exactly the bias term:
-$\langle I^2 \rangle = \mathrm{std}^2 + \langle I \rangle^2$, so
-`'rms'` lumps the *static* residual floor $\langle I \rangle$ in with
-the *fluctuating* speckle noise, whereas `'std'` isolates the
+
+$$
+\langle I^2 \rangle = \mathrm{std}^2 + \langle I \rangle^2,
+$$
+
+so `'rms'` lumps the *static* residual floor $\langle I \rangle$ in
+with the *fluctuating* speckle noise, whereas `'std'` isolates the
 fluctuation alone.  For a zero-mean Gaussian-distributed speckle
 pattern $\langle I^2 \rangle = 2 \langle I \rangle^2$, so `'rms'` is
 about $\sqrt{2}$ above `'mean'`.
@@ -828,9 +858,12 @@ contrast at $r$ (the post-coronagraph intensity normalised by the
 no-coronagraph peak — for a detection threshold use the `'std'`
 reduction, $C_{\text{std}}(r)$), and $n_\sigma$ is the detection
 significance.  Section 1 wrote the identical relation as
-$C_{\text{photon}} = n_\sigma \sqrt{I_{\text{star}}(r) /
-(I_{\text{star, peak}}^2\,\tau_{\text{exp}})}$; identifying
-$C(r) = I_{\text{star}}(r)/I_{\text{star, peak}}$ and
+
+$$
+C_{\text{photon}} = n_\sigma \sqrt{\frac{I_{\text{star}}(r)}{I_{\text{star, peak}}^2 \tau_{\text{exp}}}};
+$$
+
+identifying $C(r) = I_{\text{star}}(r)/I_{\text{star, peak}}$ and
 $N_\star \propto I_{\text{star, peak}}$ shows they are the same
 result.
 
@@ -838,8 +871,16 @@ result.
 element at $r$ over time $\tau$ is $N_\star C(r) \tau$;
 its shot noise is the square root of that.  A planet signal must
 exceed $n_\sigma$ times the noise:
-$N_\star C_{\text{planet}} \tau \ge n_\sigma \sqrt{N_\star C(r) \tau}$,
-giving $C_{\text{planet}} \ge n_\sigma \sqrt{C(r) / (N_\star \tau)}$.
+
+$$
+N_\star C_{\text{planet}} \tau \ge n_\sigma \sqrt{N_\star C(r) \tau},
+$$
+
+giving
+
+$$
+C_{\text{planet}} \ge n_\sigma \sqrt{\frac{C(r)}{N_\star \tau}}.
+$$
 
 Doubling the integration time pushes the detection threshold down
 by $\sqrt{2}$; for an ideal speckle-free coronagraph the limiting

@@ -886,7 +886,7 @@ remove_low_order_aberrations(
 Subtract the best-fit low-order content from a scattered OPD
 field.  By default fits
 
-W(pₓ, p_y) = c₀ + c₁·r² + c₂·pₓ + c₃·p_y + c₄·r⁴,  r² = pₓ² + p_y²
+$$W(p_x, p_y) = c_0 + c_1 \cdot r^2 + c_2 \cdot p_x + c_3 \cdot p_y + c_4 \cdot r^4, \qquad r^2 = p_x^2 + p_y^2$$
 
 by least squares and returns `opd - fit`.  This removes:
 
@@ -1156,7 +1156,12 @@ angles and their relative brightness directly.
 mutual_coherence(fields, dx) -> Tuple[ndarray, ndarray]
 ```
 
-Build the $(N_x, N_x)$ mutual-coherence matrix $\Gamma(\mathbf{r}_1, \mathbf{r}_2) = \langle E(\mathbf{r}_1) E^\ast(\mathbf{r}_2)\rangle$ from a list of complex-field realisations, evaluated along the central row $y = 0$.  Returns
+Build the $(N_x, N_x)$ mutual-coherence matrix
+
+$$\Gamma(\mathbf{r}_1, \mathbf{r}_2) = \langle E(\mathbf{r}_1) E^\ast(\mathbf{r}_2)\rangle$$
+
+from a list of complex-field realisations, evaluated along the
+central row $y = 0$.  Returns
 $(\Gamma, x)$.  Restricted to 1-D along the central row for
 memory reasons (the full 2-D matrix is
 $N_y N_x N_y N_x$ = up to TBs at $N = 512$); see
@@ -1251,8 +1256,10 @@ test/reference field pair).  Models a Twyman-Green / Fizeau
 interferometer in which the test wavefront — encoded in `opd_map`
 [m] — beats against a flat reference tilted by `(tilt_x, tilt_y)`
 fringes/metre, producing the classic Michelson fringe
-$I = \text{background} (1 + \text{visibility}\cdot\cos\phi)$, where
-$\phi = 2\pi \mathrm{OPD}/\lambda + \text{tilt}$.  `visibility`
+
+$$I = \text{background} (1 + \text{visibility}\cdot\cos\phi),$$
+
+where $\phi = 2\pi \mathrm{OPD}/\lambda + \text{tilt}$.  `visibility`
 (default `1.0`) is the fringe contrast and `background` (default
 `0.5`) the DC level; `dx` is required only when a tilt is non-zero.
 `NaN` pixels render as zero intensity.
@@ -1403,8 +1410,11 @@ arrays: the integer `orders`, the reflected efficiency `R_eff`
 `T_eff`.  This is the closed-form Fourier-series *thin-phase-grating
 scalar approximation* (no S-matrix interface matching, no real
 reflected orders, polarisation ignored — present for forward
-compatibility only); $\sum |t_m|^2 = 1$ by Parseval for a pure phase
-grating, with power lost only to evanescent / truncated orders.
+compatibility only).  By Parseval, for a pure phase grating
+
+$$\sum |t_m|^2 = 1,$$
+
+with power lost only to evanescent / truncated orders.
 Valid for low-contrast gratings with periods $\gg \lambda$.
 
 ### `grating_efficiency_vs_wavelength`

@@ -324,8 +324,11 @@ E_mn(x, y) = C_mn · H_m(√2 x / w₀) · H_n(√2 y / w₀) · exp(-(x²+y²)/
 
 The implementation includes the standard power-normalisation
 prefactor `C_mn = sqrt(2/(π m! n! 2^(m+n))) / w₀`; the schematic
-above omits it for readability.  The integrated power
-$\int |E_{mn}|^2 dx dy = 1$ (modulo grid roundoff).
+above omits it for readability.  The integrated power is
+
+$$\int |E_{mn}|^2 dx dy = 1$$
+
+(modulo grid roundoff).
 
 - **`w0`** *(float, m)* — beam waist (1/e² **intensity** radius).
 - **`m`, `n`** *(int)* — transverse mode indices.  `(0, 0)` =
@@ -352,8 +355,11 @@ E_pl(r, θ) = C_pl · (r√2/w₀)^|l| · L_p^|l|(2r²/w₀²)
 
 The implementation includes the power-normalisation prefactor
 `C_pl = sqrt(2 p! / (π (p + |l|)!)) / w₀`; the schematic above
-omits it for readability.  Integrated power
-$\int |E_{p\ell}|^2 r dr d\theta = 1$ (modulo grid roundoff).
+omits it for readability.  The integrated power is
+
+$$\int |E_{p\ell}|^2 r dr d\theta = 1$$
+
+(modulo grid roundoff).
 
 - **`p`** *(int)* — radial index (number of radial nodes).
 - **`l`** *(int)* — azimuthal index / topological charge / OAM.
@@ -574,7 +580,10 @@ create_bessel_beam(N, dx, wavelength, cone_angle,
                    x0=0, y0=0, dy=None, dtype=None)
 ```
 
-Idealised Bessel beam: $E \propto J_0\big(k\sin(\theta_c) r\big)$.
+Idealised Bessel beam:
+
+$$E \propto J_0\big(k\sin(\theta_c) r\big)$$
+
 In practice produced by an axicon or annular aperture; this
 function gives the analytic profile.
 
@@ -645,7 +654,8 @@ create_gaussian_schell_source(*, N, dx, wavelength, w0, sigma_g,
 
 Gaussian intensity envelope (`1/e²` intensity radius `w0`) with a
 Gaussian coherence kernel
-$\mu(r_1, r_2) = \exp\big(-|r_1 - r_2|^2 / (2\sigma_g^2)\big)$.
+
+$$\mu(r_1, r_2) = \exp\big(-|r_1 - r_2|^2 / (2\sigma_g^2)\big)$$
 
 - **`w0`** *(float, m)* — Gaussian `1/e²` intensity radius of the
   beam envelope.
@@ -679,9 +689,12 @@ create_schell_model_source(*, N, dx, wavelength, intensity_profile,
 
 Generic Schell-model source — like the Gaussian-Schell factory but
 you supply the intensity profile yourself.  The MCF factorises as
-$J(r_1, r_2) = \sqrt{I(r_1) I(r_2)} \mu(r_1 - r_2)$ with the
-Gaussian coherence kernel
-$\mu(\Delta r) = \exp\big(-|\Delta r|^2 / (2 \ell_c^2)\big)$.
+
+$$J(r_1, r_2) = \sqrt{I(r_1) I(r_2)} \mu(r_1 - r_2)$$
+
+with the Gaussian coherence kernel
+
+$$\mu(\Delta r) = \exp\big(-|\Delta r|^2 / (2 \ell_c^2)\big)$$
 
 - **`intensity_profile`** *(ndarray `(N, N)`, real ≥ 0)* — the
   time-averaged source intensity, your shape of choice.
@@ -729,10 +742,12 @@ The container returned by the three Schell-model factories when you
 pass `return_kind='mcf'`.  Aliased at the top level as
 `lumenairy.MCF` (`lumenairy/__init__.py`).  It holds the **mutual
 coherence function**
-$J(r_1, r_2) = \langle E(r_1) E^\ast(r_2)\rangle$ — the two-point
-statistic that *is* partial coherence: its diagonal is the
-intensity, and its normalised off-diagonal is how strongly any two
-points stay in step.
+
+$$J(r_1, r_2) = \langle E(r_1) E^\ast(r_2)\rangle$$
+
+the two-point statistic that *is* partial coherence: its diagonal
+is the intensity, and its normalised off-diagonal is how strongly
+any two points stay in step.
 
 Two storage forms are chosen automatically by
 `from_ensemble()` based on grid size:

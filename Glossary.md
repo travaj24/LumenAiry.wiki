@@ -5,7 +5,7 @@ for the most-asked questions in the issue tracker.
 
 ## When to use which propagator?
 
-**The one-line intuition.** The headline test `z << L² / (N·λ)` is just
+**The one-line intuition.** The headline test $z \ll L^2/(N\lambda)$ is just
 the *near-field* condition in disguise: if the propagation distance `z`
 is short compared to (aperture-size)² / wavelength, the wave has **not
 yet spread into a far-field diffraction pattern**, every plane-wave
@@ -18,8 +18,8 @@ already-spreading wave.**
 
 | Regime / question | Use |
 |---|---|
-| **Near-field / general-purpose** (`z << L² / (N·λ)`) | [`angular_spectrum_propagate`](Function-Reference-Propagation#angular_spectrum_propagate) — the workhorse.  Exact within scalar diffraction theory. |
-| **Paraxial, fast, natural-FFT grid** | [`fresnel_propagate`](Function-Reference-Propagation#fresnel_propagate).  Single FFT, ~3× faster than ASM, but the output grid spacing is forced to `λ z / (N · dx)`. |
+| **Near-field / general-purpose** ($z \ll L^2/(N\lambda)$) | [`angular_spectrum_propagate`](Function-Reference-Propagation#angular_spectrum_propagate) — the workhorse.  Exact within scalar diffraction theory. |
+| **Paraxial, fast, natural-FFT grid** | [`fresnel_propagate`](Function-Reference-Propagation#fresnel_propagate).  Single FFT, ~3× faster than ASM, but the output grid spacing is forced to $\lambda z/(N \cdot dx)$. |
 | **Far field, drop the quadratic phase** | [`fraunhofer_propagate`](Function-Reference-Propagation#fraunhofer_propagate).  Same as Fresnel but skips the input-plane quadratic — assumed negligible at large `z`. |
 | **Few-wavelength near field, no aliasing tolerance** | [`rayleigh_sommerfeld_propagate`](Function-Reference-Propagation#rayleigh_sommerfeld_propagate).  Direct convolution with the Green's function; ~4× ASM cost. |
 | **Long propagation distance / extreme aspect ratio** | [`scalable_angular_spectrum_propagate`](Function-Reference-Propagation) (SAS).  Three-FFT kernel with variable output pitch. |
@@ -32,16 +32,16 @@ already-spreading wave.**
 
 ## Sign and unit conventions, in one block
 
-- **Time dependence:** `exp(-i ω t)`.  A converging wave has phase
+- **Time dependence:** $\exp(-i \omega t)$.  A converging wave has phase
   that decreases with radius.
 - **Spatial units:** SI metres for everything.  Vacuum wavelengths
   in metres.
 - **Angles:** radians, measured CCW from +x.
 - **Stokes ordering:** `(S0, S1, S2, S3) = (I, Q, U, V)`.
-  Right-circular polarisation = `+V`, Jones vector `(1, +i)/√2`.
+  Right-circular polarisation = `+V`, Jones vector $(1, +i)/\sqrt{2}$.
 - **Aperture / lens radius signs:** Positive R means centre-of-
   curvature on the transmission side (Zemax / CodeV convention).
-  Biconvex lens: `R1 > 0, R2 < 0`.
+  Biconvex lens: $R_1 > 0, R_2 < 0$.
 - **Field arrays:** shape `(Ny, Nx)`, centred at pixel `(Ny//2, Nx//2)`
   at coordinate `(0, 0)`.
 
@@ -55,16 +55,14 @@ make the input grid bigger by zero-padding — which is wasteful.  The
 you dial in exactly the output pixel pitch, number of pixels, and centre
 you want, and it computes only those pixels.  Why you would ever want
 this beyond cost: to Nyquist-sample a diffraction-limited PSF core you
-need a few pixels across `λ·f/D`, which is *far finer* than the natural
+need a few pixels across $\lambda f/D$, which is *far finer* than the natural
 FFT pitch — the FFT either can't reach it or wastes a giant zero-padded
 grid getting there.
 
 The natural-FFT propagator (`fresnel_propagate` / `fraunhofer_propagate`)
 forces output sampling
 
-```
-dx_out = λ · z / (N · dx_in)
-```
+$$dx_{\mathrm{out}} = \frac{\lambda z}{N \cdot dx_{\mathrm{in}}}$$
 
 That's set by the discrete FFT — you can't ask for finer sampling
 without zero-padding the input.  Zero-padding by factor `k` gives `k×`
@@ -82,9 +80,9 @@ dramatically cheaper than the zero-padded FFT equivalent
 
 When to use MFT: **whenever your output plane needs sampling that
 isn't the natural FFT pitch.**  In practice that's: PSF inspection
-(sub-`λ·f/D` core sampling), coronagraph pipelines (focal-plane
+(sub-$\lambda f/D$ core sampling), coronagraph pipelines (focal-plane
 mask + back-propagation), off-axis-region inspection (`centre_out`
-≠ 0), broadband detector simulation (each wavelength's natural
+$\ne 0$), broadband detector simulation (each wavelength's natural
 pitch differs).
 
 ## ASM vs Fresnel vs Fraunhofer: in 30 seconds
@@ -92,10 +90,10 @@ pitch differs).
 | Property | ASM | Fresnel | Fraunhofer |
 |---|---|---|---|
 | FFT count | 2 | 1 | 1 |
-| Output grid spacing | same as input | `λ·z / (N·dx)` | `λ·z / (N·dx)` |
-| Paraxial approximation | NO | YES (`r² << z²`) | YES (same as Fresnel) |
+| Output grid spacing | same as input | $\lambda z/(N \cdot dx)$ | $\lambda z/(N \cdot dx)$ |
+| Paraxial approximation | NO | YES ($r^2 \ll z^2$) | YES (same as Fresnel) |
 | Includes quadratic input phase | N/A | YES | NO |
-| Best for | general, near-field, high-NA | paraxial mid-field | true far-field (Fresnel #  ≪ 1) |
+| Best for | general, near-field, high-NA | paraxial mid-field | true far-field (Fresnel number $\ll 1$) |
 | Aliasing protection | `bandlimit=True` default | none | none |
 
 ## Polarization vocabulary
@@ -135,7 +133,7 @@ pitch differs).
   [[Theory-and-Conventions#cross-convention-table]] for the
   full mapping between LumenAiry, Born-Wolf, IEEE, and other
   optical libraries.
-- **DOP** — degree of polarisation, `√(S1² + S2² + S3²) / S0`.
+- **DOP** — degree of polarisation, $\sqrt{S_1^2 + S_2^2 + S_3^2}/S_0$.
 
 ## Field-aberration vocabulary
 
@@ -148,7 +146,7 @@ pitch differs).
   rayoptics / Optiland convention.  Computed by
   `eval_image_plane_wfe`.
 - **Paraxial focus** — the image plane derived from the Gauss
-  imaging equation `1/v - 1/u = 1/f` + principal-plane offsets.
+  imaging equation $1/v - 1/u = 1/f$ + principal-plane offsets.
 - **Best-RMS focus** — the image plane that minimises WFE RMS.  Where
   a lab tech aligns by maximising spot intensity.  Available via
   `eval_image_plane_wfe(image_plane='best_rms')`.
@@ -215,8 +213,8 @@ in-house in v5.14.3.  See [[Function-Reference-RCWA]] and
   → pupil → Lyot stop (annular pupil filter → `apply_lyot_stop`) →
   image.
 - **Vortex coronagraph** — replaces the occulter with a vortex
-  phase mask `exp(i·l·θ)` (`apply_vortex_phase_mask`); charge
-  `l = 2, 4, 6, 8` are the standard values.  Better inner working angle
+  phase mask $\exp(i l \theta)$ (`apply_vortex_phase_mask`); charge
+  $l = 2, 4, 6, 8$ are the standard values.  Better inner working angle
   than Lyot.
 - **Lyot stop** — annular pupil filter downstream of the focal-plane
   mask (`apply_lyot_stop`).  Outer diameter = 0.85–0.95 × entrance-pupil

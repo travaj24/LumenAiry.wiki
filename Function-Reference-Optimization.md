@@ -300,7 +300,10 @@ optimizer drives a pure function of `ctx.x`.
 FocalLengthMerit(target, weight=1.0)
 ```
 
-$\mathrm{weight}\times\big((\mathrm{efl}-\mathrm{target})/\mathrm{target}\big)^2$.
+The merit is
+
+$$\mathrm{weight}\times\big((\mathrm{efl}-\mathrm{target})/\mathrm{target}\big)^2 .$$
+
 The residual is *relative* (fractional focal-length error), so a
 single `weight` behaves the same whether you are pinning a 10 mm or
 a 1 m focal length.  When `target = 0` (collimator / afocal), it
@@ -400,7 +403,9 @@ MaxThicknessMerit(max_thickness=20e-3, weight=1.0)
 ```
 
 Penalise glass / air-gap thicknesses outside the manufacturable
-range.  $\mathrm{weight}\times\sum \max(0,\ \text{deficit or excess})^2$.
+range.  The merit is
+
+$$\mathrm{weight}\times\sum \max(0, \text{deficit or excess})^2 .$$
 
 #### `MinBackFocalLengthMerit`
 
@@ -437,7 +442,10 @@ populate the per-wavelength EFL list.
 StrehlMerit(min_strehl=0.8, weight=1.0)
 ```
 
-$\mathrm{weight}\times\max(0,\ S_\mathrm{min}-S_\mathrm{best})^2$.
+The merit is
+
+$$\mathrm{weight}\times\max(0, S_\mathrm{min}-S_\mathrm{best})^2 .$$
+
 Asymmetric — once Strehl exceeds the target, this term contributes
 zero (so it won't fight other terms).  Strehl is the most
 intuitive image-quality figure of merit: it is the fraction of the
@@ -453,7 +461,10 @@ RMSWavefrontMerit(max_rms_waves=0.07, n_modes=21,
                   exclude_low_order=4, weight=1.0)
 ```
 
-$\mathrm{weight}\times\max(0,\ \mathrm{RMS}_\lambda-\mathrm{target})^2$.
+The merit is
+
+$$\mathrm{weight}\times\max(0, \mathrm{RMS}_\lambda-\mathrm{target})^2 .$$
+
 Decomposes the exit-pupil OPD onto the first `n_modes` Zernikes in
 the **OSA / ANSI** single-index convention and computes the RMS of
 all modes from index `exclude_low_order` onwards.  In OSA/ANSI
@@ -502,7 +513,10 @@ keeping everything from that index on.  So:
 SpotSizeMerit(max_rms_radius, weight=1.0)
 ```
 
-$\mathrm{weight}\times\max(0,\ r_\mathrm{rms}-\mathrm{target})^2$
+The merit is
+
+$$\mathrm{weight}\times\max(0, r_\mathrm{rms}-\mathrm{target})^2 ,$$
+
 where `rms_radius_best` comes from the through-focus scan at best
 Strehl.
 

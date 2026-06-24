@@ -164,7 +164,7 @@ initial state):
 | History key | Meaning |
 |---|---|
 | `'rms_per_iter'` | RMS of the residual phase **in radians** at each iteration. |
-| `'wfe_per_iter'` | The same RMS converted to **meters of OPD** via `rms / (2π) · wavelength` — i.e. wavefront error in physical path length. |
+| `'wfe_per_iter'` | The same RMS converted to **meters of OPD** via $\mathrm{rms}/(2\pi)\cdot\mathrm{wavelength}$ — i.e. wavefront error in physical path length. |
 
 The control law applied each iteration is the leaky integrator (here
 $\mathrm{fit}$ is the DM's least-squares projection
@@ -506,9 +506,14 @@ integ.update(error)   # step the integrator, return updated command
 integ.reset()         # zero the command vector
 ```
 
-Steady state for constant unit error: $c_{\inf}ty = \mathrm{gain}/\mathrm{leak}$
-(the fixed point of $c = (1-\mathrm{leak}) c + \mathrm{gain}\cdot e$ at
-$e = 1$).  This is the "ceiling" the leak imposes: a constant error can
+The steady state for constant unit error is
+
+$$
+c_\infty = \mathrm{gain}/\mathrm{leak}
+$$
+
+the fixed point of $c = (1-\mathrm{leak}) c + \mathrm{gain}\cdot e$ at
+$e = 1$.  This is the "ceiling" the leak imposes: a constant error can
 push the command no further than $\mathrm{gain}/\mathrm{leak}$, no matter
 how many frames run.  For ``leak = 0`` (pure integrator) that ceiling is
 infinite and the command grows linearly with $t$.

@@ -40,9 +40,13 @@ the rest of this page unpacks.
 ## 2. Why the light comes out in a comb (Bloch–Floquet)
 
 The single most important fact about a periodic structure is a symmetry
-statement.  If the permittivity satisfies
-$\varepsilon(x + \Lambda, z) = \varepsilon(x, z)$ for period $\Lambda$,
-then **Bloch–Floquet's theorem** says the field can only be the incident
+statement.  Suppose the permittivity is periodic with period $\Lambda$,
+
+$$
+\varepsilon(x + \Lambda, z) = \varepsilon(x, z).
+$$
+
+Then **Bloch–Floquet's theorem** says the field can only be the incident
 phase ramp times something *with the same period*:
 
 $$
@@ -80,10 +84,14 @@ orders resolve sharper features of the structure; fewer is faster.
 ## 3. The big idea: trade *space* for *harmonics*
 
 RCWA never stores the field on a spatial grid.  It stores the **vector of
-Fourier-harmonic amplitudes** $\mathbf{s}(z) = [\dots, S_{-1}, S_0, S_{1},
-\dots]^{\mathsf T}$ — the brightness and phase of each comb tooth — and
-asks how that vector evolves as light marches down through the device in
-$z$.
+Fourier-harmonic amplitudes**
+
+$$
+\mathbf{s}(z) = [\dots, S_{-1}, S_0, S_{1}, \dots]^{\mathsf T},
+$$
+
+the brightness and phase of each comb tooth, and asks how that vector
+evolves as light marches down through the device in $z$.
 
 This is the same move as describing a square pulse by its Fourier series
 instead of by its samples: a handful of coefficients captures a smooth

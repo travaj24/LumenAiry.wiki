@@ -37,9 +37,12 @@ physics here in one consistent narrative.
 To see why phase space matters, consider the simplest case where
 ray and wave optics disagree: a Gaussian beam converging to a
 waist.  Ray theory says rays converge to a point and diverge
-again; wave theory says the beam reaches a finite-size waist of
-$w_0 \sim \lambda / 2 \tan(\theta_{\max})$ and the on-axis
-intensity drops smoothly through focus.  Both pictures describe
+again; wave theory says the beam reaches a finite-size waist
+
+$$w_0 \sim \lambda / 2 \tan(\theta_{\max})$$
+
+and the on-axis intensity drops smoothly through focus.  Both
+pictures describe
 the same field, but the ray view is missing the spatial extent
 and the wave view is missing the directional content of each
 position.
@@ -404,9 +407,12 @@ $\det \mathbf J_s = 0$.  It is *not* what you compute near a caustic.
 ### The fix: change coordinates
 
 Maslov's insight (1965, see Maslov 1972 for the canonical exposition):
-near a caustic, the Lagrangian submanifold $L = \lbrace(\mathbf s_2, \mathbf v_2) : \mathbf s_2 = \mathbf s_2(\mathbf s_1, \mathbf v_1)\rbrace$ is still a
-smooth surface; only its projection onto $\mathbf s_2$-space is
-singular.  Change coordinates: project onto $\mathbf v_2$ instead --
+near a caustic, the Lagrangian submanifold
+
+$$L = \lbrace(\mathbf s_2, \mathbf v_2) : \mathbf s_2 = \mathbf s_2(\mathbf s_1, \mathbf v_1)\rbrace$$
+
+is still a smooth surface; only its projection onto
+$\mathbf s_2$-space is singular.  Change coordinates: project onto $\mathbf v_2$ instead --
 the camera-tilt move from the folded-paper picture above.  In the
 new coordinate the integral is the **Maslov integral** referenced
 throughout this chapter:
@@ -1524,7 +1530,9 @@ expansion (Airy function in 1-D, Pearcey function in 2-D, etc.).
 ### Maslov's resolution: project onto $\mathbf v_2$
 
 The Lagrangian submanifold of phase space
-$L = \lbrace(\mathbf s_2(\mathbf s_1, \mathbf v_1), \mathbf v_2(\mathbf s_1, \mathbf v_1))\rbrace$
+
+$$L = \lbrace(\mathbf s_2(\mathbf s_1, \mathbf v_1), \mathbf v_2(\mathbf s_1, \mathbf v_1))\rbrace$$
+
 is *globally smooth*; the divergence at the caustic is a *projection*
 artefact -- the surface, viewed in its natural coordinates, has no
 singularity there.
@@ -1544,7 +1552,10 @@ under the chapter's convention $\Phi_\text{body} = \Phi/\lambda$ (in
 waves), since $k\Phi = 2\pi(\Phi/\lambda)$.  The OPL $\Phi$ here is
 written as a function of $(\mathbf s_2, \mathbf v_2)$ via Legendre
 transform.  The amplitude $A$ contains the Maslov-coordinate
-Jacobian $|\det \mathbf J_v| = |\det(\partial \mathbf s_1 / \partial \mathbf v_2)|$.
+Jacobian
+
+$$|\det \mathbf J_v| = |\det(\partial \mathbf s_1 / \partial \mathbf v_2)|.$$
+
 Crucially, this Jacobian is non-zero *exactly where the
 spatial-projection Jacobian $\det \mathbf J_s = \det(\partial \mathbf s_2 / \partial \mathbf s_1)$ is zero*,
 so the new integrand is finite at the caustic.

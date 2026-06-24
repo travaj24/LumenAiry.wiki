@@ -331,17 +331,22 @@ they differ near sharp features.
 
 The transverse components $(E_x, E_y, H_x, H_y)$ come straight from the
 modal superposition.  The **longitudinal** components come from Maxwell's
-curl relations:
+curl relations.
 
-- **RCWA:** $E_z = \varepsilon^{-1}\big(-(K_x H_y - K_y H_x)\big)$ (the
-  inverse-permittivity rule applied to the curl of $H$), and
-  $H_z = K_x S_y - K_y S_x$ (the curl of $E$), with $K_x, K_y$ the
-  diagonal transverse-wavevector operators.
-- **PMM (1-D):** $E_z = \dfrac{i}{k_0}\,\dfrac{1}{\varepsilon_{zz}}
-  \big(\partial_x H_y + i k_{x0} H_y\big)$ and
-  $H_z = -\dfrac{i}{k_0}\big(\partial_x E_y + i k_{x0} E_y\big)$, the
-  $\partial_x$ evaluated by per-element spectral derivatives and averaged
-  at shared (wall) nodes.
+**RCWA** applies the inverse-permittivity rule to the curl of $H$, and reads the curl of $E$ for $H_z$, with $K_x, K_y$ the diagonal transverse-wavevector operators:
+
+$$
+E_z = \varepsilon^{-1}\big(-(K_x H_y - K_y H_x)\big), \qquad
+H_z = K_x S_y - K_y S_x.
+$$
+
+**PMM (1-D)** evaluates the same relations with $\partial_x$ taken by per-element spectral derivatives and averaged at shared (wall) nodes:
+
+$$
+E_z = \dfrac{i}{k_0}\dfrac{1}{\varepsilon_{zz}}
+\big(\partial_x H_y + i k_{x0} H_y\big), \qquad
+H_z = -\dfrac{i}{k_0}\big(\partial_x E_y + i k_{x0} E_y\big).
+$$
 
 A consequence: **at a sharp permittivity wall the value of the
 wall-normal field is a convergent compromise.**  In PMM, $E_x$ is the
@@ -482,8 +487,11 @@ PMM2DStack.layer_absorption() -> (n_layers, 2) ndarray
 ```
 
 The 2-D mirror of the 1-D method, again from the internal z-Poynting
-flux difference across each layer, with the same closure invariant
-$\sum_i A_i \approx 1 - \sum R - \sum T$.
+flux difference across each layer, with the same closure invariant:
+
+$$
+\sum_i A_i \approx 1 - \sum R - \sum T.
+$$
 
 > **2-D has no per-material split yet.**  The retained 2-D modes live in
 > the projected Rayleigh basis (the nodal volume data is not stored), so

@@ -992,8 +992,13 @@ E(\mathbf{r}, t) = \int d\omega A(\omega) E_\omega(\mathbf{r}) e^{-i\omega t},
 $$
 
 where $A(\omega)$ is the (random) complex amplitude per unit
-frequency.  Under the stationarity assumption $\langle A(\omega) A^\ast(\omega')\rangle = S(\omega) \delta(\omega - \omega')$, with
-$S(\omega)$ the **power spectral density** of the source, the
+frequency.  The stationarity assumption is
+
+$$
+\langle A(\omega) A^\ast(\omega')\rangle = S(\omega) \delta(\omega - \omega'),
+$$
+
+with $S(\omega)$ the **power spectral density** of the source, so the
 time-averaged intensity at the detector is
 
 $$

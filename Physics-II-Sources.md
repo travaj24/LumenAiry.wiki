@@ -64,7 +64,12 @@ evanescent guard-rail: if $\sin^2\theta_x + \sin^2\theta_y > 1$ the
 transverse wavevector would exceed $k_0$ and the factory raises
 rather than building a non-propagating field.
 
-Watch the **Nyquist limit**: $|\sin\theta| \le \lambda/(2 dx)$,
+Watch the **Nyquist limit**:
+
+$$
+|\sin\theta| \le \lambda/(2 dx),
+$$
+
 otherwise the linear phase ramp wraps around the grid.  At
 $\lambda = 1.55 \mu\mathrm{m}$ and $dx = 5 \mu\mathrm{m}$ the
 maximum representable tilt is $\sin\theta \approx 0.155$ —
@@ -128,8 +133,12 @@ $\sin\theta \approx r_\perp / |z_0|$ grows linearly with off-axis
 distance (using $|z_0|$ throughout, since the divergence angle
 depends on the source-plane separation magnitude, not its sign).
 Make sure
-$r_\perp / |z_0| \le \lambda/(2 dx)$ across the part of the grid
-that carries non-negligible amplitude.
+
+$$
+r_\perp / |z_0| \le \lambda/(2 dx)
+$$
+
+across the part of the grid that carries non-negligible amplitude.
 
 ### Gaussian beam
 
@@ -145,8 +154,11 @@ $$
 
 where $w_0$ is the **$1/e^2$ intensity radius**.  The
 field-amplitude $1/e$ radius is $w_0$ (because intensity is the
-field squared); the field-amplitude standard deviation
-$\sigma = w_0 / \sqrt{2}$.
+field squared); the field-amplitude standard deviation is
+
+$$
+\sigma = w_0 / \sqrt{2}.
+$$
 
 Key parameters:
 
@@ -853,7 +865,11 @@ $$
 an intensity envelope times a *coherence kernel* $\mu$ that depends
 only on the separation.  For a Gaussian-Schell beam both are
 Gaussians:
-$\mu(\Delta\mathbf{r}) = \exp\big(-|\Delta\mathbf{r}|^2 / (2\sigma_g^2)\big)$,
+
+$$
+\mu(\Delta\mathbf{r}) = \exp\big(-|\Delta\mathbf{r}|^2 / (2\sigma_g^2)\big),
+$$
+
 with $\sigma_g$ the transverse coherence length.
 
 Picture the beam as a bundle of independent
@@ -955,10 +971,15 @@ coherence function.  Its storage adapts to grid size:
   matrix `J_full`, exact and directly queryable.
 - **Modal** (coherent-mode / Karhunen-Loeve decomposition) above
   that: the leading $K$ eigenmodes and eigenvalues such that
-  $J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_k \lambda_k\,
-  \phi_k(\mathbf{r}_1)\,\phi_k^{*}(\mathbf{r}_2)$, built by SVD of
-  the ensemble (default truncation keeps 99% of the eigenvalue
-  mass).  This avoids ever forming the dense $J$ for large $N$.
+
+$$
+J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_k \lambda_k
+ \phi_k(\mathbf{r}_1) \phi_k^{\ast}(\mathbf{r}_2),
+$$
+
+  built by SVD of the ensemble (default truncation keeps 99% of
+  the eigenvalue mass).  This avoids ever forming the dense $J$
+  for large $N$.
 
 ```python
 mcf = la.create_gaussian_schell_source(
@@ -973,10 +994,14 @@ modes, eigvals = mcf.coherent_modes()     # KL decomposition of J
 
 `intensity()` returns the diagonal $I(\mathbf{r})$; `coherence_at`
 returns the complex coherence factor
-$\mu = J(\mathbf{r}_1, \mathbf{r}_2)/\sqrt{I_1 I_2}$ (with
-$|\mu| \le 1$ by Schwarz, $|\mu|=1$ fully coherent, $|\mu|=0$ fully
-incoherent); `coherent_modes()` returns the orthonormal modes and
-their eigenvalues.  The `Source.gaussian_schell` and
+
+$$
+\mu = J(\mathbf{r}_1, \mathbf{r}_2)/\sqrt{I_1 I_2}
+$$
+
+(with $|\mu| \le 1$ by Schwarz, $|\mu|=1$ fully coherent,
+$|\mu|=0$ fully incoherent); `coherent_modes()` returns the
+orthonormal modes and their eigenvalues.  The `Source.gaussian_schell` and
 `Source.schell_model` classmethods are thin wrappers over the two
 Schell factories — note they return the same ensemble 4-tuple (or
 `PartialCoherenceMCF`), **not** a `Source`, because a 3-D ensemble

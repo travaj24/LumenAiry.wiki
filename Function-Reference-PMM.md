@@ -485,8 +485,11 @@ the RCWA-co-registered $-i\eta_0$ scale.  Requires a prior
 fraction, an `(n_layers, 2)` array (one column per incident polarization),
 computed from the **internal z-Poynting flux difference** across each
 layer.  The honest cross-check invariant is
-$\sum_i A_i \approx 1 - \sum R - \sum T$ (the fluxes come from internal
-modal amplitudes, R/T from the Rayleigh far field).  With
+
+$$\sum_i A_i \approx 1 - \sum R - \sum T$$
+
+where the fluxes come from internal modal amplitudes and R/T from the
+Rayleigh far field.  With
 `by_material=True` it *additionally* returns a dict mapping each distinct
 material — by **key name** when the stack was built via
 `SegmentStackGeometry.to_pmm_stack`, else by distinct permittivity — to its

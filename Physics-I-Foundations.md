@@ -45,8 +45,12 @@ $$
 with $\mathbf{D} = \epsilon_0 n^2 \mathbf{E}$ and
 $\mathbf{B} = \mu_0 \mathbf{H}$.  Taking the curl of the first
 equation and using the second and the identity
-$\nabla \times \nabla \times \mathbf{E} = \nabla(\nabla \cdot \mathbf{E}) - \nabla^2 \mathbf{E}$ yields the vector wave
-equation
+
+$$
+\nabla \times \nabla \times \mathbf{E} = \nabla(\nabla \cdot \mathbf{E}) - \nabla^2 \mathbf{E}
+$$
+
+yields the vector wave equation
 
 $$
 \nabla^2 \mathbf{E} - \frac{n^2}{c^2} \partial_t^2 \mathbf{E}
@@ -56,8 +60,12 @@ $$
 The right-hand side couples the three Cartesian components of
 $\mathbf{E}$.  Using $\nabla\cdot\mathbf{D} = 0$ with
 $\mathbf{D} = \epsilon_0 n^2 \mathbf{E}$ gives the identity
-$\nabla\cdot\mathbf{E} = -2 \mathbf{E}\cdot\nabla\ln n$, so
-$\nabla(\nabla\cdot\mathbf{E}) \propto |\mathbf{E}|\cdot|\nabla\ln n|$.
+
+$$
+\nabla\cdot\mathbf{E} = -2 \mathbf{E}\cdot\nabla\ln n,
+\qquad \text{so}\qquad
+\nabla(\nabla\cdot\mathbf{E}) \propto |\mathbf{E}|\cdot|\nabla\ln n|.
+$$
 
 Physically, that vector-coupling term $\nabla(\nabla\cdot\mathbf{E})$
 is the polarization talking to itself: it is the field bending its
@@ -91,9 +99,14 @@ need the full vector physics LumenAiry hands you off to
 `lumenairy.propagators.vectorial_hfpi`; everywhere else the scalar
 field $E(\mathbf{r}, t)$ is the right object.
 
-For monochromatic light, $E(\mathbf{r}, t) = \mathrm{Re}\lbrace E(\mathbf{r}) e^{-i \omega t} \rbrace$.  Substituting
-into the scalar wave equation collapses the time dependence and
-leaves the **Helmholtz equation**
+For monochromatic light, the field is
+
+$$
+E(\mathbf{r}, t) = \mathrm{Re}\lbrace E(\mathbf{r}) e^{-i \omega t} \rbrace.
+$$
+
+Substituting into the scalar wave equation collapses the time
+dependence and leaves the **Helmholtz equation**
 
 $$
 \nabla^2 E(\mathbf{r}) + k^2 n^2(\mathbf{r}) E(\mathbf{r}) = 0,
@@ -200,7 +213,11 @@ Three consequences follow immediately.
 
 1. **A wave propagating in $+z$ carries the factor $e^{+i k z}$.**
    The angular spectrum kernel is
-   $H(k_x, k_y; z) = \exp \big(i z \sqrt{k^2 - k_x^2 - k_y^2} \big)$
+
+   $$
+   H(k_x, k_y; z) = \exp \big(i z \sqrt{k^2 - k_x^2 - k_y^2} \big),
+   $$
+
    with a *positive* sign in the exponent.
 
 2. **A converging lens of focal length $f$ adds $\exp(-i k r^2/(2f))$.**
@@ -267,7 +284,13 @@ The continuous field can be decomposed into plane-wave
 components $e^{i(k_x x + k_y y)}$ with transverse wavenumber
 $k_\perp = \sqrt{k_x^2 + k_y^2}$.  A plane wave propagating at
 angle $\theta$ from the optical axis has $k_\perp = k \sin\theta$,
-i.e. a spatial frequency $f_\perp = k_\perp / 2\pi = \sin\theta / \lambda$.  Nyquist demands two samples per period:
+i.e. a spatial frequency
+
+$$
+f_\perp = k_\perp / 2\pi = \sin\theta / \lambda.
+$$
+
+Nyquist demands two samples per period:
 
 $$
 \boxed{ dx \le \frac{\lambda}{2 \sin\theta_{\max}} }
@@ -454,7 +477,7 @@ $$
 
 That's the function `la.beam_power(E, dx)` (with optional `dy`).
 A photon flux follows from $\Phi = P / (\hbar \omega)$; a
-photons-per-pixel-per-second from `I_ij dx dy / (hbar omega)`.
+photons-per-pixel-per-second from $I_{ij}\ dx\ dy / (\hbar\omega)$.
 
 Common pitfalls.
 

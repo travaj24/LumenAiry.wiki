@@ -23,16 +23,16 @@ and beam splitters are precisely the elements that *do* mix them.
 
 Conventions:
 
-- Time dependence `exp(-i ω t)` (matches the rest of the library).  This
+- Time dependence $e^{-i\omega t}$ (matches the rest of the library).  This
   sign choice fixes which way "time runs" in the phase, and therefore
   which circular handedness counts as positive — every formula below is
   internally consistent with it (in particular the waveplate's
-  `exp(-i φ)` slow-axis delay and the `S3 = -2·Im(Ex·Ey*)` Stokes sign
+  $e^{-i\phi}$ slow-axis delay and the $S_3 = -2 \mathrm{Im}(E_x E_y^\ast)$ Stokes sign
   are mutually pinned to it).
-- Right-handed circular polarization = `(1, +i)/√2` (looking *into*
-  the source) — `Ey` leads `Ex` by `π/2`.
-- Stokes ordering `(S0, S1, S2, S3) = (I, Q, U, V)` with right-circular = `+V`.
-- Angles measured from `+x`, counter-clockwise.
+- Right-handed circular polarization $= (1, +i)/\sqrt{2}$ (looking *into*
+  the source) — $E_y$ leads $E_x$ by $\pi/2$.
+- Stokes ordering $(S_0, S_1, S_2, S_3) = (I, Q, U, V)$ with right-circular $= +V$.
+- Angles measured from $+x$, counter-clockwise.
 
 ## Quick chooser
 
@@ -110,7 +110,7 @@ Two-component complex field on a discrete 2-D grid.
 
 **Convenience**
 
-- `intensity()` — `|Ex|² + |Ey|²` per pixel.
+- `intensity()` — $|E_x|^2 + |E_y|^2$ per pixel.
 - `power()` — integrated intensity × pixel area.
 - `copy()` — deep copy.
 
@@ -219,8 +219,11 @@ apply_polarizer(field, angle=0.0, *, angle_deg=None) -> JonesField
 ```
 
 Ideal linear polarizer with transmission axis at `angle` (rad,
-from `+x`).  Implements the projection matrix
-`[[c², cs], [cs, s²]]`.  Pass `angle_deg=...` for degree input;
+from $+x$).  It implements the projection matrix
+
+$$\begin{bmatrix} c^2 & cs \\ cs & s^2 \end{bmatrix}.$$
+
+Pass `angle_deg=...` for degree input;
 `angle` and `angle_deg` are mutually exclusive — exactly one must
 be set.
 
@@ -240,22 +243,25 @@ slow axes.
 - **`angle`** *(float, rad)* — fast-axis angle from `+x`.  Or
   `angle_deg` for degree input.
 
-The Jones matrix is `R(θ) · diag(1, exp(-i φ)) · R(-θ)` under
-LumenAiry's $e^{-i\omega t}$ convention (the slow axis is delayed
-by $\phi$), matching the QWP-at-45° → RHCP behaviour in §1.
+Under LumenAiry's $e^{-i\omega t}$ convention (the slow axis is delayed
+by $\phi$), the Jones matrix is
+
+$$R(\theta) \mathrm{diag}(1, e^{-i\phi}) R(-\theta),$$
+
+matching the QWP-at-45° → RHCP behaviour in §1.
 
 **Physically**, a waveplate is a slab of birefringent crystal whose
 "fast" axis lets one polarization component slip slightly ahead of the
 other.  The matrix reads right-to-left as a three-step recipe: rotate
-the field into the crystal's own axis frame (`R(-θ)`), delay the slow
-component relative to the fast one by `φ` (`diag(1, exp(-i φ))`), then
-rotate back out to the lab frame (`R(θ)`).  Concretely:
+the field into the crystal's own axis frame ($R(-\theta)$), delay the slow
+component relative to the fast one by $\phi$ ($\mathrm{diag}(1, e^{-i\phi})$), then
+rotate back out to the lab frame ($R(\theta)$).  Concretely:
 
-- A **quarter-wave plate** (`φ = π/2`) with its fast axis at 45° turns
+- A **quarter-wave plate** ($\phi = \pi/2$) with its fast axis at 45° turns
   linear light into circular — the two components, started in phase,
   end up a quarter-cycle out of step, so the E-vector spirals.
-- A **half-wave plate** (`φ = π`) at angle `θ` mirror-flips a linear
-  polarization about the fast axis, rotating it by `2θ`.  That is why
+- A **half-wave plate** ($\phi = \pi$) at angle $\theta$ mirror-flips a linear
+  polarization about the fast axis, rotating it by $2\theta$.  That is why
   the test suite's HWP at 22.5° rotates linear light by exactly 45°
   (see the validation round-trips listed under [See also](#see-also)).
 
@@ -285,7 +291,9 @@ apply_rotator(field, angle) -> JonesField
 
 Polarization rotator (e.g. Faraday rotator).  Rotates the
 polarization state by `angle` (rad) without changing its
-ellipticity.  Jones matrix `[[c, -s], [s, c]]`.
+ellipticity.  The Jones matrix is
+
+$$\begin{bmatrix} c & -s \\ s & c \end{bmatrix}.$$
 
 ### `apply_polarizing_beam_splitter`
 
@@ -318,8 +326,11 @@ component); the *reflected* port carries the orthogonal polarization
   a non-positive value raises `ValueError`.
 
 For an ideal PBS the two ports are complementary projections, so **power
-is conserved exactly, per pixel**: `|E_t|² + |E_r|² == |E_in|²`.  A
-finite `extinction_ratio` still conserves power *between* the two ports
+is conserved exactly, per pixel**:
+
+$$|E_t|^2 + |E_r|^2 = |E_{\mathrm{in}}|^2.$$
+
+A finite `extinction_ratio` still conserves power *between* the two ports
 — it just moves a small wanted/unwanted fraction across.
 
 > **Physically**, a PBS is a cube (or plate) that sends one linear
@@ -352,8 +363,11 @@ array is not modified in place.)
 create_linear_polarized(scalar_field, dx, angle=0.0, dy=None)
 ```
 
-`Ex = E·cos(angle)`, `Ey = E·sin(angle)`.  `angle = 0` → x-polarized,
-`π/2` → y-polarized, `π/4` → diagonal.
+The components are
+
+$$E_x = E\cos(\mathrm{angle}), \qquad E_y = E\sin(\mathrm{angle}).$$
+
+`angle = 0` → x-polarized, `π/2` → y-polarized, `π/4` → diagonal.
 
 ### `create_circular_polarized`
 
@@ -361,11 +375,13 @@ create_linear_polarized(scalar_field, dx, angle=0.0, dy=None)
 create_circular_polarized(scalar_field, dx, handedness='right', dy=None)
 ```
 
-`Ex = E/√2`, `Ey = ±i·E/√2`.
+The components are
 
-- `handedness='right'` (default) — `+i` (right-circular, `Ey`
-  leads `Ex`).
-- `handedness='left'` — `-i`.
+$$E_x = E/\sqrt{2}, \qquad E_y = \pm i E/\sqrt{2}.$$
+
+- `handedness='right'` (default) — $+i$ (right-circular, $E_y$
+  leads $E_x$).
+- `handedness='left'` — $-i$.
 
 ### `create_elliptical_polarized`
 
@@ -376,11 +392,13 @@ create_elliptical_polarized(scalar_field, dx,
 
 General elliptical state, parameterised by:
 
-- **`ellipticity`** *(rad)* — `χ`, the polarization-ellipse
+- **`ellipticity`** *(rad)* — $\chi$, the polarization-ellipse
   ellipticity angle.  `0` = linear, `±π/4` = circular.
-- **`orientation`** *(rad)* — `ψ`, the major-axis angle from `+x`.
+- **`orientation`** *(rad)* — $\psi$, the major-axis angle from $+x$.
 
-Jones vector `[cos(ψ) cos(χ) − i sin(ψ) sin(χ); sin(ψ) cos(χ) + i cos(ψ) sin(χ)]`.
+The Jones vector is
+
+$$\begin{bmatrix} \cos\psi\cos\chi - i\sin\psi\sin\chi \\ \sin\psi\cos\chi + i\cos\psi\sin\chi \end{bmatrix}.$$
 
 ---
 
@@ -427,7 +445,11 @@ partially coherent light, where no single Jones vector exists.
 degree_of_polarization(field) -> ndarray
 ```
 
-`DOP = √(S1² + S2² + S3²) / S0`.  For fully-coherent single-source
+The degree of polarization is
+
+$$\mathrm{DOP} = \frac{\sqrt{S_1^2 + S_2^2 + S_3^2}}{S_0}.$$
+
+For fully-coherent single-source
 fields DOP = 1 everywhere `S0 > 0`; values below 1 indicate
 depolarization (partial coherence or depolarizing optics).
 
@@ -454,25 +476,27 @@ Per-pixel polarization-ellipse parameters:
 - **`ellipticity`** *(χ, rad, range [−π/4, π/4])* — `0` = linear,
   `±π/4` = circular, sign = handedness.
 
-Computed via `tan(2ψ) = S2 / S1`, `sin(2χ) = S3 / √(S1² + S2² + S3²)`.
+Computed via
+
+$$\tan(2\psi) = \frac{S_2}{S_1}, \qquad \sin(2\chi) = \frac{S_3}{\sqrt{S_1^2 + S_2^2 + S_3^2}}.$$
 
 **When to reach for it.**  Use `polarization_ellipse` when you want the
-*geometric* picture — the tilt (`ψ`) and the fatness (`χ`) of the
+*geometric* picture — the tilt ($\psi$) and the fatness ($\chi$) of the
 ellipse the E-vector traces at each pixel — rather than the four Stokes
-numbers.  `χ` near `0` means nearly **linear**; `χ` near `±π/4` means
-nearly **circular**; and the **sign of `χ` is the handedness**.  It is
+numbers.  $\chi$ near $0$ means nearly **linear**; $\chi$ near $\pm\pi/4$ means
+nearly **circular**; and the **sign of $\chi$ is the handedness**.  It is
 the exact inverse of [`create_elliptical_polarized`](#create_elliptical_polarized):
-feed its `(ψ, χ)` output back into that constructor and you recover the
+feed its $(\psi, \chi)$ output back into that constructor and you recover the
 same state.
 
-> **Branch / quadrant note (ψ).**  A naive `0.5 * np.arctan(S2/S1)`
-> only resolves ψ modulo π/2 because `tan(2ψ)` has period π — it
-> collapses the four (S1, S2) sign-quadrants onto one.
+> **Branch / quadrant note ($\psi$).**  A naive `0.5 * np.arctan(S2/S1)`
+> only resolves $\psi$ modulo $\pi/2$ because $\tan(2\psi)$ has period $\pi$ — it
+> collapses the four $(S_1, S_2)$ sign-quadrants onto one.
 > `polarization_ellipse` internally uses `0.5 * np.arctan2(S2, S1)`,
-> which recovers the full [−π/2, π/2] range from the signed (S1, S2)
-> pair.  If you compute ψ yourself from a Stokes triplet, reach for
+> which recovers the full $[-\pi/2, \pi/2]$ range from the signed $(S_1, S_2)$
+> pair.  If you compute $\psi$ yourself from a Stokes triplet, reach for
 > `arctan2`, not `arctan`, or you will get the wrong major-axis
-> direction whenever S1 < 0.
+> direction whenever $S_1 < 0$.
 
 ---
 
@@ -494,8 +518,8 @@ plots above:
 
 | Function | What it does |
 |---|---|
-| `jones_pupil_to_stokes_unpolarized(J)` | Per-pixel Stokes maps `{'S0','S1','S2','S3'}` for an **unpolarized input** (the Mueller column-0 / intensity-average of the x- and y-input outputs), under the library's `S3 = −2·Im(Ex·Ey*)` sign. |
-| `stokes_to_dop(stokes)` | Per-pixel `{'DOP','DOLP','DOCP'}` from a Stokes dict: `DOP = √(S1²+S2²+S3²)/S0`, `DOLP = √(S1²+S2²)/S0`, `DOCP = |S3|/S0`. |
+| `jones_pupil_to_stokes_unpolarized(J)` | Per-pixel Stokes maps `{'S0','S1','S2','S3'}` for an **unpolarized input** (the Mueller column-0 / intensity-average of the x- and y-input outputs), under the library's $S_3 = -2 \mathrm{Im}(E_x E_y^\ast)$ sign. |
+| `stokes_to_dop(stokes)` | Per-pixel `{'DOP','DOLP','DOCP'}` from a Stokes dict: $\mathrm{DOP} = \sqrt{S_1^2+S_2^2+S_3^2}/S_0$, $\mathrm{DOLP} = \sqrt{S_1^2+S_2^2}/S_0$, $\mathrm{DOCP} = \lvert S_3\rvert/S_0$. |
 
 > These two are **not re-exported at the top level** — import them from
 > `lumenairy.elements.polarization` (e.g.
@@ -518,10 +542,10 @@ plots above:
   **native high-NA vector focusing** via the Richards-Wolf integral,
   returning the full vectorial `(Ex, Ey, Ez)` near focus (including the
   longitudinal `Ez` component the paraxial per-component dispatch cannot
-  model).  The amplitude prefactor is `−i·k/(2π f)·e^{+i k f}` (amplitude
-  scales as `1/f`, on-axis phase `+i k f`, consistent with the library's
-  `exp(+i k z)` forward-prop sign under `exp(-i ω t)`), and the focal
-  grid pitch is FFT-fixed at `λ·f / (N_focal·dx_pupil)` regardless of any
+  model).  The amplitude prefactor is $-i k/(2\pi f)\cdot e^{+ikf}$ (amplitude
+  scales as $1/f$, on-axis phase $+ikf$, consistent with the library's
+  $e^{+ikz}$ forward-prop sign under $e^{-i\omega t}$), and the focal
+  grid pitch is FFT-fixed at $\lambda f / (N_{\mathrm{focal}} \cdot dx_{\mathrm{pupil}})$ regardless of any
   user-supplied `dx_focal`.  This — together with the companion vector
   diffraction utilities (`propagate_vector_hfpi_freespace_aperture`,
   `VectorPathBundle`, `strehl_vector`, `coupling_efficiency_vector`, and

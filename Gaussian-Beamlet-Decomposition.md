@@ -12,7 +12,7 @@ under-sampled for the steep marginal-ray angles I have."
 
 Angular Spectrum (ASM) propagates by FFT-multiply-IFFT. It
 becomes inaccurate when the field carries significant power at
-angles past the bandlimit `lambda / (2 dx)`. To correctly
+angles past the bandlimit $\lambda/(2 dx)$. To correctly
 sample a fan of strongly-converging chief rays + their per-ray
 Gaussian envelopes, ASM needs a pixel pitch fine enough to resolve
 the highest spatial frequency present — which in tight focusing
@@ -44,7 +44,10 @@ so they interfere correctly).
 sense around the local chief ray.  The leading correction is the
 quartic wavefront term beyond the quadratic (Gaussian) curvature:
 the accumulated phase error of a beamlet propagated a distance $z$
-scales like $\dfrac{\pi z}{\lambda} \dfrac{\theta_\text{local}^4}{4}$
+scales as
+
+$$\frac{\pi z}{\lambda} \frac{\theta_\text{local}^4}{4}$$
+
 — i.e. it grows with the propagation distance measured in Rayleigh
 ranges, and it is evaluated at the small *per-beamlet* angle
 $\theta_\text{local}$ rather than the *global* field angle the ASM
@@ -146,7 +149,7 @@ interfere.
    There is **no linear-system solve and no least-squares fit**:
    each beamlet is assigned a closed-form complex amplitude equal
    to the local field sample times the pixel area over the beamlet
-   normalisation, $A_{ij} = E_\text{in}[i,j] \dfrac{\Delta^2}{\pi w_0^2}$
+   normalisation, $A_{ij} = E_\text{in}[i,j] \Delta^2/(\pi w_0^2)$
    (where $\Delta =$ `sample_step * dx` and $w_0 =$ `waist_factor * dx`).
    Returns a `BeamletBundle` with **five** fields:
    `positions`, `directions`, `Q` (the complex beam parameter, the
@@ -159,8 +162,8 @@ interfere.
    > at the waist $Q = -i/z_R$ (note the *negative* imaginary part).
    > Reconstruction renders the physical field with the library's
    > $e^{-i\omega t}$ / forward-$e^{+ikz}$ convention as
-   > $\exp\!\big(+\tfrac{1}{2} i k\,\overline{Q}\,\rho^2\big) =
-   > \exp\!\big(+i k \rho^2 / (2 q_\text{physics})\big)$.  A reader
+   > $\exp\big(+\tfrac{1}{2} i k \overline{Q} \rho^2\big) =
+   > \exp\big(+i k \rho^2 / (2 q_\text{physics})\big)$.  A reader
    > who derives $q = -i z_R$ from the Physics-VII formula and then
    > inspects `bundle.Q` will see the opposite-sign imaginary part —
    > that is by design, not a bug.

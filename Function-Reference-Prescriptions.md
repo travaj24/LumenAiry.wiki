@@ -62,7 +62,7 @@ Three things to notice:
   would lock the prescription to one colour.  Keeping the glass
   *name* lets the same dict be re-propagated at 1310 nm, 1550 nm,
   or any other line without rebuilding it: the engine looks up
-  `n(λ)` at propagation time.  This is the optics analogue of
+  $n(\lambda)$ at propagation time.  This is the optics analogue of
   storing a *material* rather than a single measured number.
 - **One surface = one refracting interface.**  A singlet has 2
   surfaces; a cemented doublet has 3 (front, cement junction,
@@ -254,8 +254,11 @@ best-fit at the apex gives vertex radius and conic
 $$R = 2f, \qquad k = -1.$$
 
 The surface normal at radial offset $r$ is tilted from the optical
-axis by $\alpha$, where $\tan\alpha = \mathrm{d}z/\mathrm{d}r =
-r/(2f)$.  Solving for the radial offset of the OAP centre on the
+axis by $\alpha$, where the local slope is
+
+$$\tan\alpha = \mathrm{d}z/\mathrm{d}r = r/(2f).$$
+
+Solving for the radial offset of the OAP centre on the
 parent paraboloid gives the **decenter**
 
 $$h = 2f \tan\alpha.$$

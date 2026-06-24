@@ -103,10 +103,14 @@ The three factories below all synthesise an ensemble whose empirical
 two-point correlation is exactly this Gaussian kernel.  Under the hood
 each realisation is band-limited complex white noise filtered in
 Fourier space by $H(\mathbf{k}) = \exp(-|\mathbf{k}|^2\sigma_g^2/4)$
-(Goodman §5.5), so that
-$\langle\phi(\mathbf{r}_1)\,\phi^*(\mathbf{r}_2)\rangle \propto
-\exp(-|\mathbf{r}_1-\mathbf{r}_2|^2/(2\sigma_g^2))$, then multiplied by
-the amplitude envelope $\sqrt{I(\mathbf{r})}$.
+(Goodman §5.5), so that the phase correlation reads
+
+$$
+\langle\phi(\mathbf{r}_1)\phi^\ast(\mathbf{r}_2)\rangle \propto
+\exp\left(-\frac{|\mathbf{r}_1-\mathbf{r}_2|^2}{2\sigma_g^2}\right),
+$$
+
+then multiplied by the amplitude envelope $\sqrt{I(\mathbf{r})}$.
 
 ### Return contract (read this first)
 
@@ -618,7 +622,12 @@ I = la.extended_source_image(
 
 LumenAiry keeps the $e^{-i\omega t}$ time convention (see
 [[Theory-and-Conventions]]).  The temporal coherence function is then
-$\Gamma(\tau) = \langle E(t) E^\ast(t + \tau)\rangle$, whose Fourier
+
+$$
+\Gamma(\tau) = \langle E(t) E^\ast(t + \tau)\rangle,
+$$
+
+whose Fourier
 transform is the (real, non-negative) power spectrum — consistent with
 $\Gamma(\tau) \sim e^{+i\omega\tau}$ for a quasi-monochromatic field.
 Both spatial-correlation builders enforce the matching ordering on the
@@ -631,12 +640,23 @@ J(\mathbf{r}_1, \mathbf{r}_2) = \big\langle E(\mathbf{r}_1) E^\ast(\mathbf{r}_2)
 $$
 
 i.e. the **first** argument is un-conjugated and the **second** is
-conjugated.  `mutual_coherence` builds $\Gamma = \tfrac{1}{n}\,
-\text{rows}^{\mathsf T}\,\text{rows}^*$, which realises exactly this
+conjugated.  `mutual_coherence` builds
+
+$$
+\Gamma = \frac{1}{n} \mathrm{rows}^{\mathsf{T}} \mathrm{rows}^\ast,
+$$
+
+which realises exactly this
 ordering ($\Gamma_{ij} = \langle E(x_i) E^\ast(x_j)\rangle$).  Note that
-`PartialCoherenceMCF.from_ensemble` builds
-$J = \tfrac{1}{n_r} E_\mathrm{mat}^{\mathsf H} E_\mathrm{mat}$, i.e.
-$J_{ab} = \langle E^\ast(\mathbf{r}_a) E(\mathbf{r}_b)\rangle$ — the
+`PartialCoherenceMCF.from_ensemble` instead builds
+
+$$
+J = \frac{1}{n_r} E_\mathrm{mat}^{\mathsf H} E_\mathrm{mat},
+\qquad
+J_{ab} = \langle E^\ast(\mathbf{r}_a) E(\mathbf{r}_b)\rangle,
+$$
+
+i.e. the
 **conjugate transpose** of the convention above (first argument
 conjugated).  This matters only for *phase-sensitive* consumers (the
 argument of $\mu$, Wolf–Mandel imaging): $J$ and $\Gamma$ carry the

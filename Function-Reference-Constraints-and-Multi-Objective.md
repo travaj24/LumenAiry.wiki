@@ -70,7 +70,10 @@ as a *hard* constraint via
 [`scipy.optimize.NonlinearConstraint`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.NonlinearConstraint.html),
 threaded through `scipy.optimize.minimize`.  This is fundamentally
 different from the merit terms' soft pattern
-$w \cdot \max(0, x - \mathrm{threshold})^2$: the soft penalty merely
+
+$$w \cdot \max(0, x - \mathrm{threshold})^2$$
+
+where the soft penalty merely
 adds curvature to the objective, while the hard constraint reshapes the
 *feasible set* the optimizer is allowed to explore.
 
@@ -222,8 +225,10 @@ spot pushes the focal length off, trimming weight reintroduces
 aberration.  There is no single winner — improving one objective
 worsens another.
 
-The conventional fix is to weight the goals into one merit
-($\text{merit} = w_1 \cdot \text{spot} + w_2 \cdot |{\Delta}f| + \dots$)
+The conventional fix is to weight the goals into one merit, which reads
+
+$$\text{merit} = w_1 \cdot \text{spot} + w_2 \cdot |{\Delta}f| + \dots$$
+
 and optimize that.  But the weights *secretly bias the answer*: you've
 chosen the trade-off before you've seen what trade-offs are even on the
 table.  **Pareto optimization** refuses to choose for you.  It returns

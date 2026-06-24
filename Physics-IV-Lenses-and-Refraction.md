@@ -116,7 +116,11 @@ $\theta = \arcsin(r/f)$ and travels a geometric length
 $f\cos\theta - f$ on its way to the focus (relative to the
 on-axis chief ray).  The wavefront-phase advance accumulated
 along that path is
-$\Delta\phi = -k f (1 - \cos\theta) = -k f \bigl(1 - \sqrt{1 - r^2/f^2}\bigr)$,
+
+$$
+\Delta\phi = -k f (1 - \cos\theta) = -k f \bigl(1 - \sqrt{1 - r^2/f^2}\bigr),
+$$
+
 which is exactly the aplanatic phase mask above.
 
 ### Numerical recipe: `la.apply_thin_lens`
@@ -1039,7 +1043,12 @@ f_\text{eff} = \frac{1}{n_0 g^2 d}.
 $$
 
 For longer rods the exact (still-paraxial) closed form is
-$f_\text{eff} = 1 / (n_0 g \sin(g d))$, which the simple
+
+$$
+f_\text{eff} = \frac{1}{n_0 g \sin(g d)},
+$$
+
+which the simple
 quadratic-OPD formula approximates only for $g d \ll 1$.
 
 ### Numerical recipe
@@ -1081,7 +1090,13 @@ ABCD chain when full-grid wave evolution isn't required.
 $\nu = n \theta$ (refractive-index-weighted slope), not the
 geometric slope $\theta$ alone.  Free-space translations in
 LumenAiry's `system_abcd` use the same reduced-angle convention,
-so composition is direct: $M_\text{total} = M_\text{free} \cdot M_\text{GRIN}$ with both expressed in reduced angles.  If you
+so composition is direct:
+
+$$
+M_\text{total} = M_\text{free} \cdot M_\text{GRIN}
+$$
+
+with both expressed in reduced angles.  If you
 chain this against an external ABCD library that uses pure
 geometric slopes, convert with $\theta \to \nu/n$ at each medium
 boundary before multiplying.
@@ -1093,7 +1108,12 @@ exactly.  Real commercial GRIN rods deviate from a pure parabola
 at the periphery (the dopant gradient saturates), producing
 spherical-like aberration on rays that wander to the rim.  In
 that regime, replace `apply_grin_lens` by a custom phase screen
-$\exp(-i k n_0 \int_0^d (1 - n(r(z))^2/n_0^2 ) dz / 2)$ evaluated
+
+$$
+\exp\left(-i k n_0 \int_0^d \bigl(1 - n(r(z))^2/n_0^2 \bigr) dz / 2\right)
+$$
+
+evaluated
 from the actual measured / specified $n(r)$ profile, or use a
 direct beam-propagation method (BPM) through axial slabs of the
 GRIN medium.  LumenAiry doesn't ship a generic BPM, but the

@@ -116,8 +116,12 @@ fit.eval_van_vleck_density(s1x, s1y, s2x, s2y) -> ndarray
 ```
 
 `eval_van_vleck_density` returns the **Van Vleck factor**
-$\sqrt{\lvert \det \partial^2\Phi / \partial s_1 \partial s_2 \rvert}$
-— the ray-density Jacobian of the HF kernel — computed analytically
+
+$$
+\sqrt{\left\lvert \det \frac{\partial^2\Phi}{\partial s_1 \partial s_2} \right\rvert} ,
+$$
+
+the ray-density Jacobian of the HF kernel — computed analytically
 from the polynomial's cross-Hessian (no finite differencing).
 Physically it is the brightness weighting that conserves energy as
 ray tubes expand or contract between the two endpoint planes; it

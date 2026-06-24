@@ -272,9 +272,12 @@ n_si_complex  = lm.get_glass_index_complex('Si', wavelength=1550e-9)  # n + iκ
 ```
 
 `get_glass_index_complex` returns $n + i\kappa$ with $\kappa > 0$ for an
-absorbing (passive) medium; use the imaginary part for bulk attenuation
-as $e^{-2\pi\kappa \mathrm{thickness}/\lambda}$ (this is the convention `apply_real_lens`
-uses with `absorption=True`, §5).
+absorbing (passive) medium; use the imaginary part for bulk attenuation,
+which enters as the factor
+
+$$e^{-2\pi\kappa \mathrm{thickness}/\lambda}.$$
+
+This is the convention `apply_real_lens` uses with `absorption=True` (§5).
 
 Helpers worth knowing, all top-level:
 

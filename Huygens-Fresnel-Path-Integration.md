@@ -349,7 +349,9 @@ e^{ 2\pi i \Phi(s_1, s_2)} d^2 s_1.
 $$
 
 The crucial ingredient is the **Van Vleck density factor**
-$\sqrt{\lvert\det \partial^2\Phi/\partial s_1\partial s_2\rvert}$.
+
+$$\sqrt{\lvert\det \partial^2\Phi/\partial s_1\partial s_2\rvert}.$$
+
 Physically it is the local ray-bundle compression: it counts how
 many source points funnel into a unit area at the output, so the
 integrand brightens exactly where rays bunch up and dims where they

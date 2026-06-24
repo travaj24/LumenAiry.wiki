@@ -62,7 +62,10 @@ its edges held back the least, so the wavefront emerges curved into
 a converging sphere.  A *thin* lens collapses that idea to its
 essence: zero physical thickness, just a position-dependent time
 delay stamped onto the wave as a pure phase multiply
-`E_out = E_in · exp(iφ(x, y))`.  All four `lens_model` choices are
+
+$$E_\mathrm{out} = E_\mathrm{in} e^{i\phi(x, y)}.$$
+
+All four `lens_model` choices are
 different ways to write that delay — they agree near the axis and
 diverge at the rim.
 
@@ -134,10 +137,15 @@ but you don't yet need a full prescription.
   bounds the surface).
 
 OPD relative to the centre is
-$\Delta\phi = -k (n - 1) (\mathrm{sag}_1 - \mathrm{sag}_2)$, which
-reduces to $-\tfrac{k}{2f} h^2$ in the paraxial limit with
-$\tfrac{1}{f} = (n-1)\left(\tfrac{1}{R_1} - \tfrac{1}{R_2}\right)$
-(lensmaker's equation).  Because the full signed sag is used (not its
+
+$$\Delta\phi = -k (n - 1) (\mathrm{sag}_1 - \mathrm{sag}_2)$$
+
+which reduces to $-(k/2f) h^2$ in the paraxial limit with the
+lensmaker's equation
+
+$$\frac{1}{f} = (n-1)\left(\frac{1}{R_1} - \frac{1}{R_2}\right).$$
+
+Because the full signed sag is used (not its
 quadratic approximation), the phase carries the lens's *real*
 spherical aberration and every higher monochromatic order for free —
 that is the whole reason to use this over `apply_thin_lens`.
@@ -679,8 +687,12 @@ apply_grin_lens(E_in, *, n0, g, d, wavelength, dx, dy=None,
 > **Keyword-only since v4.7**, and **`use_gpu=False` added in
 > v4.13.2**.
 
-Gradient-index (GRIN) rod with parabolic profile
-$n(r) = n_0 (1 - \tfrac{g^2}{2} r^2)$ — thin approximation.  Unlike
+Gradient-index (GRIN) rod whose parabolic profile (thin
+approximation) is
+
+$$n(r) = n_0 \left(1 - \frac{g^2}{2} r^2\right).$$
+
+Unlike
 an ordinary lens, a GRIN rod is flat-faced: it focuses not by its
 shape but because its glass is *denser on the axis than at the edge*,
 so on-axis light is slowed more and the wavefront curves inward as it
@@ -747,7 +759,7 @@ Compute a single surface's signed sag at squared radial distance
 > undefined (the sphere/conic has no real sag there), so the function
 > returns `NaN` rather than a misleading flat-ring 0-sag value.  You
 > must mask those pixels with an aperture before using the sag — an
-> unmasked `NaN` will propagate through `exp(iφ)` and poison the whole
+> unmasked `NaN` will propagate through $e^{i\phi}$ and poison the whole
 > field.
 
 Array-API polymorphic — accepts NumPy or CuPy `h_sq`, returns

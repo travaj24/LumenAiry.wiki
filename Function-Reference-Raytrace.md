@@ -266,7 +266,13 @@ L_\text{new} = L + \frac{m_x \lambda}{\Lambda_x},
  M_\text{new} = M + \frac{m_y \lambda}{\Lambda_y}
 $$
 
-`N` is recomputed from $L^2 + M^2 + N^2 = 1$.  Orders for which
+`N` is recomputed from the unit-vector constraint
+
+$$
+L^2 + M^2 + N^2 = 1 .
+$$
+
+Orders for which
 $L_\text{new}^2 + M_\text{new}^2 > 1$ are **evanescent** — the kick
 would demand a transverse direction steeper than grazing, i.e. a ray
 with no real forward (z) component, so the order cannot physically
@@ -370,8 +376,15 @@ res_post = op.trace(split, surfaces[DOE_IDX + 1:], lam,
 **Notes**
 
 The grating equation is the small-angle / paraxial direction-cosine
-form: `sin(theta_diff) − sin(theta_in) = m * lambda / Lambda`
-expressed as `L_new = L_in + m * lambda / Lambda`.  This is the
+form:
+
+$$
+\sin\theta_\text{diff} - \sin\theta_\text{in} = \frac{m \lambda}{\Lambda}
+\qquad\text{expressed as}\qquad
+L_\text{new} = L_\text{in} + \frac{m \lambda}{\Lambda} .
+$$
+
+This is the
 standard 1st-order DOE / Dammann ray-tracing convention; it
 neglects the cosine factor that distinguishes `sin` from the
 direction cosine for very large grating angles.  For modest
@@ -537,7 +550,13 @@ and `pp_image_z` (H′) are the two "effective lens planes" where a
 thick or compound system behaves *exactly* like an ideal thin lens
 of focal length EFL.  Measure object and image distances from these
 planes (not from the glass vertices) and the simple thin-lens
-formula $1/f = 1/s' - 1/s$ works again — H and H′ tell you *where
+formula
+
+$$
+\frac{1}{f} = \frac{1}{s'} - \frac{1}{s}
+$$
+
+works again — H and H′ tell you *where
 the effective lens actually sits*.  For a plano-convex with the
 curved surface facing the object, H sits at the first vertex (zero)
 and H′ sits inside the lens; for a symmetric thick equiconvex, H and
@@ -713,7 +732,7 @@ the textbook five-term shorthand:
 - **The $\tfrac{1}{4} S_3 \rho^2$ DC term** is the field-curvature
   companion to the astigmatism term: Welford eq. 7.11 writes the
   rotationally-symmetric (defocus-like) part as $\tfrac{1}{4}(S_3 +
-  S_4)\,\rho^2$, so the astigmatism coefficient $S_3$ contributes
+  S_4) \rho^2$, so the astigmatism coefficient $S_3$ contributes
   *both* a $\cos^2\theta$ term and a DC term.  Omitting it drops the
   symmetric field-curvature defocus that $S_3$ carries.
 - **The Petzval term uses $H^2$, not a bare $\sigma^2$.**  $S_4$ is

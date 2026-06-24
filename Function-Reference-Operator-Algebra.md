@@ -391,9 +391,13 @@ $$
 dx_\mathrm{new} = dx / a_x, \qquad dy_\mathrm{new} = dy / a_y,
 $$
 
-so total power is conserved,
-$|E_\mathrm{out}|^2\,dx_\mathrm{out}\,dy_\mathrm{out}
-= |E_\mathrm{in}|^2\,dx_\mathrm{in}\,dy_\mathrm{in}$.  **No
+so total power is conserved:
+
+$$
+|E_\mathrm{out}|^2 dx_\mathrm{out} dy_\mathrm{out} = |E_\mathrm{in}|^2 dx_\mathrm{in} dy_\mathrm{in}.
+$$
+
+**No
 interpolation is performed** — the array values stay at the same
 indices and only the grid-pitch metadata changes (a clean consequence
 of the $V[a]$ algebra collapsing to an amplitude rescale plus a pitch

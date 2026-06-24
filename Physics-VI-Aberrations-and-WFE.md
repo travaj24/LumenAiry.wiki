@@ -113,7 +113,10 @@ literature always means Path B.
 
 **Path A (OPL integration).** Trace a ray bundle from a single
 object point through every refractive surface.  Each ray
-accumulates an optical path length $\mathrm{OPL} = \sum_i n_i d_i$,
+accumulates an optical path length
+
+$$\mathrm{OPL} = \sum_i n_i d_i,$$
+
 where the sum runs over each segment of length $d_i$ in medium
 $n_i$.  At the lens-exit plane, the chief-relative OPL is
 
@@ -683,7 +686,10 @@ for axisymmetric residuals.
 
 **(b) Marechal Strehl** -- the closed-form small-aberration
 expression
-$S \approx \exp(-(2 \pi \sigma)^2)$, with $\sigma$ the RMS WFE
+
+$$S \approx \exp(-(2 \pi \sigma)^2),$$
+
+with $\sigma$ the RMS WFE
 in waves.  This is the standard Maréchal exponential
 approximation; `strehl_marechal`'s own docstring states it is valid
 for $\sigma \ll 1$, **typically $\sigma < 0.1$ waves**, and
@@ -1328,7 +1334,8 @@ $H = n_k (u_k \bar h_k - \bar u_k h_k)$ (which by Snell's law is
 the same after every surface -- a global constant of the system).
 
 The total Seidel is the sum across surfaces:
-$S_i = \sum_k S_i^{(k)}$.
+
+$$S_i = \sum_k S_i^{(k)}.$$
 
 ### Petzval's theorem
 

@@ -165,10 +165,15 @@ $$
 so that every exponential is a decay $e^{-|k_z| L}$ and the cascade never
 overflows (the same argument as [[Physics-XIII-RCWA-Fourier-Modal-Method]]
 §7). Finally the modal amplitudes are **projected back onto outgoing plane
-waves** — the Rayleigh orders — to read off per-order reflection $R_m$,
-transmission $T_m$, and absorption $A = 1 - \sum R_m - \sum T_m$. Because
-the orders are the same Bloch comb, you get the *same* table RCWA returns,
-just computed through a floor-free basis.
+waves** — the Rayleigh orders — to read off per-order reflection $R_m$ and
+transmission $T_m$, with absorption fixed by the energy balance
+
+$$
+A = 1 - \sum_m R_m - \sum_m T_m .
+$$
+
+Because the orders are the same Bloch comb, you get the *same* table RCWA
+returns, just computed through a floor-free basis.
 
 ---
 

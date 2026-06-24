@@ -134,11 +134,11 @@ NumPy path.
 When you want the field with *no* stationary-phase approximation at all —
 e.g. through-caustic fields, or as an oracle to validate the asymptotic
 result — use the direct Huygens–Fresnel quadrature sibling.  Instead of
-fitting `Phi(s2, v2)`, `fit_hf_polynomials` fits `Phi(s1, s2)` over the
+fitting $\Phi(s_2, v_2)$, `fit_hf_polynomials` fits $\Phi(s_1, s_2)$ over the
 endpoint coordinates and returns an `HFPolyFit`;
 `propagate_hf_chebyshev_quadrature` then integrates the Huygens–Fresnel
 kernel directly, with an analytic Van Vleck–Morette density factor
-(the cross-Hessian determinant `det ∂²Φ/∂s₁∂s₂`) and the −i Maslov
+(the cross-Hessian determinant $\det \partial^2 \Phi / \partial s_1 \partial s_2$) and the $-i$ Maslov
 phase.  This is slower than the saddle-point modal propagator but makes
 no leading-order assumption.
 
@@ -162,7 +162,8 @@ where
   $$M = \tfrac{1}{w_s^2} J^{\ast\top} J^\ast + \tfrac{1}{w_p^2} I - i\pi H^\ast,$$
 - $b$ is the linear-coupling term
   $$b = 2\pi i g - \tfrac{2}{w_s^2} J^{\ast\top} r^\ast - \tfrac{2}{w_p^2} (v_2^\ast - v_{2c}),$$
-- $G_0 = \exp\big(-|r^\ast|^2/w_s^2 - |v_2^\ast - v_{2c}|^2/w_p^2\big)$,
+- $G_0$ is the Gaussian amplitude prefactor
+  $$G_0 = \exp\big(-|r^\ast|^2/w_s^2 - |v_2^\ast - v_{2c}|^2/w_p^2\big),$$
 - $\Phi^\ast, g, H^\ast$ are the OPD value, gradient, and Hessian at $v_2^\ast$,
 - $r^\ast = s_1^\ast - s_\mathrm{src}$, $\delta v^\ast = v_2^\ast - v_{2c}$ are the
   source and pupil offsets at the stationary point,
@@ -186,7 +187,9 @@ that is all the formula above is doing.
 
 Higher-order corrections (paper 2 §6, §9) are captured by the LG
 expansion of source and pupil:  the integrand becomes
-$(\text{polynomial in }\eta)\cdot\exp(-\eta^\top M \eta + b^\top\eta)$
+
+$$(\text{polynomial in }\eta)\cdot\exp(-\eta^\top M \eta + b^\top\eta)$$
+
 and the integral collapses to a closed-form Wick moment over $M$.  The
 aberration tensor (paper 2 §7) projects this onto an output LG basis,
 yielding $L_{k, n}(s_2^\mathrm{img})$ whose indices $k = (p, \ell)$
@@ -243,10 +246,10 @@ quantity — see [[Function-Reference-Raytrace#seidel_wfe]] for the
 canonical mapping between Hopkins-Welford, σ-explicit Welford,
 and σ-absorbed forms.
 
-Driving `|L_{(2, 0), 0}|^2` to zero suppresses primary on-axis
-spherical aberration.  Driving `|L_{(1, 1), 0}|^2 + |L_{(1, -1), 0}|^2`
+Driving $|L_{(2, 0), 0}|^2$ to zero suppresses primary on-axis
+spherical aberration.  Driving $|L_{(1, 1), 0}|^2 + |L_{(1, -1), 0}|^2$
 to zero suppresses both coma orientations simultaneously.  Driving
-`|L_{(0, 2), 0}|^2 + |L_{(0, -2), 0}|^2` to zero suppresses
+$|L_{(0, 2), 0}|^2 + |L_{(0, -2), 0}|^2$ to zero suppresses
 astigmatism.  This is the indexing used by
 [`LGAberrationMerit`](Function-Reference-Asymptotic#lgaberrationmerit).
 

@@ -2,7 +2,7 @@
 
 > **Audience**: undergraduate Goodman / Saleh-Teich reader, now stepping
 > from wave optics into geometric optics and back.  Same conventions as
-> [[Theory-and-Conventions]]: `exp(-i*omega*t)`, SI units, right-handed
+> [[Theory-and-Conventions]]: $e^{-i\omega t}$, SI units, right-handed
 > coordinates with `+z` along the optical axis, $k = 2\pi/\lambda$.
 >
 > Ray direction is parametrised by **direction cosines**
@@ -23,7 +23,13 @@ wave-optics simulation.
 
 ### Physical picture
 
-A monochromatic scalar wave $E(\mathbf{r}) = A(\mathbf{r}) e^{i k_0 S(\mathbf{r})}$ has two real-valued components: an
+A monochromatic scalar wave is
+
+$$
+E(\mathbf{r}) = A(\mathbf{r}) e^{i k_0 S(\mathbf{r})},
+$$
+
+with two real-valued components: an
 **amplitude** $A(\mathbf{r})$ that says how bright the field is
 at each point, and a **phase function** $k_0 S(\mathbf{r})$
 that says where the wavefronts are.  The **eikonal** $S$ has
@@ -172,7 +178,11 @@ tracing for stray-light analysis is a separate problem.
 **Vector Snell's law.**  At a surface with outward unit normal
 $\hat{\mathbf{n}}$ (pointing from $n_1$ medium into $n_2$ medium)
 and incident direction $\hat{\mathbf{d}}_i$, define
-$\cos\theta_i = -\hat{\mathbf{d}}_i \cdot \hat{\mathbf{n}} > 0$.
+
+$$
+\cos\theta_i = -\hat{\mathbf{d}}_i \cdot \hat{\mathbf{n}} > 0.
+$$
+
 The refracted direction is
 
 $$
@@ -184,7 +194,10 @@ $$
 If $1 - \mu^2(1 - \cos^2\theta_i) < 0$ the ray undergoes total
 internal reflection (TIR) and is killed (LumenAiry's
 `RAY_TIR = 1`).  For a mirror replace the refraction formula by
-$\hat{\mathbf{d}}_r = \hat{\mathbf{d}}_i + 2 \cos\theta_i \hat{\mathbf{n}}$.
+
+$$
+\hat{\mathbf{d}}_r = \hat{\mathbf{d}}_i + 2 \cos\theta_i \hat{\mathbf{n}}.
+$$
 
 **Newton intersection.**  Given a ray at $(x_0, y_0, z_0)$ with
 direction $(L, M, N)$, find the parameter $t$ such that
@@ -478,7 +491,13 @@ flow the image-plane merit back to the prescription parameters.  See
 ## 3. World-frame tracing for folded / non-sequential layouts
 
 The sequential trace described above assumes a single straight
-optical axis: every surface sits at $z = z_\text{prev} + \text{thickness}_\text{prev}$ along $+z$, with no tilts or
+optical axis: every surface sits at
+
+$$
+z = z_\text{prev} + \text{thickness}_\text{prev}
+$$
+
+along $+z$, with no tilts or
 decenters.  Real laboratory layouts -- folded designs with
 mirrors, periscopes, off-axis paraboloids, anything from a
 Zemax `.zmx` with `COORDBRK` entries -- need a richer description.
@@ -534,7 +553,11 @@ R_\text{new} = R \cdot R_x(\theta_x) R_y(\theta_y) R_z(\theta_z).
 $$
 
 Then advance along the new $+z$ axis by the coord-break's
-thickness: $\mathbf{r} \leftarrow \mathbf{r} + t \cdot R[:, 2]$.
+thickness:
+
+$$
+\mathbf{r} \leftarrow \mathbf{r} + t \cdot R[:, 2].
+$$
 
 **On an optical surface**: snapshot `world_origin = r`,
 `world_R = R`, then advance the cursor along $+z$ in the current
@@ -709,7 +732,13 @@ The four entries $(A, B, C, D)$ give:
 | Principal plane $H'$ | $(1 - A)/C$ behind last vertex (positive = downstream of the last surface in $+z$) |
 | Principal plane $H$  | $(D - 1)/C$ in front of first vertex (positive = upstream of the first surface in $-z$)|
 
-The **Lagrange / optical invariant** $H = y_m u_c - y_c u_m$, evaluated at any plane in the system (with the marginal-ray height/angle $(y_m, u_m)$ and chief-ray height/angle $(y_c, u_c)$), is conserved through any rotationally-symmetric paraxial system.  Evaluated at the entrance pupil
+The **Lagrange / optical invariant** is
+
+$$
+H = y_m u_c - y_c u_m,
+$$
+
+with the marginal-ray height/angle $(y_m, u_m)$ and chief-ray height/angle $(y_c, u_c)$.  Evaluated at any plane in the system, it is conserved through any rotationally-symmetric paraxial system.  Evaluated at the entrance pupil
 ($y_c = 0$, $y_m = D/2$, $u_c = h/f$ for an object at infinity
 producing field height $h$ on the image side), it reduces to
 
@@ -1190,8 +1219,13 @@ and fit Zernike polynomials, or use a dedicated Buchdahl tool
 
 ### Sign of $S_4$ (Petzval)
 
-The Petzval sum $1/P = \sum_k (1/n_{k+1} - 1/n_k)/R_k$ has a
-sign that depends on whether you measure the Petzval radius
+The Petzval sum is
+
+$$
+\frac{1}{P} = \sum_k \frac{1/n_{k+1} - 1/n_k}{R_k}.
+$$
+
+Its sign depends on whether you measure the Petzval radius
 toward or away from the lens.  Welford takes it positive
 when the image surface curls *back toward* the lens; some
 texts (including older Code V manuals) use the opposite sign.

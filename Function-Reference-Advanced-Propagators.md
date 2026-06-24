@@ -81,9 +81,9 @@ and cheapest for that regime.
 |---|---|
 | `'auto'` | dispatcher chooses based on Fresnel number, grid Fresnel ratio, and prescription structure (see below) |
 | `'asm'` | exact angular-spectrum (the default for near/intermediate-field free space; `z=None` returns the input unchanged) |
-| `'sas'` | scalable angular-spectrum (Heintzmann-Loetgering-Wechsler 2023; long-distance, grid-Fresnel ratio `Q = λz/(N·dx²) > 1`) |
+| `'sas'` | scalable angular-spectrum (Heintzmann-Loetgering-Wechsler 2023; long-distance, grid-Fresnel ratio $Q = \lambda z / (N \cdot dx^2) > 1$) |
 | `'fresnel'` | direct-convolution Fresnel (intermediate field) |
-| `'fraunhofer'` | far-field single-FFT (small Fresnel number `N_F < 0.1`) |
+| `'fraunhofer'` | far-field single-FFT (small Fresnel number $N_F < 0.1$) |
 | `'rs'` | Rayleigh-Sommerfeld (largest-angle / very-near-field) |
 | `'maslov'` | Maslov paraxial-corrected analytic lens propagator (`apply_real_lens_maslov`; the fast prescription path) |
 | `'asymptotic'` | LG-tensor modal asymptotic propagator over a Chebyshev canonical-polynomial fit (`fit_canonical_polynomials` → `propagate_modal_asymptotic`) |
@@ -131,12 +131,12 @@ it has no effect once `method` is pinned to a name):
 ### How `auto` chooses
 
 * **With a prescription:** any DOE/grating surface → `'hfpi'`; else
-  any aspheric coefficients (and `accuracy ∈ {balanced, accurate}`)
-  → `'gbd'`; else a hard aperture (and `accuracy == 'accurate'`) →
-  `'hf'`; otherwise → `'maslov'`.
+  any aspheric coefficients (and `accuracy` is `'balanced'` or
+  `'accurate'`) → `'gbd'`; else a hard aperture (and
+  `accuracy == 'accurate'`) → `'hf'`; otherwise → `'maslov'`.
 * **Free-space (no prescription):** `z` is `None`/`0` → `'asm'`;
-  far-field `N_F < 0.1` → `'fraunhofer'`; grid-Fresnel ratio
-  `Q = λ·z/(N·dx²) > 1` → `'sas'`; otherwise → `'asm'`.  For
+  far-field $N_F < 0.1$ → `'fraunhofer'`; grid-Fresnel ratio
+  $Q = \lambda \cdot z / (N \cdot dx^2) > 1$ → `'sas'`; otherwise → `'asm'`.  For
   `z < 0` (back-propagation) the auto selector always routes to
   `'asm'`, the only auto-selectable kernel that runs both
   directions; the forward-only kernels (`sas`/`fresnel`/`fraunhofer`/`rs`)
@@ -245,8 +245,13 @@ class BeamletBundle:
 ```
 
 `Q` is a single complex array per beamlet (isotropic beam) and is
-stored in the **engineering** $1/q$ convention,
-$q_\mathrm{code} = \overline{q_\mathrm{phys}}$.  At a waist it takes
+stored in the **engineering** $1/q$ convention, namely
+
+$$
+q_\mathrm{code} = \overline{q_\mathrm{phys}}.
+$$
+
+At a waist it takes
 the value
 
 $$
@@ -347,8 +352,14 @@ Q_\mathrm{out} = \frac{C + D Q_\mathrm{in}}{A + B Q_\mathrm{in}},
 $$
 
 while the base ray's height $x$ and paraxial slope $u$ map by
-$x_\mathrm{out} = A x_\mathrm{in} + B u_\mathrm{in}$,
-$u_\mathrm{out} = C x_\mathrm{in} + D u_\mathrm{in}$.  The thin-lens
+
+$$
+x_\mathrm{out} = A x_\mathrm{in} + B u_\mathrm{in},
+\qquad
+u_\mathrm{out} = C x_\mathrm{in} + D u_\mathrm{in}.
+$$
+
+The thin-lens
 kick acts on the paraxial slopes $u = L/N$ (not the raw direction
 cosines), then the direction is re-normalised — this stays accurate
 for moderately non-paraxial bundles.  Pass `axial_opl` to fold in
@@ -491,7 +502,10 @@ inside the forward cone (clipped to `cone_half_angle`).  `n_paths`
 is a required keyword (no default); there is no importance-sampling
 mode — for variance reduction use `init_paths_stratified` below.
 The complex weight applies the Kirchhoff weighting
-$E_\mathrm{in}\cdot\cos\theta\cdot dx^2 \cdot \tfrac{1}{i\lambda} d\Omega$.
+
+$$
+E_\mathrm{in}\cdot\cos\theta\cdot dx^2 \cdot \frac{1}{i\lambda} d\Omega.
+$$
 
 ### `init_paths_stratified`
 
@@ -647,8 +661,12 @@ counterparts.
 
 `apply_vector_aperture_diffraction` has a `vector_projection=False`
 flag (v5.4.6): when `True`, it additionally projects the input
-Jones vector onto the new direction's transverse plane,
-$\mathbf{E}_t = \mathbf{E} - (\mathbf{E}\cdot\hat{\boldsymbol{\rho}}) \hat{\boldsymbol{\rho}}$,
+Jones vector onto the new direction's transverse plane:
+
+$$
+\mathbf{E}_t = \mathbf{E} - (\mathbf{E}\cdot\hat{\boldsymbol{\rho}}) \hat{\boldsymbol{\rho}},
+$$
+
 dropping the longitudinal component the 2-component bundle can't
 represent.
 
@@ -1043,8 +1061,13 @@ times a global Maslov prefactor $-i$ (the $d=2$ value of
 $(2\pi)^{-d/2} i^{-d/2}$, with the $2\pi$ absorbed into the
 $e^{2\pi i\Phi}$ phase convention).  The cross-Hessian determinant
 is evaluated by central differences on the supplied callable.  For
-the free-space leg, $\mathrm{OPL} = \sqrt{|s_2 - s_1|^2 + z^2}$, so
-the phase is $\exp(i k \mathrm{OPL}) = \exp(2\pi i \mathrm{OPL}/\lambda)$,
+the free-space leg the optical path length is
+
+$$
+\mathrm{OPL} = \sqrt{|s_2 - s_1|^2 + z^2},
+$$
+
+so the phase is $\exp(i k \mathrm{OPL}) = \exp(2\pi i \mathrm{OPL}/\lambda)$,
 matching the RS kernel that `propagate_huygens_fresnel_freespace`
 delegates to.
 
@@ -1107,7 +1130,10 @@ longer purely transverse.  `richards_wolf_focus` integrates
 plane-wave contributions over the exit-pupil solid angle to return
 the full complex $(E_x, E_y, E_z)$ near focus; `debye_wolf_psf`
 wraps it and returns the intensity PSF
-$|E_x|^2 + |E_y|^2 + |E_z|^2$.
+
+$$
+|E_x|^2 + |E_y|^2 + |E_z|^2.
+$$
 
 Each point of the exit pupil launches a
 plane wave converging toward focus at its own angle.  At high NA

@@ -113,8 +113,13 @@ beam diameter — literally four times the intensity-weighted standard
 deviation of the spot along x (and likewise `d4sigma_y`). It is the
 ISO-standard, fit-free way to say "how wide is the blob," and unlike
 FWHM it degrades gracefully on non-Gaussian, aberrated spots that have no
-single clean peak. `rms_radius = √(σ_x² + σ_y²)` (with `σ = D4σ/4`)
-collapses the two axes into a single radial width. As a focus metric,
+single clean peak. The `rms_radius` field is
+
+$$
+r_\text{rms} = \sqrt{\sigma_x^2 + \sigma_y^2}, \qquad \sigma = D4\sigma/4,
+$$
+
+which collapses the two axes into a single radial width. As a focus metric,
 reach for **`rms`/`spot`** (these widths) when you care about
 blur/resolution, **`power_in_bucket`** when a fixed downstream stop or
 pixel defines an acceptance radius, and **`strehl`** (below) when on-axis
@@ -243,7 +248,7 @@ metrics:
 |---|---|
 | `'strehl'`  | maximum Strehl |
 | `'peak_I'`  | maximum peak intensity |
-| `'spot'`    | minimum mean D4σ (`(d4σ_x + d4σ_y) / 2`) |
+| `'spot'`    | minimum mean D4σ ($(d4\sigma_x + d4\sigma_y)/2$) |
 | `'rms'`     | minimum RMS radius |
 | `'bucket'`  | maximum encircled energy |
 
@@ -493,11 +498,15 @@ Cost is **1 nominal eval + ~5 probes per surface**, *independent of*
 (more as you raise `n_trials`).
 
 **The model is quadratic, not linear (Maréchal).** Strehl is flat to
-first order around the nominal — the Maréchal approximation
-$S \approx \exp(-\sigma_\phi^2) \approx 1 - \sigma_\phi^2$ is quadratic
-in the wavefront error, so the *linear* sensitivity $dS/dk$ is
-essentially zero and a naive linear superposition produces a wrong,
-mean-zero distribution centered on $S_\text{nom}$ (this was the
+first order around the nominal — the Maréchal approximation reads
+
+$$
+S \approx \exp(-\sigma_\phi^2) \approx 1 - \sigma_\phi^2 ,
+$$
+
+which is quadratic in the wavefront error, so the *linear* sensitivity
+$dS/dk$ is essentially zero and a naive linear superposition produces a
+wrong, mean-zero distribution centered on $S_\text{nom}$ (this was the
 pre-4.10.2 behavior and was removed as unphysical). Instead, for each
 knob $k$ the routine fits a per-knob quadratic coefficient
 
@@ -557,8 +566,8 @@ It computes:
    `max` over the *finite* trials.
 2. **Yield at thresholds** — $P(S_\text{peak} > T)$ for each `T` in
    `strehl_thresholds`. This is the shippable-fraction table: e.g.
-   `P(S_peak > 0.8) = 92 %` means 92% of built units clear the Maréchal
-   "effectively perfect" line.
+   $P(S_\text{peak} > 0.8) = 92$% means 92% of built units clear the
+   Maréchal "effectively perfect" line.
 3. **Yield curve** — a `(threshold, yield)` CDF sampled at
    `n_yield_curve_points` points, ready to plot as a yield-vs-spec curve.
 4. **Per-knob sensitivity ranking** *(optional)* — supply the original

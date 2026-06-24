@@ -217,8 +217,12 @@ $$
 `SELLMEIER_COEFFICIENTS[name]` stores each glass as
 `((B1, B2, B3), (C1, C2, C3))` with the $C_i$ pre-squared into
 $\mu\mathrm{m}^2$.  The formula-3 polynomial variant (used by the
-Hikari / Sumita / some CDGM catalogues) instead fits
-$n^2 = c_0 + \sum_i c_i \lambda^{p_i}$ with mixed exponents.
+Hikari / Sumita / some CDGM catalogues) instead fits, with mixed
+exponents $p_i$,
+
+$$
+n^2 = c_0 + \sum_i c_i \lambda^{p_i} .
+$$
 
 **Validity ranges.**  Each glass's documented fit band lives in
 `GLASS_VALIDITY[name]` as `(lambda_min, lambda_max)` in metres.  Asking
@@ -438,9 +442,15 @@ quarter_wave_ar(n_substrate, wavelength_center) -> [(n_layer, d)]
 ```
 
 Designs the canonical **single-layer quarter-wave AR**: one film of the
-ideal mean index $n_\mathrm{layer} = \sqrt{n_\mathrm{substrate}}$ at a
-quarter-wave optical thickness
-$d = \lambda_\mathrm{center} / (4 n_\mathrm{layer})$. Returns a one-element
+ideal mean index at a quarter-wave optical thickness, i.e.
+
+$$
+n_\mathrm{layer} = \sqrt{n_\mathrm{substrate}},
+\qquad
+d = \frac{\lambda_\mathrm{center}}{4 n_\mathrm{layer}} .
+$$
+
+Returns a one-element
 `[(n_layer, d)]` list in `coating_reflectance` order (ambient-side first
 — unobservable for a single layer, but stated so multilayer callers
 agree). This is the textbook MgF₂-like AR; it nulls the reflection at
@@ -458,7 +468,13 @@ layers in `coating_reflectance` order, **ambient-side first**:
 1. a **low-index** MgF₂-like layer ($n_L = 1.38$) on the air side, then
 2. a **high-index** TiO₂-like layer ($n_H = 2.3$) next to the substrate,
 
-with thicknesses $d_L = \lambda_c/(4 n_L)$ and $d_H = \lambda_c/(4 n_H)$.
+with thicknesses
+
+$$
+d_L = \frac{\lambda_c}{4 n_L},
+\qquad
+d_H = \frac{\lambda_c}{4 n_H} .
+$$
 
 > **The order is load-bearing.** Feeding this list to
 > `coating_reflectance` *substrate-first* would model an HR stack, not an

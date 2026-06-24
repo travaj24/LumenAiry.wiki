@@ -59,8 +59,8 @@ From the existing wiki page on this failure mode:
 
 A Fresnel zone plate focuses light to a design focal length `f` via diffraction from concentric zones.  LumenAiry exposes two flavours through a single factory:
 
-* **Binary amplitude FZP** (default).  Alternating zones transmit `1.0` or block `0.0`.  First-order efficiency ~1/pi^2 ~ 10%.
-* **Binary phase FZP** (Rayleigh-Wood zone plate).  Alternating zones receive `0` or `pi` phase; magnitude is unity everywhere.  First-order efficiency `4/pi^2` ~ 40% (4x the amplitude case).
+* **Binary amplitude FZP** (default).  Alternating zones transmit `1.0` or block `0.0`.  First-order efficiency ~$1/\pi^2$ ~ 10%.
+* **Binary phase FZP** (Rayleigh-Wood zone plate).  Alternating zones receive `0` or `pi` phase; magnitude is unity everywhere.  First-order efficiency $4/\pi^2$ ~ 40% (4x the amplitude case).
 
 **Why the phase zone plate is ~4x better.**  A binary *amplitude* zone plate throws away half the light outright -- the opaque zones simply block it -- and the half that does get through is only partly in phase, so the focus collects only ~10%.  A binary *phase* zone plate keeps **all** the light (nothing is blocked) and flips the light that *would* have arrived out of phase by $\pi$, so it now adds constructively at the focus instead of being discarded.  That recovered light is roughly the missing factor of 4 in first-order efficiency (~10% $\to$ ~40%).  When to reach for each: an amplitude FZP for the cheapest possible lithography or for X-ray optics where you cannot etch a usable phase depth; a phase FZP / kinoform whenever you *can* etch a depth and you want the throughput.
 
@@ -109,7 +109,7 @@ print(f'peak/edge intensity ratio = {peak / edge:.2e}')
 # Phase FZP: ~7000.  Binary amplitude FZP: ~2000.  Continuous lens: ~10^9.
 ```
 
-The factory uses the zone-index formula `n = floor(r^2 / (lambda * f))`, which aligns exactly with the phase-flip boundaries of an ideal converging quadratic phase.  Zone radii are `r_n = sqrt(n * lambda * f)` (paraxial).  At 1.31 um and `f=50 mm`, that gives `r_1 ~ 256 um`, `r_5 ~ 572 um`, `r_50 ~ 1.81 mm` -- on a 4 mm-diameter aperture (2 mm half-aperture) you'd retain `n_max = r_max^2 / (lambda * f) ~ 61` zones, well into the regime where the zone count is irrelevant for first-order efficiency.
+The factory uses the zone-index formula $n = \lfloor r^2/(\lambda f)\rfloor$, which aligns exactly with the phase-flip boundaries of an ideal converging quadratic phase.  Zone radii are $r_n = \sqrt{n\lambda f}$ (paraxial).  At 1.31 um and $f = 50~\mathrm{mm}$, that gives $r_1 \approx 256~\mu\mathrm{m}$, $r_5 \approx 572~\mu\mathrm{m}$, $r_{50} \approx 1.81~\mathrm{mm}$ -- on a 4 mm-diameter aperture (2 mm half-aperture) you'd retain $n_\mathrm{max} = r_\mathrm{max}^2/(\lambda f) \approx 61$ zones, well into the regime where the zone count is irrelevant for first-order efficiency.
 
 For pedagogical / reference purposes, the **continuous-phase** equivalent (no quantization, ideal thin-lens phase) is `la.create_diffractive_lens(N, dx, f, wl)`:
 
@@ -129,7 +129,7 @@ This is the same phase as `la.apply_thin_lens` would impose, but pre-baked as a 
 | `la.create_fresnel_zone_plate(N, dx, f, wl, *, binary, n_zones, center)` | amplitude / phase zone plate |
 | `la.create_microlens_array(N, dx, n_lenslets, pitch, focal_length, wavelength)` | square-aperture lenslet grid (`n_lenslets^2` converging lenslets, phase only inside each cell) |
 
-The three single-focus factories (`create_diffractive_lens`, `create_kinoform`, `create_fresnel_zone_plate`) each take a `center=(xc, yc)` offset (metres) so you can place the focal peak off-axis -- e.g. `create_fresnel_zone_plate(..., center=(50e-6, 0.0))` lands the peak at $+50 \mu$m in $x$.  `create_microlens_array` has no `center` argument (its lenslets are auto-centred on a regular grid); reach for it when you need a Shack-Hartmann-style array of identical sub-lenses rather than a single focusing element.
+The three single-focus factories (`create_diffractive_lens`, `create_kinoform`, `create_fresnel_zone_plate`) each take a `center=(xc, yc)` offset (metres) so you can place the focal peak off-axis -- e.g. `create_fresnel_zone_plate(..., center=(50e-6, 0.0))` lands the peak at $+50~\mu\mathrm{m}$ in $x$.  `create_microlens_array` has no `center` argument (its lenslets are auto-centred on a regular grid); reach for it when you need a Shack-Hartmann-style array of identical sub-lenses rather than a single focusing element.
 
 ---
 
@@ -162,7 +162,7 @@ This gives:
 | 32 | ~99.7% |
 | infinity (continuous) | 100% |
 
-The remaining power appears in higher diffraction orders.  For comparison the binary amplitude FZP gives `1/pi^2` ~ 10%, and a clean glass lens with anti-reflection coatings is ~99% throughput at the design wavelength.
+The remaining power appears in higher diffraction orders.  For comparison the binary amplitude FZP gives $1/\pi^2$ ~ 10%, and a clean glass lens with anti-reflection coatings is ~99% throughput at the design wavelength.
 
 `n_levels=2` is mathematically identical to the binary-phase Fresnel zone plate (`create_fresnel_zone_plate(binary=False)`), and the two match to numerical precision.  `n_levels -> inf` recovers the continuous limit, also available directly as `la.create_diffractive_lens`:
 
@@ -193,7 +193,7 @@ noticeable in coherent simulations.  An off-axis (`center=(xc, yc)`
 kwarg) variant lets you displace the focal peak laterally.
 
 > The "First-order efficiency" column in [[Diffractive-Optical-Elements]]
-> reports a *different* quantity: fraction of power in the m=1
+> reports a *different* quantity: fraction of power in the $m=1$
 > order, a property of the DOE alone, useful for power-budget
 > calculations.  Peak-to-edge (here) is the focal-plane stray-light
 > contrast, a property of the propagated PSF.  Roughly
@@ -413,14 +413,14 @@ For the full solver reference -- 1-D vs 2-D, planar vs conical, Laurent vs Li fa
 
 ## See also
 
-* [[Physics-VIII-Diffractive-Optical-Elements]] -- thin-DOE theory, kinoform efficiency derivation, the `sinc^2(1/n_levels)` formula, when the scalar model breaks down.
+* [[Physics-VIII-Diffractive-Optical-Elements]] -- thin-DOE theory, kinoform efficiency derivation, the $\operatorname{sinc}^2(1/n_\mathrm{levels})$ formula, when the scalar model breaks down.
 * [[Diffractive-Optical-Elements]] -- in-depth treatment of the silent-drop pitfall, sampling/Nyquist requirements, sign conventions, Dammann grating design.
 * [[Function-Reference-Lenses]] -- `apply_real_lens`, `apply_real_lens_traced`, `apply_real_lens_maslov`.  Each carries a per-function warning about the diffractive silent-drop.
 * [[Function-Reference-Propagation]] -- `angular_spectrum_propagate`, `apply_aperture`, `apply_thin_lens`.
 * [[Function-Reference-Raytrace]] -- `apply_doe_phase_traced` for the geometric ray-trace direction-shift primitive (chief-ray distortion, lens-design optimisation merit functions).
 * [[Function-Reference-RCWA]] -- the native rigorous Fourier Modal Method: `rcwa_efficiency_1d`/`2d`, `rcwa_jones_*`, wavelength sweeps, `RCWAStack`, Laurent vs Li factorization, ASR, convergence helpers, and the segment builders.
 * [[Function-Reference-PMM]] -- the native Polynomial Modal Method (non-Fourier spectral element): `pmm_efficiency_1d`/`2d`, slanted variants, `pmm_jones_*`, `PMMStack`/`PMM2DStack`; the no-Gibbs alternative for slanted / high-contrast gratings.
-* [[Theory-and-Conventions]] -- `exp(-i*omega*t)` time dependence, SI units, sign convention for converging vs diverging wavefronts.
+* [[Theory-and-Conventions]] -- $\exp(-i\omega t)$ time dependence, SI units, sign convention for converging vs diverging wavefronts.
 
 ---
 
