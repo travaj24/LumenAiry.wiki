@@ -59,8 +59,7 @@ linear mix is a $2\times2$ matrix — the **ABCD** (ray-transfer)
 matrix:
 
 $$
-\begin{pmatrix} x_\mathrm{out} \\ \theta_\mathrm{out} \end{pmatrix}
-=
+\begin{pmatrix} x_\mathrm{out} \\ \theta_\mathrm{out} \end{pmatrix} =
 \begin{pmatrix} A & B \\ C & D \end{pmatrix}
 \begin{pmatrix} x_\mathrm{in} \\ \theta_\mathrm{in} \end{pmatrix}.
 $$

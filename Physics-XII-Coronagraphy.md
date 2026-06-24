@@ -1039,7 +1039,7 @@ eigenfunction of the finite-Fourier-transform operator on a finite
 interval:
 
 $$
-\mathcal{F}_{c}[\Psi_n^c](x) = \int_{-1}^{1} e^{i c x y} \Psi_n^c(y) dy = i^n \lambda_n^c \Psi_n^c(x).
+(\mathcal{F}_{c}\Psi_n^c)(x) = \int_{-1}^{1} e^{i c x y} \Psi_n^c(y) dy = i^n \lambda_n^c \Psi_n^c(x).
 $$
 
 The parameter $c = \pi \alpha \beta$ is the **space-bandwidth

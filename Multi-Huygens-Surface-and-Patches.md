@@ -319,14 +319,14 @@ module exposes three public primitives plus the dataclass:
   — the only factory. It tiles a rectangular box with overlapping
   patches:
 
-  $$
- \begin{aligned}
- \text{step}_x &= w_x (1-\text{overlap}), &
- n_x &= \max\bigl(1,\ \lceil W_x/\text{step}_x\rceil\bigr),\\
- x_0 &= -W_x/2 + w_x/2, &
- c_x^{(i)} &= x_0 + i \text{step}_x,\quad i=0,\dots,n_x-1,
- \end{aligned}
-  $$
+$$
+\begin{aligned}
+\text{step}_x &= w_x (1-\text{overlap}), &
+n_x &= \max\bigl(1,\ \lceil W_x/\text{step}_x\rceil\bigr),\\
+x_0 &= -W_x/2 + w_x/2, &
+c_x^{(i)} &= x_0 + i \text{step}_x,\quad i=0,\dots,n_x-1,
+\end{aligned}
+$$
 
   with the $y$-axis identical, and `half_widths = (w_x/2, w_y/2)`.
   Worked count: a 1 mm box of 0.3 mm patches at `overlap=0.25` gives

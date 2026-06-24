@@ -214,9 +214,9 @@ Three consequences follow immediately.
 1. **A wave propagating in $+z$ carries the factor $e^{+i k z}$.**
    The angular spectrum kernel is
 
-   $$
-   H(k_x, k_y; z) = \exp \big(i z \sqrt{k^2 - k_x^2 - k_y^2} \big),
-   $$
+$$
+H(k_x, k_y; z) = \exp \big(i z \sqrt{k^2 - k_x^2 - k_y^2} \big),
+$$
 
    with a *positive* sign in the exponent.
 

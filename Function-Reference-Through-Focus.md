@@ -486,7 +486,7 @@ A **fast, approximate** drop-in for `monte_carlo_tolerancing` (pure
 NumPy — not a JAX function). Instead of running a full wave +
 through-focus pipeline for every one of `n_trials` trials, it does a
 *single* small finite-difference sweep — one $+1\sigma$ probe per knob
-($\text{decenter}_x, \text{decenter}_y, \text{tilt}_x, \text{tilt}_y, \delta_\mathrm{form}$
+($\text{decenter}\_x, \text{decenter}\_y, \text{tilt}\_x, \text{tilt}\_y, \delta\_\mathrm{form}$
 per surface) — and then synthesizes all the trials analytically from
 those few probes. Returns the same statistics dict as
 `monte_carlo_tolerancing` (so it drops into
