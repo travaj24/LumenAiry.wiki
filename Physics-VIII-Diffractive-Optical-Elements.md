@@ -273,7 +273,7 @@ T_\mathrm{amp}(x, y) = \begin{cases} 1, & \lfloor r^2/(\lambda f)\rfloor \text{ 
 0, & \text{otherwise}. \end{cases}
 $$
 
-This is the squared, periodic-in-$r^2$ version of a binary
+This is the squared, periodic-in $r^2$ version of a binary
 amplitude grating.  Fourier-decomposing in $r^2$ — see Goodman §7.4
 for the derivation — gives a first-order focal-spot efficiency of
 $1/\pi^2 \approx 10$%.  The rest of the light goes to higher
@@ -346,9 +346,9 @@ $$
 shrinking as $1/\sqrt{n}$ at the rim.  Sampling Nyquist demands
 roughly two pixels per zone width at the outermost zone you care
 about; this drives the grid pitch when you simulate a large-NA FZP.
-For a 1 mm-radius FZP at $\lambda = 1.31 \mu$m, $f = 50$ mm,
+For a 1 mm-radius FZP at $\lambda = 1.31 \mu\mathrm{m}$, $f = 50$ mm,
 the outermost zone width is about 32 µm — comfortable for a
-$dx = 2 \mu$m grid.  Push the same lens to $f = 5$ mm and the
+$dx = 2 \mu\mathrm{m}$ grid.  Push the same lens to $f = 5$ mm and the
 outer zones are 3 µm wide — pixel-limited.
 
 ---
@@ -467,7 +467,7 @@ In a simulation the choice is purely cost vs fidelity:
 
 A useful empirical cross-check is the **peak-to-edge intensity
 ratio** at the focal plane.  Comparing the trio on identical
-4 mm-aperture inputs at $\lambda = 1.31 \mu$m, $f = 50$ mm:
+4 mm-aperture inputs at $\lambda = 1.31 \mu\mathrm{m}$, $f = 50$ mm:
 
 | Element | Peak-to-edge |
 |---|---|
@@ -618,11 +618,10 @@ detectors.  Use a kinoform-style continuous phase if you need
 
 ### Worked example: 5×5 uniform beam splitter
 
-Design and verify a 5×5 spot array at $\lambda = 1.31 \mu$m,
-period $\Lambda = 80 \mu$m.  The target order set is the 5×5
+Design and verify a 5×5 spot array at $\lambda = 1.31 \mu\mathrm{m}$,
+period $\Lambda = 80 \mu\mathrm{m}$.  The target order set is the 5×5
 square centred on the origin; the design grid is automatically
-sized to $\Lambda / (\text{wavsamp}\cdot\lambda) =
-80 \mu\mathrm{m} / (0.5 \times 1.31 \mu\mathrm{m}) \approx 122$
+sized to $\Lambda / (\text{wavsamp}\cdot\lambda) = 80 \mu\mathrm{m} / (0.5 \times 1.31 \mu\mathrm{m}) \approx 122$
 samples per period (a dimensionless ratio — unchanged by the switch to
 SI metres).
 
@@ -744,7 +743,7 @@ The 16 px/pitch rule additionally guarantees the *spot* is
 spatially resolved at the focal plane, which the slope-Nyquist
 bound alone does not.
 
-A 64 µm pitch at $dx = 1 \mu$m gives 64 pixels per lenslet — fine.
+A 64 µm pitch at $dx = 1 \mu\mathrm{m}$ gives 64 pixels per lenslet — fine.
 A 4 µm pitch at the same $dx$ gives four — useless.
 
 ### `create_periodic_phase_mask`: the workhorse
@@ -1201,9 +1200,9 @@ used.
 Let $N$ be the design grid size (samples per period in each axis),
 so the design array has $N \times N$ pixels representing one
 period of the grating.  Let $T_n(x, y)$ be the near-field
-transmission at iteration $n$ and $\hat{T}_n(m_x, m_y)$ its
+transmission at iteration $n$ and $\hat{T}\_n(m_x, m_y)$ its
 $N \times N$ discrete Fourier transform — the truncated Fourier
-series — so that $\hat{T}_n[m, m'] = c_{mm'}^{(n)}$.
+series — so that $\hat{T}\_n[m, m'] = c\_{mm'}^{(n)}$.
 
 **Step 1 — forward FFT.**  Compute
 

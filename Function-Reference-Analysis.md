@@ -1614,7 +1614,7 @@ abbe_diagram(glasses=None, *, ax=None,
               annotate=True, color_by='manufacturer') -> matplotlib.axes.Axes
 ```
 
-Draw the classic $n_d$-vs-$V_d$ Abbe diagram for a set of
+Draw the classic $n_d$-vs $V_d$ Abbe diagram for a set of
 glasses.  Default `glasses=None` plots the full registered glass
 catalogue (Schott + Ohara + Hoya + CDGM).  Pass an explicit list
 to highlight a design's actual glasses.  `color_by` picks the

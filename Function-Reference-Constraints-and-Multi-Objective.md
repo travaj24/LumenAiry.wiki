@@ -297,8 +297,7 @@ pymoo's NSGA-II (in `lumenairy/optimize/multi_objective.py`).
 - **`constraints`** *(sequence of `Constraint`, optional)* — each
   `Constraint` is translated into pymoo's $g(x) \le 0$ inequality form:
   a lower bound becomes $g_{\mathrm{lb}}(x) = \mathrm{lb} - f(x) \le 0$
-  and an upper bound becomes $g_{\mathrm{ub}}(x) = f(x) - \mathrm{ub}
-  \le 0$.  Solutions that violate any constraint are pushed to the back
+  and an upper bound becomes $g_{\mathrm{ub}}(x) = f(x) - \mathrm{ub} \le 0$.  Solutions that violate any constraint are pushed to the back
   by pymoo's **feasibility-first** ranking (see below).
 - **`progress`** *(callable, optional)* — `progress(stage, frac, msg)`
   invoked per generation with `stage='design_optimize_multi_objective'`

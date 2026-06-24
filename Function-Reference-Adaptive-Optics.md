@@ -45,7 +45,7 @@ into a single-conjugate AO simulation:
 
 Two pieces of jargon recur throughout:
 
-- **$r_0$ (the Fried parameter)** measures how bad the turbulence is: it
+- $r_0$ **(the Fried parameter)** measures how bad the turbulence is: it
   is the diameter of a telescope that turbulence would blur down to the
   same resolution as a perfect telescope of that size.  Larger $r_0$ =
   calmer air, gentler wrinkles.  The relevant difficulty knob is the
@@ -178,7 +178,7 @@ $$
 
 Sign convention: phases follow `CONVENTIONS.md` Section 7 (positive OPD =
 phase advance / wavefront leads the reference sphere; time convention
-$\exp(-i\omega t)$ with forward propagation $\exp(+ikz)$).
+$\exp(-i\omega t)$ with forward propagation $\exp(+ikz)$ ).
 
 See [`examples/11_ao_closed_loop.py`](https://github.com/travaj24/LumenAiry/blob/main/examples/11_ao_closed_loop.py)
 for a worked Kolmogorov-screen + Shack-Hartmann demo.

@@ -161,9 +161,8 @@ interfere.
    > $1/q$ parameter, $q_\text{code} = \overline{q_\text{physics}}$;
    > at the waist $Q = -i/z_R$ (note the *negative* imaginary part).
    > Reconstruction renders the physical field with the library's
-   > $e^{-i\omega t}$ / forward-$e^{+ikz}$ convention as
-   > $\exp\big(+\tfrac{1}{2} i k \overline{Q} \rho^2\big) =
-   > \exp\big(+i k \rho^2 / (2 q_\text{physics})\big)$.  A reader
+   > $e^{-i\omega t}$ / forward $e^{+ikz}$ convention as
+   > $\exp\big(+\tfrac{1}{2} i k \overline{Q} \rho^2\big) = > \exp\big(+i k \rho^2 / (2 q_\text{physics})\big)$.  A reader
    > who derives $q = -i z_R$ from the Physics-VII formula and then
    > inspects `bundle.Q` will see the opposite-sign imaginary part —
    > that is by design, not a bug.
@@ -314,7 +313,7 @@ tolerances:
 
 * **Decomposition bookkeeping.** Beamlet count equals
   $(N/s)^2$ exactly; every beamlet's $Q$ has a
-  *negative* imaginary part (the engineering-$Q$ convention).
+  *negative* imaginary part (the engineering $Q$ convention).
 * **ABCD evolution.** Free-space propagation changes $Q$; a thin
   lens decrements $\mathrm{Re}(Q)$ by exactly $-1/f$ to relative
   error $< 10^{-6}$.

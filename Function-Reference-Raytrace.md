@@ -731,8 +731,7 @@ the textbook five-term shorthand:
 
 - **The $\tfrac{1}{4} S_3 \rho^2$ DC term** is the field-curvature
   companion to the astigmatism term: Welford eq. 7.11 writes the
-  rotationally-symmetric (defocus-like) part as $\tfrac{1}{4}(S_3 +
-  S_4) \rho^2$, so the astigmatism coefficient $S_3$ contributes
+  rotationally-symmetric (defocus-like) part as $\tfrac{1}{4}(S_3 + S_4) \rho^2$, so the astigmatism coefficient $S_3$ contributes
   *both* a $\cos^2\theta$ term and a DC term.  Omitting it drops the
   symmetric field-curvature defocus that $S_3$ carries.
 - **The Petzval term uses $H^2$, not a bare $\sigma^2$.**  $S_4$ is
@@ -919,10 +918,10 @@ tilt*:
   `'rejection'` for non-separable intensities, `'uniform'` for a
   deterministic fan).  Brighter pixels get more rays.
 - **Direction** comes from the local phase gradient
-  $\mathbf{k}_\perp = \nabla\phi$ via the paraxial mapping
+  $\mathbf{k}\_\perp = \nabla\phi$ via the paraxial mapping
   $(L, M) = (k_x, k_y)/k_0$ — a steeper phase tilt makes a
   steeper ray.  `angle_method='complex_gradient'` (default) computes
-  $\mathbf{k}_\perp = \operatorname{Im}(\nabla E / E)$ and avoids
+  $\mathbf{k}\_\perp = \operatorname{Im}(\nabla E / E)$ and avoids
   phase unwrapping (singularity-safe near vortex cores).
 - Components with transverse $k > k_0$ are evanescent and flagged
   `RAY_EVANESCENT` / `alive=False`; the OPD is seeded with

@@ -259,8 +259,8 @@ Q = - \frac{i}{z_R} = - i \frac{\lambda}{\pi w^2}.
 $$
 
 This conjugation is load-bearing: under the library's
-$e^{-i\omega t}$ / forward-$e^{+ikz}$ convention the *physical*
-inverse-$q$ is
+$e^{-i\omega t}$ / forward $e^{+ikz}$ convention the *physical*
+inverse $q$ is
 
 $$
 \frac{1}{q_\mathrm{phys}} = \frac{1}{R} + i \frac{\lambda}{\pi w^2}
@@ -319,14 +319,14 @@ propagate_beamlets_freespace(
 Advance every beamlet by `z_distance`.  `wavelength` is required (it
 supplies the axial phase $e^{+ikt}$, correct for both signs of $t$
 under $e^{-i\omega t}$), and a refractive medium `n_medium` is
-supported.  In the stored **engineering**-$Q$ convention the
+supported.  In the stored **engineering** $Q$ convention the
 free-space ABCD update is
 
 $$
 Q_\mathrm{new} = \frac{Q}{1 + t Q},
 $$
 
-**not** the physical-$q$ form $q' = q + t$ (which would contradict
+**not** the physical $q$ form $q' = q + t$ (which would contradict
 the conjugated storage convention).  Returns a new bundle
 (immutable).
 
@@ -562,7 +562,7 @@ Apply a hard aperture at the current plane.  It takes a **scalar**
 mask array.  Paths landing outside are killed; **every** surviving
 path re-emits a fresh forward-cone direction as a new secondary
 Huygens source, with the symmetric Kirchhoff obliquity
-$\tfrac{1}{2}(\cos\theta_\mathrm{in} + \cos\theta_\mathrm{out})$ and
+$\tfrac{1}{2}(\cos\theta\_\mathrm{in} + \cos\theta\_\mathrm{out})$ and
 the $\tfrac{1}{i\lambda} d\Omega$ prefactor; the OPL accumulator is
 reset.  This is a genuine re-emission of all survivors, not just an
 edge kick.
@@ -673,7 +673,7 @@ represent.
 > For a *rigorous* high-NA vector focus that carries the
 > longitudinal $E_z$ explicitly, use
 > [`richards_wolf_focus`](#high-na-vector-diffraction-richards-wolf--debye-wolf)
-> rather than the dropped-$E_z$ vector-HFPI projection.
+> rather than the dropped $E_z$ vector-HFPI projection.
 
 ---
 
@@ -729,7 +729,7 @@ with rectangular patches of `patch_size = (w_x, w_y)`, adjacent
 patches overlapping by the `overlap` fraction.  `patch_window`
 returns the per-pixel window for **one** patch evaluated on the
 supplied `x, y` grids: it is a **raised-cosine taper** — equal to 1
-inside $|x-c_x| < \mathrm{hw}_x (1-s_\mathrm{e})$
+inside $|x-c_x| < \mathrm{hw}\_x (1-s\_\mathrm{e})$
 and smoothly cosine-tapered to 0 at the patch edge.  There is no
 `kind='hann'/'hamming'/'blackman'/'tukey'` selector and no `alpha`
 — the taper width is set entirely by `edge_smoothness`.
@@ -1093,7 +1093,7 @@ zero and the kernel diverges; the integral still converges because
 the contribution from the singular point is sub-leading, but the
 per-pixel accuracy degrades to $O(\epsilon^{1/2})$ rather than
 $O(\epsilon)$ in the asymptotic parameter
-$\epsilon = \lambda / L_\mathrm{system}$.  Past two or more caustic
+$\epsilon = \lambda / L\_\mathrm{system}$.  Past two or more caustic
 crossings the $\nu$ tracking is needed; the current implementation
 handles up to one caustic per leg.  Validated against the LG
 aberration tensor's `propagate_modal_asymptotic` for a moderate
@@ -1144,7 +1144,7 @@ propagation direction.  Richards-Wolf adds them up *as vectors*,
 which is why a longitudinal $E_z$ emerges on-axis: it's the residue
 of all those tilted transverse fields.  This is the correct tool for
 NA > 0.5 vector focus — including the case the vectorial-HFPI
-section points you to, where the dropped-$E_z$ projection is not
+section points you to, where the dropped $E_z$ projection is not
 good enough.
 
 The integral (Richards & Wolf 1959, Eq. 3.7) is
@@ -1157,8 +1157,8 @@ $$
 
 evaluated here by FFT over a Cartesian pupil grid.  The change of
 variables $(\theta,\phi)\to(k_x,k_y)$ introduces the Jacobian
-$1/(k^2\cos\theta)$ and the pupil mapping $x_\mathrm{pupil}=f\sin\theta$
-gives $dk_x = (k/f) dx_\mathrm{pupil}$, so the discrete prefactor
+$1/(k^2\cos\theta)$ and the pupil mapping $x\_\mathrm{pupil}=f\sin\theta$
+gives $dk_x = (k/f) dx\_\mathrm{pupil}$, so the discrete prefactor
 is
 
 $$
@@ -1173,7 +1173,7 @@ aplanatic-plus-Jacobian factor $1/\sqrt{\cos\theta}$ and masked to
 the geometric exit pupil $\sin\theta \le \mathrm{NA}$.
 
 > **Focal pitch is FFT-fixed.**  The focal-plane pitch is set by the
-> FFT to $dx_\mathrm{focal} = \lambda f / (N_\mathrm{focal} dx_\mathrm{pupil})$
+> FFT to $dx\_\mathrm{focal} = \lambda f / (N\_\mathrm{focal} dx\_\mathrm{pupil})$
 > regardless of any user-supplied `dx_focal` (which only relabels
 > the axes — the code warns if it disagrees with the natural pitch).
 > For an arbitrary focal pitch you need a Bluestein/chirp-Z backend.

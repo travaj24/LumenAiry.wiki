@@ -244,7 +244,7 @@ lm.set_default_complex_dtype(np.complex64)
 
 complex64 holds about 80 dB of cumulative dynamic range — ample for
 intensity imaging and most propagation. The library folds every kernel
-phase mod-$2\pi$, so single precision sits at the float32 noise floor
+phase mod $2\pi$, so single precision sits at the float32 noise floor
 rather than degrading further as phases pile up. But if you are chasing
 deep coronagraphic contrast ($10^{-8}$ and beyond), or summing many
 cascaded surfaces where rounding accumulates, stay in `complex128`.

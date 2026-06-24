@@ -242,7 +242,7 @@ larger because the rim contamination is less severe.
 A Lyot coronagraph in LumenAiry composes the helpers with the
 matrix-Fourier-transform (MFT) propagator family
 ([`fraunhofer_propagate_mft`](Function-Reference-Propagation)),
-which lets us sample the focal plane at arbitrary sub-$\lambda f/D$
+which lets us sample the focal plane at arbitrary sub $\lambda f/D$
 resolution without zero-padding the input pupil:
 
 ```python
@@ -431,19 +431,18 @@ $\alpha$-dependence of "vortex throughput" reported in different
 papers is for three different physical quantities, all related but
 not identical:
 
-| Quantity | Small-$\alpha$ scaling | Reference |
+| Quantity | Small $\alpha$ scaling | Reference |
 |---|---|---|
 | **Field amplitude** in the Lyot plane at separation $\alpha$ | $\alpha^{\ell}$ | Foo, Palacios & Swartzlander 2005 |
 | **PSF-peak intensity throughput** (planet-PSF peak / no-coronagraph peak) | $\alpha^{2\ell}$ for $\ell \ge 2$ even | Mawet et al. 2010 (review) |
 | **PSF-core integrated throughput** | depends on planet-image footprint integration domain | Ruane et al. 2018 |
 
 Physically the two rows are the same statement seen twice: a
-charge-$\ell$ vortex twists the on-axis field so hard that an
+charge $\ell$ vortex twists the on-axis field so hard that an
 *on-axis* source ($\alpha = 0$) is dumped entirely outside the Lyot
 stop.  An off-axis source escapes the trap only because it is
 displaced; close to the axis the surviving field amplitude grows
-linearly-to-the-$\ell$-th-power in the displacement, $\sim
-\alpha^{\ell}$, and the **intensity** (amplitude squared) therefore
+linearly-to-the $\ell$-th-power in the displacement, $\sim \alpha^{\ell}$, and the **intensity** (amplitude squared) therefore
 grows as $\alpha^{2\ell}$.  This is why higher charges null harder
 but cost inner working angle: a charge-4 vortex's planet light is
 choked off as $\alpha^{8}$, vanishing far faster near the axis than
@@ -513,8 +512,8 @@ Only the central cell needs special handling — the $e^{i \ell \theta}$
 phase is undefined at $r = 0$, so LumenAiry forces the phase to zero
 on every cell within half a pixel of the centre.  Concretely the
 mask sets `phase = 0` wherever both $|x - x_c| < \tfrac12 dx$ and
-$|y - y_c| < \tfrac12 dy$.  On an odd-$N$ grid the centre sits on a
-single pixel and exactly one cell is zeroed; on an **even-$N$** grid
+$|y - y_c| < \tfrac12 dy$.  On an odd $N$ grid the centre sits on a
+single pixel and exactly one cell is zeroed; on an **even $N$** grid
 the centre falls on a cell boundary, so up to a $2\times 2$ block of
 cells can satisfy the half-pixel test and be forced to zero phase.
 Either way, use an oversampled focal-plane grid
@@ -853,10 +852,10 @@ $$
 
 where $\tau$ is the integration time ($=\tau_{\text{exp}}$ of
 Section 1), $N_\star$ is the photon flux from the star in
-photons/s/$\lambda/D$, $C(r)$ is the fractional residual-speckle
+photons/s/($\lambda/D$), $C(r)$ is the fractional residual-speckle
 contrast at $r$ (the post-coronagraph intensity normalised by the
 no-coronagraph peak — for a detection threshold use the `'std'`
-reduction, $C_{\text{std}}(r)$), and $n_\sigma$ is the detection
+reduction, $C_{\text{std}}(r)$ ), and $n_\sigma$ is the detection
 significance.  Section 1 wrote the identical relation as
 
 $$
@@ -885,7 +884,7 @@ $$
 Doubling the integration time pushes the detection threshold down
 by $\sqrt{2}$; for an ideal speckle-free coronagraph the limiting
 contrast scales as $\tau^{-1/2}$.  A 10x worse residual speckle
-makes $C_{\text{lim}}$ a factor of $\sqrt{10} \approx 3.2$x worse,
+makes $C_{\text{lim}}$ a factor of $\sqrt{10} \approx 3.2\times$ worse,
 not better — the correct sign that the formula above respects.
 Real coronagraphs are eventually limited not by photon noise but by
 **quasi-static speckles** — slowly-evolving wavefront errors that
@@ -1090,7 +1089,7 @@ operator.
 
 ## Appendix B: Scalar vortex theory
 
-To derive the on-axis null of a charge-$\ell$ scalar vortex, work
+To derive the on-axis null of a charge $\ell$ scalar vortex, work
 in polar coordinates $(r, \theta)$ at the focal plane.  For an
 azimuthally-symmetric entrance pupil $A(r_p)$, the focal-plane
 field after the vortex mask is

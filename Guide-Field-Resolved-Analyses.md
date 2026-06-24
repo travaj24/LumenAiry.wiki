@@ -302,7 +302,7 @@ you care where the two line-foci actually land on it.
 > coincide and sit exactly on the Petzval dome.  As astigmatism grows
 > they both lift off the dome *on the same side* -- and classically the
 > tangential layer lifts **three times** as far as the sagittal one
-> ($z_T - z_P = 3 (z_S - z_P)$).  So the order along the axis is
+> ($z_T - z_P = 3 (z_S - z_P)$ ).  So the order along the axis is
 > Petzval dome, then sagittal surface, then tangential surface: the
 > **sagittal** surface lies between the Petzval dome and the tangential
 > surface, not the other way round.  (The Petzval dome is the reference

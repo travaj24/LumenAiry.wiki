@@ -146,7 +146,7 @@ The remaining modules are summarised below.
 | `apply_mask(E_in, mask)` | Multiply by an arbitrary complex mask (DOE, attenuator, polarizer pattern). |
 | `zernike(n, m, rho, theta)` | Single Zernike `Z_n^m` evaluated on polar coords (alias of `analysis.zernike_polynomial` for ergonomics). |
 | `apply_zernike_aberration(E_in, dx, aperture, coeffs)` | Apply a Zernike-coefficient aberration map as a phase screen. |
-| `generate_turbulence_screen(N, dx, r0, L0, ...)` | Synthetic atmospheric phase screen via Kolmogorov / von Kármán PSD.  Returned as a real radian array — apply as `E_out = E_in * np.exp(1j * screen)`.  For polychromatic sims, regenerate the screen scaled by `λ_ref / λ` for each wavelength rather than reusing a single wrapped screen — the mod-$2\pi$ wrapping at one wavelength is not the mod-$2\pi$ wrapping at another, so naive reuse aliases. |
+| `generate_turbulence_screen(N, dx, r0, L0, ...)` | Synthetic atmospheric phase screen via Kolmogorov / von Kármán PSD.  Returned as a real radian array — apply as `E_out = E_in * np.exp(1j * screen)`.  For polychromatic sims, regenerate the screen scaled by `λ_ref / λ` for each wavelength rather than reusing a single wrapped screen — the mod $2\pi$ wrapping at one wavelength is not the mod $2\pi$ wrapping at another, so naive reuse aliases. |
 | `apply_lyot_focal_plane_mask(E_in, dx, mask_diameter, profile='hard'/'gaussian'/'sin2')` | Focal-plane occulter (classical Lyot mask). |
 | `apply_vortex_phase_mask(E_in, dx, charge=2)` | Scalar vortex phase mask. |
 | `apply_lyot_stop(E_in, dx, outer_diameter, inner_diameter=0)` | Downstream pupil annulus. |

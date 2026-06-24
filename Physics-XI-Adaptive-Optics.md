@@ -63,10 +63,10 @@ assembling the same loop from the four primitives by hand (Section 6).
 ## 1. The AO loop in 100 words
 
 A wavefront-corrector control loop has the same topology as any
-SISO feedback controller.  At time $t$ a disturbance $\phi_{\text{atm}}(x, y; t)$
-arrives at the pupil.  The current DM phase $\phi_{\text{DM}}(x, y; t)$
+SISO feedback controller.  At time $t$ a disturbance $\phi\_{\text{atm}}(x, y; t)$
+arrives at the pupil.  The current DM phase $\phi\_{\text{DM}}(x, y; t)$
 is subtracted from it, and the wavefront sensor (WFS) measures the
-residual $\phi_{\text{res}} = \phi_{\text{atm}} - \phi_{\text{DM}}$.
+residual $\phi\_{\text{res}} = \phi\_{\text{atm}} - \phi\_{\text{DM}}$.
 The WFS output (slopes for Shack-Hartmann, phase-difference samples
 for pyramid, focal-plane intensity for image-sharpening) is passed
 through a reconstructor that produces a modal- or zonal-coefficient
@@ -90,24 +90,24 @@ at the highest disturbance temporal frequency we want to correct.
 
 A Shack-Hartmann (SH) wavefront sensor is the optical analog of a
 finite-difference gradient operator.  The pupil is sampled by a
-square lenslet array of pitch $d_{\text{lens}}$ and focal length
-$f_{\text{lens}}$.  Each lenslet sees a small piece of the pupil and
+square lenslet array of pitch $d\_{\text{lens}}$ and focal length
+$f\_{\text{lens}}$.  Each lenslet sees a small piece of the pupil and
 focuses it onto a detector.  If the local wavefront across that
 lenslet is **flat**, the focused spot lands on-axis behind the
 lenslet centre.  If the local wavefront is **tilted** by angle
 $(\alpha_x, \alpha_y)$, the spot shifts to
-$(\alpha_x f_{\text{lens}}, \alpha_y f_{\text{lens}})$ — the lenslet
+$(\alpha_x f\_{\text{lens}}, \alpha_y f\_{\text{lens}})$ — the lenslet
 is a tiny imaging system, and small wavefront tilts map to small
 focal-plane displacements through the focal length.
 
-Over a sub-aperture of size $d_{\text{lens}}$ the **average**
+Over a sub-aperture of size $d\_{\text{lens}}$ the **average**
 wavefront slope is
 
 $$
 \bar{s}_x = \frac{1}{d_{\text{lens}}^2} \iint_{\text{lenslet}} \frac{\partial \phi}{\partial x} dA
 $$
 
-and similarly for $\bar{s}_y$.  These two scalars per sub-aperture
+and similarly for $\bar{s}\_y$.  These two scalars per sub-aperture
 constitute the SH "observable" — they are what the rest of the AO
 loop has to work with.
 
@@ -134,7 +134,7 @@ is the default.
 ### Mathematical model
 
 For a sub-aperture extracted at lenslet $(i, j)$ centred at pupil
-coordinate $(x_{ij}, y_{ij})$, the field after the lenslet is
+coordinate $(x\_{ij}, y\_{ij})$, the field after the lenslet is
 
 $$
 E_{\text{lens}}(x', y') = E_{\text{pup}}(x', y') \exp \left( -\frac{i k (x'^{2} + y'^{2})}{2 f_{\text{lens}}} \right)
@@ -159,7 +159,7 @@ $$
 \boxed{ \bar{s}_x = \bar{x}_f / f_{\text{lens}}, \qquad \bar{s}_y = \bar{y}_f / f_{\text{lens}} }
 $$
 
-The boxed observable $\bar{s}_x = \bar{x}_f / f_{\text{lens}}$ is a
+The boxed observable $\bar{s}\_x = \bar{x}\_f / f\_{\text{lens}}$ is a
 **geometric angle**: a focal-plane shift in metres divided by a focal
 length in metres, i.e. the local **wavefront tilt** $dW/dx$ in
 $[\text{m/m}]$ — dimensionless radians of geometric tilt, equivalently
@@ -184,19 +184,19 @@ rest of the loop assumes, and it integrates cleanly into a wavefront
 Three families dominate, in order of increasing complexity:
 
 - **Centre-of-energy** (the default above):
-  $\bar{x}_f = \sum_p x_p I_p / \sum_p I_p$.  Optimal in the limit of
+  $\bar{x}\_f = \sum_p x_p I_p / \sum_p I_p$.  Optimal in the limit of
   large signal-to-noise; biased by background and dark current; the
-  variance scales as $\sigma_{\bar{x}}^2 \approx \theta_{\text{spot}}^2 / N_{\text{ph}}$
-  where $\theta_{\text{spot}}$ is a spot-width measure and
-  $N_{\text{ph}}$ is the photon count.  The exact O(1) prefactor
+  variance scales as $\sigma\_{\bar{x}}^2 \approx \theta\_{\text{spot}}^2 / N\_{\text{ph}}$
+  where $\theta\_{\text{spot}}$ is a spot-width measure and
+  $N\_{\text{ph}}$ is the photon count.  The exact O(1) prefactor
   depends on the width definition: for shot-noise-limited
   centroiding of a Gaussian spot the textbook result is
-  $\sigma_{\bar{x}}^2 = \theta_{\text{FWHM}}^2 / (8 \ln 2 \cdot N_{\text{ph}}) \approx 0.18 \theta_{\text{FWHM}}^2 / N_{\text{ph}}$ (Tyler & Fried, JOSA **72**, 804, 1982).  Use
-  D4-$\sigma$ rather than FWHM and the prefactor changes to
+  $\sigma\_{\bar{x}}^2 = \theta\_{\text{FWHM}}^2 / (8 \ln 2 \cdot N\_{\text{ph}}) \approx 0.18 \theta\_{\text{FWHM}}^2 / N\_{\text{ph}}$ (Tyler & Fried, JOSA **72**, 804, 1982).  Use
+  D4 $\sigma$ rather than FWHM and the prefactor changes to
   $\approx 1/4$ instead of $\approx 1/5.5$.
 - **Quad-cell**: four-pixel detector reads
-  $(I_{TL}, I_{TR}, I_{BL}, I_{BR})$ and approximates
-  $\bar{x} \approx \tfrac{1}{2}\theta_{\text{spot}} (I_R - I_L)/(I_R + I_L)$.
+  $(I\_{TL}, I\_{TR}, I\_{BL}, I\_{BR})$ and approximates
+  $\bar{x} \approx \tfrac{1}{2}\theta\_{\text{spot}} (I_R - I_L)/(I_R + I_L)$.
   Cheap, fast, but the response saturates for large tilts —
   acceptable only inside a closed loop where residuals are small.
 - **Matched-filter / correlation**: cross-correlate the focal-plane
@@ -256,7 +256,7 @@ by focal length.
 
 A deformable mirror (DM) imposes a controllable phase on a reflected
 wavefront.  Mathematically it is a finite-dimensional projector: a
-vector of actuator commands $\mathbf{a} \in \mathbb{R}^{N_{\text{act}}}$
+vector of actuator commands $\mathbf{a} \in \mathbb{R}^{N\_{\text{act}}}$
 maps to a continuous pupil-plane phase
 
 $$
@@ -270,7 +270,7 @@ function depends on hardware:
 
 - **MEMS / electrostatic plate**: cubic-spline-like with neighbour
   coupling; Boston Micromachines 1k-actuator DMs are well modelled
-  by a Gaussian of width $\sigma \approx d_{\text{act}} (-2 \ln c)^{-1/2}$
+  by a Gaussian of width $\sigma \approx d\_{\text{act}} (-2 \ln c)^{-1/2}$
   where $c \in [0.05, 0.30]$ is the **inter-actuator coupling** (the
   fraction of one actuator's influence that bleeds into its
   neighbour).
@@ -298,7 +298,7 @@ $$
 f_n(x, y) = \exp \left( -\frac{(x - x_n)^2 + (y - y_n)^2}{2 \sigma_{\text{IF}}^2} \right)
 $$
 
-with the influence-function width $\sigma_{\text{IF}}$ derived from
+with the influence-function width $\sigma\_{\text{IF}}$ derived from
 the inter-actuator coupling $c$:
 
 $$
@@ -306,7 +306,7 @@ $$
 $$
 
 This formula ensures that at the next actuator's position
-$(x_{n} + d_{\text{act}}, y_{n})$ the influence function evaluates
+$(x\_{n} + d\_{\text{act}}, y\_{n})$ the influence function evaluates
 to exactly $c$.  Default $c = 0.15$ produces a typical MEMS-style
 DM.
 
@@ -316,7 +316,7 @@ $$
 \phi_{\text{DM}}(x_p, y_p) = \sum_n a_n f_n(x_p, y_p) = F \mathbf{a}
 $$
 
-where $F$ is the $(N_{\text{grid}}^2) \times N_{\text{act}}$
+where $F$ is the $(N\_{\text{grid}}^2) \times N\_{\text{act}}$
 influence-function basis evaluated on the pupil grid.  In LumenAiry
 this is precomputed once and cached internally so that subsequent
 `dm.phase()` calls are a single `einsum`:
@@ -370,12 +370,12 @@ projector `ao_closed_loop` calls internally.
 > `phase()`, watch memory) or `cache_basis=False` to always stream.
 > `fit_phase` works regardless of this setting. The
 > `inter_actuator_coupling` constructor argument (default 0.15) sets
-> the Gaussian width $\sigma_{\text{IF}}$ as derived below.
+> the Gaussian width $\sigma\_{\text{IF}}$ as derived below.
 
 ### Fitting error and the dead-zone
 
-A DM with actuator pitch $d_{\text{act}}$ cannot correct any spatial
-frequency above $1 / (2 d_{\text{act}})$.  The wavefront content
+A DM with actuator pitch $d\_{\text{act}}$ cannot correct any spatial
+frequency above $1 / (2 d\_{\text{act}})$.  The wavefront content
 above this Nyquist limit is the **fitting error** of the AO loop:
 even with infinite SNR, infinite bandwidth, and a perfectly tuned
 controller, this component remains uncorrected.  For Kolmogorov
@@ -385,9 +385,9 @@ $$
 \sigma_{\text{fit}}^2 \approx 0.28 \left( \frac{d_{\text{act}}}{r_0} \right)^{5/3}
 $$
 
-in rad² at the operating wavelength; for $d_{\text{act}}/r_0 = 1$
+in rad² at the operating wavelength; for $d\_{\text{act}}/r_0 = 1$
 this is 0.28 rad² (about Strehl 0.76), and you need
-$d_{\text{act}}/r_0 \lesssim 0.5$ for diffraction-limited
+$d\_{\text{act}}/r_0 \lesssim 0.5$ for diffraction-limited
 performance.
 
 This formula assumes a **pure Kolmogorov** spectrum — no inner
@@ -396,7 +396,7 @@ $L_0$, the low-frequency modes (eddies $\gtrsim L_0$) saturate
 rather than diverge: the modified Greenwood / von Karman result is
 slightly smaller than the Kolmogorov number, with the correction
 becoming significant when $L_0$ is comparable to the pupil
-diameter $D$.  At typical ground-based observatories $L_0 \approx 20$-$30$ m and $D \le 10$ m, so the correction is a few percent and
+diameter $D$.  At typical ground-based observatories $L_0 \approx 20$ $30$ m and $D \le 10$ m, so the correction is a few percent and
 the Kolmogorov formula above is fine.  At extremely large apertures
 ($D > 30$ m) or with strong indoor/turbulence-cell convection where
 $L_0$ approaches $D$, use the von Karman fitting-error formula
@@ -408,11 +408,11 @@ $L_0$ approaches $D$, use the von Karman fitting-error formula
 
 ### Physical picture
 
-The Shack-Hartmann sensor produces $2 N_{\text{lens}}$ slope numbers
-per frame; the DM accepts $N_{\text{act}}$ commands.  The
+The Shack-Hartmann sensor produces $2 N\_{\text{lens}}$ slope numbers
+per frame; the DM accepts $N\_{\text{act}}$ commands.  The
 reconstructor is the linear operator that bridges them.  The clean
 approach in textbook AO is to project onto a **modal basis**
-$\lbrace Z_k(x, y)\rbrace_{k=1}^{M}$ — typically Zernikes or
+$\lbrace Z_k(x, y)\rbrace\_{k=1}^{M}$ — typically Zernikes or
 Karhunen-Loeve eigenmodes of Kolmogorov turbulence — and solve for
 the modal coefficients.  Choices of basis:
 
@@ -444,7 +444,7 @@ though, is now a single library call.
 ### Mathematical model
 
 Define the **influence matrix** $B$ of shape
-$(2 N_{\text{lens}}) \times M$, where column $k$ contains the
+$(2 N\_{\text{lens}}) \times M$, where column $k$ contains the
 gradient field of mode $Z_k$ sampled at the lenslet centres:
 
 $$
@@ -472,7 +472,7 @@ inverse amplifies measurement noise enormously on the modes the
 sensor cannot see well.  Three remedies are standard:
 
 - **Truncated SVD**: discard singular values below a threshold
-  $\sigma_{\min}$ before inverting.  `numpy.linalg.pinv` does this
+  $\sigma\_{\min}$ before inverting.  `numpy.linalg.pinv` does this
   by default with a relative threshold of $\sim 10^{-15}$, which is
   not aggressive enough for noisy slopes — pass an `rcond` argument
   matched to your SNR.  Rule of thumb: for slope-noise SNR of $N$
@@ -487,7 +487,7 @@ sensor cannot see well.  Three remedies are standard:
   $\mu$ trades reconstruction noise against modal-fitting error.
 - **Modal-truncation a priori**: simply reconstruct fewer modes
   than the sensor formally supports.  If the sensor has
-  $N_{\text{slopes}} = 200$ measurements but you only reconstruct
+  $N\_{\text{slopes}} = 200$ measurements but you only reconstruct
   $M = 40$ modes, the pseudo-inverse is well-conditioned by
   construction.
 
@@ -552,7 +552,7 @@ $$
 \min_{\mathbf{a}} \lVert F\mathbf{a} - \boldsymbol{\phi}_{\text{target}} \rVert^2,
 $$
 
-i.e. $\mathbf{a} = F^{+}\boldsymbol{\phi}_{\text{target}}$ with $F$ the
+i.e. $\mathbf{a} = F^{+}\boldsymbol{\phi}\_{\text{target}}$ with $F$ the
 influence-function basis from Section 3 — the same projection the
 older docs told you to hand-build from the private `dm._IF_basis`
 attribute.  Do not do that any more: `fit_phase` is the public,
@@ -566,9 +566,9 @@ You reach for the individual pieces only when you want to swap one out
 — for instance, plugging in a custom WFS via the `wfs=` callable.
 
 (For completeness: an alternative to per-frame fitting is to
-pre-compute a *constant* modal-to-zonal matrix $M_{ZA} = F^{+} Z$,
+pre-compute a *constant* modal-to-zonal matrix $M\_{ZA} = F^{+} Z$,
 where $Z$ is the modal basis evaluated on the pupil grid, and apply
-$\mathbf{a} = M_{ZA}\boldsymbol{\alpha}$ as one matrix-vector product
+$\mathbf{a} = M\_{ZA}\boldsymbol{\alpha}$ as one matrix-vector product
 per loop; or to choose a DM basis that is already modal, at the cost
 of restricting the achievable DM shapes.  `fit_phase` is the simplest
 and is what the demos below use.)
@@ -644,7 +644,7 @@ f_{\text{BW}} \approx \frac{g f_s}{2 \pi (1 + d \cdot g / 2)}
 \approx \frac{g f_s}{2 \pi (1 + d)} \quad (\text{low-gain limit})
 $$
 
-so at $g = 0.5$, $f_s = 1$ kHz, $d = 2$: $f_{\text{BW}} \approx 50$ Hz, not the 80 Hz the zero-delay formula would suggest.  The
+so at $g = 0.5$, $f_s = 1$ kHz, $d = 2$: $f\_{\text{BW}} \approx 50$ Hz, not the 80 Hz the zero-delay formula would suggest.  The
 stability bounds in the bullet list above already include the
 delay; the bandwidth formula has to as well.
 
@@ -756,7 +756,7 @@ la.ao_closed_loop(
   convergence speed.  `gain=0` is an open-loop fallback (no new
   correction from the WFS) — see the joint semantics below.
 - `leak` — leak factor in $[0, 1]$; the control law is
-  $\text{cmd}_{k+1} = (1-\ell) \text{cmd}_k + g\cdot\text{fit}(\text{wfs}(\text{residual}_k))$.
+  $\text{cmd}\_{k+1} = (1-\ell) \text{cmd}\_k + g\cdot\text{fit}(\text{wfs}(\text{residual}\_k))$.
   `leak=0` (default) is a pure integrator and reproduces the v5.2.3
   behaviour bit-for-bit.
 - `wavelength` — only used to convert `history['rms_per_iter']`
@@ -779,7 +779,7 @@ intuition is only correct in the *joint* zero limit:
 - `gain=0`, `leak=0`: pure open-loop / frozen DM — the command is left
   untouched, residual stays equal to the input state each iteration.
 - `gain=0`, `leak>0`: WFS ignored, but the leak still decays the
-  existing command, $\text{cmd}_K = (1-\ell)^K \text{cmd}_0$.
+  existing command, $\text{cmd}\_K = (1-\ell)^K \text{cmd}\_0$.
 - `gain>0`, `leak=0`: pure integrator (v5.2.3 behaviour).
 - `gain>0`, `leak>0`: full leaky integrator.
 
@@ -948,14 +948,14 @@ Three sweeps capture the loop's design tradeoffs:
 
 | Parameter sweep | Behaviour |
 |---|---|
-| **Gain 0.1 -> 0.9** at $\ell = 0.01$, $D/r_0 = 4$ | Strehl rises monotonically up to ~$g = 0.6$ then degrades from overshoot.  Below $g = 0.2$ the loop is slow but well-damped; above $g = 0.8$ residual oscillation kicks in. |
+| **Gain 0.1 -> 0.9** at $\ell = 0.01$, $D/r_0 = 4$ | Strehl rises monotonically up to $\sim g = 0.6$ then degrades from overshoot.  Below $g = 0.2$ the loop is slow but well-damped; above $g = 0.8$ residual oscillation kicks in. |
 | **Iterations 1 -> 50** at $g = 0.5$ | Strehl crosses 0.5 by iteration 4, 0.8 by iteration 10, plateaus at 0.87-0.91 by iteration 15-20.  The plateau is the modal-fitting + DM-fitting floor. |
 | **WFS noise 0 -> 0.1 rad RMS** | Strehl plateau drops linearly with noise variance: ~0.02 Strehl per 0.01 rad² of slope noise.  Pure-integrator loops with no leak diverge for noise above ~0.03 rad RMS unless the gain is reduced. |
 
 The 0.87-0.91 plateau is the loop's **fitting error floor** — the
 combined effect of (i) the 15-mode reconstructor missing
 higher-order Zernikes, and (ii) the 11x11 DM not resolving spatial
-frequencies above $1/(2 d_{\text{act}}) = 25 \text{m}^{-1}$.
+frequencies above $1/(2 d\_{\text{act}}) = 25 \text{m}^{-1}$.
 Pushing past 0.95 Strehl requires either a denser DM or a richer
 modal basis (~40 modes for $D/r_0 = 4$).
 
@@ -1031,7 +1031,7 @@ pupil*: a $D/r_0 = 4$ system (the demo above) is looking through
 roughly $4\times4$ patches of independently-wrinkled air.  And because
 each cell needs its own correction, $D/r_0$ is also, to within a
 factor of order unity, **how many actuators (or corrected modes) you
-need across the pupil** — which is exactly the $d_{\text{act}}/r_0$
+need across the pupil** — which is exactly the $d\_{\text{act}}/r_0$
 fitting-error rule of Section 3 read from the other direction.  Want
 the loop to win?  Put roughly one actuator per $r_0$ across the
 aperture.
@@ -1063,7 +1063,7 @@ spectra are essentially identical inside the pupil.
 
 LumenAiry's [`generate_turbulence_screen`](Function-Reference) uses
 the spectral-method FFT approach: white Gaussian noise filtered by
-$\sqrt{\Phi_\phi(\kappa)}$ in the frequency domain.  The full signature
+$\sqrt{\Phi\_\phi(\kappa)}$ in the frequency domain.  The full signature
 is `generate_turbulence_screen(N, dx, r0, L0=np.inf, l0=0.0, seed=None)`.
 The output is a phase screen in radians on a pupil grid:
 

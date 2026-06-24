@@ -17,10 +17,10 @@ stochastic, broadband intensity that real detectors integrate.
 The two enabling ideas are:
 
 1. **Coherence functions**: replace the field $E$ with a
-   second-order correlation function $\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t) E^\ast(\mathbf{r}_2, t + \tau)\rangle$ that describes how
+   second-order correlation function $\Gamma(\mathbf{r}\_1, \mathbf{r}\_2; \tau) = \langle E(\mathbf{r}\_1, t) E^\ast(\mathbf{r}\_2, t + \tau)\rangle$ that describes how
    correlated the field is between two space–time points.  For a
    fully coherent monochromatic field, $\Gamma$ factorises:
-   $\Gamma = E(\mathbf{r}_1) E^\ast(\mathbf{r}_2) e^{+i\omega\tau}$.
+   $\Gamma = E(\mathbf{r}\_1) E^\ast(\mathbf{r}\_2) e^{+i\omega\tau}$.
    (The $+i\omega\tau$ sign follows directly from the definition
    $\Gamma(\tau)=\langle E(t) E^\ast(t+\tau)\rangle$ and the library's
    $\exp(-i\omega t)$ time convention: a monochromatic field
@@ -33,7 +33,7 @@ The two enabling ideas are:
    can be written as an *incoherent* sum of coherent modes (in
    space, in time, or in both).  Each mode propagates through the
    system as a deterministic field; the detector integrates
-   $|E_\mathrm{mode}|^2$ for each mode and adds the intensities.
+   $|E\_\mathrm{mode}|^2$ for each mode and adds the intensities.
    This is the *modal decomposition* of partial coherence.
 
 LumenAiry's coherence and polychromatic tools implement this
@@ -67,7 +67,7 @@ position vs. wavelength).
 
 A statistically stationary, ergodic light field carries the
 random-process structure of the source that produced it.  At two
-space–time points $(\mathbf{r}_1, t)$ and $(\mathbf{r}_2, t + \tau)$
+space–time points $(\mathbf{r}\_1, t)$ and $(\mathbf{r}\_2, t + \tau)$
 the simplest non-trivial moment is the **mutual coherence function**
 
 $$
@@ -79,12 +79,12 @@ useful normalisations follow:
 
 - The **intensity** at a point: $I(\mathbf{r}) = \Gamma(\mathbf{r}, \mathbf{r}; 0)$.
 - The **complex degree of coherence**:
-  $\gamma_{12}(\tau) = \Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) / \sqrt{I(\mathbf{r}_1) I(\mathbf{r}_2)}$,
-  with $|\gamma_{12}| \in [0, 1]$.  $|\gamma_{12}| = 1$ means
-  fully coherent between the two points; $|\gamma_{12}| = 0$ means
+  $\gamma\_{12}(\tau) = \Gamma(\mathbf{r}\_1, \mathbf{r}\_2; \tau) / \sqrt{I(\mathbf{r}\_1) I(\mathbf{r}\_2)}$,
+  with $|\gamma\_{12}| \in [0, 1]$.  $|\gamma\_{12}| = 1$ means
+  fully coherent between the two points; $|\gamma\_{12}| = 0$ means
   fully incoherent.
 
-At $\tau = 0$, $\Gamma(\mathbf{r}_1, \mathbf{r}_2; 0)$ encodes
+At $\tau = 0$, $\Gamma(\mathbf{r}\_1, \mathbf{r}\_2; 0)$ encodes
 **spatial coherence** — how correlated the field is across the
 transverse plane at one instant.  This is what determines fringe
 contrast in two-slit and Michelson interferometers and is the
@@ -100,8 +100,8 @@ $$
 \nabla_1^2 \Gamma + k^2 \Gamma = 0,\qquad \nabla_2^2 \Gamma + k^2 \Gamma = 0,
 $$
 
-with $\nabla_i^2$ acting on the $\mathbf{r}_i$ coordinate.  This
-means **$\Gamma$ propagates by the same machinery the field
+with $\nabla_i^2$ acting on the $\mathbf{r}\_i$ coordinate.  This
+means $\Gamma$ **propagates by the same machinery the field
 $E$ does** — angular spectrum, Fresnel, Fraunhofer — but with two
 copies of the propagator, one for each spatial argument.
 
@@ -112,12 +112,12 @@ one observation point and let the other roam: the correlation pattern
 you trace out diffracts and refracts through lenses and apertures just
 as a real field would.  That is why you can reuse every propagator you
 already have — you simply run it *twice*, once per leg
-$(\mathbf{r}_1, \mathbf{r}_2)$.
+$(\mathbf{r}\_1, \mathbf{r}\_2)$.
 
 **The cost of doubling the propagator.**  Running the propagator on
 each leg means the state is now a *matrix*, not a vector.  For an
 $N$-pixel transverse line that is $N^2$ complex numbers per plane;
-for a full 2-D $(\mathbf{r}_1, \mathbf{r}_2)$ pair it is $N^4$ —
+for a full 2-D $(\mathbf{r}\_1, \mathbf{r}\_2)$ pair it is $N^4$ —
 quartic in the grid size.  In a numerical setting this $O(N^4)$
 memory is rarely the practical tool, which is why we almost always
 *sample realisations* instead: draw realisations of $E$, propagate
@@ -136,7 +136,7 @@ $$
 $$
 
 The Fourier integral depends only on the **difference**
-$\Delta\mathbf{r} = \mathbf{r}_2 - \mathbf{r}_1$, so the propagated
+$\Delta\mathbf{r} = \mathbf{r}\_2 - \mathbf{r}\_1$, so the propagated
 coherence is translationally invariant in the transverse plane —
 the field becomes *statistically homogeneous* at large $z$ even
 when the source is not.  Two consequences worth committing to
@@ -148,7 +148,7 @@ memory:
   central peak of the Airy-disk-like coherence function for a
   uniform circular source).  At $\lambda = 550 \mathrm{nm}$ and
   $\theta_s = 0.01 \mathrm{rad}$ (a 1 cm bulb at 1 m), the
-  coherence length is $\approx 34 \mu$m — sub-pixel for a 5 µm
+  coherence length is $\approx 34 \mu\mathrm{m}$ — sub-pixel for a 5 µm
   camera grid.
 - A point source $\theta_s \to 0$ gives infinite coherence length
   — the canonical "fully coherent" limit recovered by every
@@ -218,7 +218,7 @@ off-diagonal terms decay over a transverse distance equal to the
 coherence length.
 
 **The 1-D restriction is deliberate.**  The full 2-D mutual
-coherence function $\Gamma(\mathbf{r}_1, \mathbf{r}_2)$ has shape
+coherence function $\Gamma(\mathbf{r}\_1, \mathbf{r}\_2)$ has shape
 $(N_y, N_x, N_y, N_x)$ — at $N = 512$ that is 270 GB of complex128
 storage, which limits practical use to $N \lesssim 128$ even on a
 32 GB workstation.  For full 2-D maps, run `mutual_coherence` per
@@ -236,9 +236,9 @@ or for a specific cross-correlation pair.
    screens).
 2. Propagate each realisation through the system independently,
    keeping the *complex* field at the observation plane.
-3. Average $E(\mathbf{r}_1) E^\ast(\mathbf{r}_2)$ over the ensemble.
+3. Average $E(\mathbf{r}\_1) E^\ast(\mathbf{r}\_2)$ over the ensemble.
 
-Variance of the estimator goes as $1/N$.  For $|\gamma_{12}|$ to
+Variance of the estimator goes as $1/N$.  For $|\gamma\_{12}|$ to
 1% accuracy in the central coherence peak, $N \gtrsim 10^4$
 realisations are typical.
 
@@ -295,7 +295,7 @@ This is the framework all microscopy and lithography rely on.
 
 If the imaging system has impulse response $h(\mathbf{r}; \alpha)$
 to an input plane wave at angle $\alpha$, the partially-coherent
-image of an object with transmittance $t(\mathbf{r}_o)$ is
+image of an object with transmittance $t(\mathbf{r}\_o)$ is
 
 $$
 I(\mathbf{r}) = \iint p(\alpha) \left| \int t(\mathbf{r}_o) e^{i k \alpha\cdot\mathbf{r}_o} h(\mathbf{r} - M \mathbf{r}_o; \alpha) d^2 r_o \right|^2 d^2\alpha,
@@ -305,7 +305,7 @@ where $p(\alpha)$ is the source intensity at angle $\alpha$
 (non-zero only inside the condenser cone) and $M$ is the imaging
 magnification.  The outer integral over $\alpha$ is the
 **incoherent** sum over source angles; the inner integral over
-$\mathbf{r}_o$ is the **coherent** propagation of one
+$\mathbf{r}\_o$ is the **coherent** propagation of one
 plane-wave-illuminated sub-image.
 
 **Isoplanatic approximation.**  Writing $h(\cdot; \alpha)$ keeps
@@ -320,7 +320,7 @@ every source point.  This is exact for a small condenser cone
 near-axial field, and degrades smoothly outside that regime.
 
 **What $\sigma$ physically means.**  The **coherence ratio**
-$\sigma = \mathrm{NA}_\mathrm{condenser}/\mathrm{NA}_\mathrm{objective}$
+$\sigma = \mathrm{NA}\_\mathrm{condenser}/\mathrm{NA}\_\mathrm{objective}$
 is just *how fat the illumination cone is compared to the lens's own
 acceptance cone*.  $\sigma \to 0$ is a single, laser-like direction:
 sharp but ringy edges, because the field interferes with itself.
@@ -333,16 +333,16 @@ In terms of $\sigma$:
 
 - $\sigma \to 0$: a single on-axis plane wave, fully coherent
   imaging.  Edges show ringing.  The coherent two-point cutoff is
-  $\lambda/(2 \mathrm{NA}_\mathrm{obj})$ (the coherent transfer
+  $\lambda/(2 \mathrm{NA}\_\mathrm{obj})$ (the coherent transfer
   function passes spatial frequencies only up to $\mathrm{NA}/\lambda$).
 - $\sigma \to \infty$: an isotropic source, fully incoherent
   imaging.  No ringing.  The incoherent cutoff is finer,
-  $\lambda/(4 \mathrm{NA}_\mathrm{obj})$ (the incoherent OTF passes
+  $\lambda/(4 \mathrm{NA}\_\mathrm{obj})$ (the incoherent OTF passes
   spatial frequencies up to $2 \mathrm{NA}/\lambda$ — twice the
   coherent cutoff, because intensity is the *autocorrelation* of the
   pupil).  Equivalently, the Rayleigh two-point resolution is
-  $0.61\lambda/\mathrm{NA}_\mathrm{obj}$ for incoherent imaging
-  vs. the *coarser* $0.77\lambda/\mathrm{NA}_\mathrm{obj}$ for
+  $0.61\lambda/\mathrm{NA}\_\mathrm{obj}$ for incoherent imaging
+  vs. the *coarser* $0.77\lambda/\mathrm{NA}\_\mathrm{obj}$ for
   coherent imaging — coherent imaging always resolves a *larger*
   (worse) minimum separation under the same criterion.
 - $\sigma \approx 0.7$: a "matched" condenser-to-objective NA
@@ -390,7 +390,7 @@ illumination angles inside the condenser cone, propagates each as
 a coherent sub-image through the prescription, and accumulates the
 intensities (each weighted by $\cos\theta$ for a uniform-radiance /
 Lambertian condenser).  Source points outside the condenser cone are
-skipped, so the actual number of evaluations is $\sim \pi/4 \cdot n_\mathrm{src}^2$ for a circular condenser.
+skipped, so the actual number of evaluations is $\sim \pi/4 \cdot n\_\mathrm{src}^2$ for a circular condenser.
 
 ### Source-grid sampling
 
@@ -403,14 +403,14 @@ quadratically.
 A rule of thumb: the source grid should resolve the **finest
 spatial-frequency component** of the object that the system
 transmits.  For an object with maximum spatial frequency
-$f_\mathrm{obj} = 1/\lambda_\mathrm{feature}$, the source grid
-should have at least $f_\mathrm{obj} / f_\mathrm{Nyquist, condenser}$ samples across the condenser cone, where
-$f_\mathrm{Nyquist, condenser} = \mathrm{NA}_\mathrm{condenser}/\lambda$.
-In practice $n_\mathrm{src} \in [9, 21]$ is enough for most
+$f\_\mathrm{obj} = 1/\lambda\_\mathrm{feature}$, the source grid
+should have at least $f\_\mathrm{obj} / f\_\mathrm{Nyquist, condenser}$ samples across the condenser cone, where
+$f\_\mathrm{Nyquist, condenser} = \mathrm{NA}\_\mathrm{condenser}/\lambda$.
+In practice $n\_\mathrm{src} \in [9, 21]$ is enough for most
 imaging scenes; high-resolution / coherent-edge artefacts may
 demand more.
 
-A useful diagnostic: increase $n_\mathrm{src}$ by $1.5\times$ and
+A useful diagnostic: increase $n\_\mathrm{src}$ by $1.5\times$ and
 check that the output image changes by less than 1% RMS.  If yes,
 you have converged.
 
@@ -544,7 +544,7 @@ source_weights = list(weights[mask].ravel())
 
 The incoherent-sum approach is computationally tractable when:
 
-- The number of source points is modest ($n_\mathrm{src} \lesssim 10^3$) — each source point is one full coherent simulation.
+- The number of source points is modest ($n\_\mathrm{src} \lesssim 10^3$) — each source point is one full coherent simulation.
 - The detector-plane intensity is the only quantity needed
   (not the full mutual coherence function).
 - The source is **spatially incoherent** — different source
@@ -552,7 +552,7 @@ The incoherent-sum approach is computationally tractable when:
   the image plane.
 
 For each source point, the propagation cost is the same as a
-single coherent simulation.  At $n_\mathrm{src} = 100$ and a
+single coherent simulation.  At $n\_\mathrm{src} = 100$ and a
 typical 5 second coherent run, the full partial-coherence image
 takes $\sim$ 8 minutes — uncomfortable but tractable for design
 sweeps.  For 10⁶ source points (continuous-source statistical
@@ -642,8 +642,8 @@ $$
 
 where $\lbrace(\lambda_i, w_i)\rbrace$ is the wavelength weighting (e.g. a
 blackbody spectrum, an LED emission curve, AM1.5 solar), and
-$E_i(x, y; z_\mathrm{image})$ is the field at the **same** image
-plane $z_\mathrm{image}$ for every wavelength.  The crucial
+$E_i(x, y; z\_\mathrm{image})$ is the field at the **same** image
+plane $z\_\mathrm{image}$ for every wavelength.  The crucial
 "same image plane" choice means each wavelength experiences its own
 **chromatic defocus** relative to the paraxial focus at the
 centroid wavelength — which is exactly what a real broadband
@@ -700,7 +700,7 @@ pitch — it is the detector-plane intensity, not a pupil quantity).
 - `info['per_wavelength_strehl']` — Strehl at each wavelength at
   the common image plane (chromatic-defocus included).
 - `info['centroid']`, `info['d4sigma']` — intensity-weighted
-  centroid and $D_{4\sigma}$ widths of the accumulated PSF.
+  centroid and $D\_{4\sigma}$ widths of the accumulated PSF.
 
 The `normalize` argument controls the output scaling:
 
@@ -724,7 +724,7 @@ miss:
 - `dy=None` lets you specify an anamorphic pixel pitch in $y$
   (defaults to `dx`).  It is threaded through the
   `'power'`-normalisation pixel area ($dx \cdot dy$) and the
-  centroid / $D_{4\sigma}$ diagnostics, so on a non-square grid you
+  centroid / $D\_{4\sigma}$ diagnostics, so on a non-square grid you
   must pass it to get the correct integrated power.
 
 ### Chromatic focal shift
@@ -755,13 +755,13 @@ reduced by an order of magnitude.
 reports is exactly what you need to choose the rest of the
 analysis: it tells you how many wavelength samples you need (so
 adjacent foci differ by less than a Rayleigh range — see "choosing
-$n_\mathrm{wavelengths}$" below) and how wide a through-focus window
+$n\_\mathrm{wavelengths}$" below) and how wide a through-focus window
 to scan.  It is the cheapest possible sanity check on whether
 chromatic blur even matters for your system.
 
 For an N-BK7 singlet with $f = 50$ mm over the O-band, the BFL
-shifts by $\sim 150 \mu$m peak-to-valley — enough to broaden the
-spot at the centroid focus by $2$–$3\times$ over the
+shifts by $\sim 150 \mu\mathrm{m}$ peak-to-valley — enough to broaden the
+spot at the centroid focus by $2$ – $3\times$ over the
 diffraction-limited spot.
 
 ### Polychromatic Strehl
@@ -904,31 +904,31 @@ efls, bfls, shift = la.chromatic_focal_shift(lens, wavelengths)
 print(f"Axial chromatic shift over O-band: {shift*1e6:.1f} um")
 ```
 
-Typical output for this geometry: monochromatic $D_{4\sigma} \approx 30 \mu$m, polychromatic $D_{4\sigma} \approx 50 \mu$m, an
-axial chromatic shift of $\approx 150 \mu$m.  The polychromatic
+Typical output for this geometry: monochromatic $D\_{4\sigma} \approx 30 \mu\mathrm{m}$, polychromatic $D\_{4\sigma} \approx 50 \mu\mathrm{m}$, an
+axial chromatic shift of $\approx 150 \mu\mathrm{m}$.  The polychromatic
 PSF is roughly $1.7\times$ broader than the monochromatic Airy
 disk, with a long-tailed core dominated by the wavelengths whose
 foci have drifted past the detector plane.
 
 Achromatic correction (replace the singlet with a cemented BK7 /
 SF2 doublet) brings the chromatic shift down by ~10×, and the
-polychromatic $D_{4\sigma}$ recovers to within $\sim 10$% of the
+polychromatic $D\_{4\sigma}$ recovers to within $\sim 10$% of the
 monochromatic limit.
 
-### Numerical recipe: choosing $n_\mathrm{wavelengths}$
+### Numerical recipe: choosing $n\_\mathrm{wavelengths}$
 
 The spectral sampling is a convergence parameter for the
 polychromatic PSF.  Too few wavelengths and the chromatic blur is
 under-sampled (the integrated PSF shows discrete-wavelength
 "ghost" peaks at the per-wavelength foci).  Too many and you pay
-$N_\lambda$ times the monochromatic cost.
+$N\_\lambda$ times the monochromatic cost.
 
 A rule of thumb: the spectral sampling should resolve the
 **chromatic-defocus PSF** at the centroid focus.  If the axial
 chromatic shift is $\Delta z$ and each wavelength has a
-diffraction-limited PSF of $D_{4\sigma, \lambda}$, then the
-fractional defocus blur is $\Delta z / z_\mathrm{Rayleigh}$ where
-$z_\mathrm{Rayleigh} \sim \lambda / \mathrm{NA}^2$.  Sample finely
+diffraction-limited PSF of $D\_{4\sigma, \lambda}$, then the
+fractional defocus blur is $\Delta z / z\_\mathrm{Rayleigh}$ where
+$z\_\mathrm{Rayleigh} \sim \lambda / \mathrm{NA}^2$.  Sample finely
 enough that adjacent wavelengths' foci differ by less than one
 Rayleigh distance:
 
@@ -936,13 +936,13 @@ $$
 n_\lambda \gtrsim \frac{\Delta z}{z_\mathrm{Rayleigh}}.
 $$
 
-For the O-band singlet above, $\Delta z \approx 150 \mu$m,
-$z_\mathrm{Rayleigh} = \lambda/(\pi \mathrm{NA}^2) \approx 42 \mu$m
-at NA $\approx 0.1$, so $n_\lambda \gtrsim 4$.  Nine samples is
+For the O-band singlet above, $\Delta z \approx 150 \mu\mathrm{m}$,
+$z\_\mathrm{Rayleigh} = \lambda/(\pi \mathrm{NA}^2) \approx 42 \mu\mathrm{m}$
+at NA $\approx 0.1$, so $n\_\lambda \gtrsim 4$.  Nine samples is
 comfortably converged.
 
 For broadband white-light analyses (400–800 nm in one shot),
-$n_\lambda \in [15, 25]$ is typical.
+$n\_\lambda \in [15, 25]$ is typical.
 
 ---
 
@@ -983,7 +983,7 @@ implementation makes choices that the user can override.
 ### A.1 The spectral source
 
 A monochromatic source at frequency $\omega$ produces a
-deterministic field $E_\omega(\mathbf{r})$ (the standard scalar
+deterministic field $E\_\omega(\mathbf{r})$ (the standard scalar
 field of preceding chapters).  A broadband source is a random
 process
 
@@ -1013,7 +1013,7 @@ the time integral), so their *intensities* add.
 ### A.2 Discretisation
 
 A continuous spectrum is replaced by a finite sample:
-$\lbrace(\lambda_i, w_i)\rbrace_{i = 1}^{N_\lambda}$ with
+$\lbrace(\lambda_i, w_i)\rbrace\_{i = 1}^{N\_\lambda}$ with
 $w_i = S(\omega_i) \Delta\omega_i$, where $\Delta\omega_i$ is the
 spectral bin width.  The discrete polychromatic PSF is
 
@@ -1043,7 +1043,7 @@ intensity**.  Three options:
   fibre-coupling calculations, where the detector plane is fixed
   by the downstream optics, not by the paraxial physics.
 
-The default is option 2: $z_\mathrm{image} =$ paraxial BFL at the
+The default is option 2: $z\_\mathrm{image} =$ paraxial BFL at the
 centroid wavelength $\bar\lambda = \sum_i w_i \lambda_i$.
 
 ### A.4 The accumulator
@@ -1054,13 +1054,13 @@ names are loop-local, not a public call sequence).  For each
 wavelength $\lambda_i$:
 
 1. Propagate the input field through the prescription:
-   $E_{\mathrm{exit},i} =$ `apply_real_lens`$(E_\mathrm{in}, \mathrm{rx}, \lambda_i, dx)$.
+   $E\_{\mathrm{exit},i} =$ `apply_real_lens` $(E\_\mathrm{in}, \mathrm{rx}, \lambda_i, dx)$.
 2. ASM-propagate to the common image plane:
-   $E_{\mathrm{image},i} =$ `angular_spectrum_propagate`$(E_{\mathrm{exit},i}, z_\mathrm{image}, \lambda_i, dx)$.
-3. Square: $I_i = |E_{\mathrm{image},i}|^2$.
-4. Accumulate: $I_\mathrm{acc} \mathrel{+}= w_i I_i$.
+   $E\_{\mathrm{image},i} =$ `angular_spectrum_propagate` $(E\_{\mathrm{exit},i}, z\_\mathrm{image}, \lambda_i, dx)$.
+3. Square: $I_i = |E\_{\mathrm{image},i}|^2$.
+4. Accumulate: $I\_\mathrm{acc} \mathrel{+}= w_i I_i$.
 
-After the loop, $I_\mathrm{acc}$ is the unnormalised polychromatic
+After the loop, $I\_\mathrm{acc}$ is the unnormalised polychromatic
 intensity.
 
 ### A.5 Per-wavelength Strehl reference
@@ -1096,9 +1096,9 @@ strehl_i = per_peak_i / peak_ref_i
 
 Three output normalisations:
 
-- `'power'` — divide $I_\mathrm{acc}$ by $\sum_{x, y} I_\mathrm{acc} \cdot dx^2$, so that the integrated power is 1.  Correct for
+- `'power'` — divide $I\_\mathrm{acc}$ by $\sum\_{x, y} I\_\mathrm{acc} \cdot dx^2$, so that the integrated power is 1.  Correct for
   encircled-energy and aperture-throughput work.
-- `'peak'` — divide by $\max I_\mathrm{acc}$, so that the peak is
+- `'peak'` — divide by $\max I\_\mathrm{acc}$, so that the peak is
   1.  Useful for PSF-shape display and Strehl-from-output checks.
 - `'none'` — keep the raw weighted sum; the absolute scale depends
   on the input field's amplitude.
@@ -1112,10 +1112,10 @@ The `info` dict returned by `polychromatic_psf` includes:
 - `centroid_wavelength` — $\sum_i w_i \lambda_i$.
 - `per_wavelength_peak` — raw peak intensity at each $\lambda_i$.
 - `per_wavelength_strehl` — peak / reference, per the §A.5 definition.
-- `centroid` — intensity-weighted $(x, y)$ of $I_\mathrm{acc}$.
-- `d4sigma` — $D_{4\sigma}$ widths $(D_x, D_y)$ of $I_\mathrm{acc}$.
+- `centroid` — intensity-weighted $(x, y)$ of $I\_\mathrm{acc}$.
+- `d4sigma` — $D\_{4\sigma}$ widths $(D_x, D_y)$ of $I\_\mathrm{acc}$.
 - `per_wavelength_psf` — full per-wavelength stack, *if*
-  `return_components=True`.  Memory-hungry: $N_\lambda \cdot N^2$
+  `return_components=True`.  Memory-hungry: $N\_\lambda \cdot N^2$
   floats.
 
 ### A.8 Polychromatic OTF / MTF
@@ -1142,6 +1142,6 @@ mtf_poly = np.abs(otf_poly)
 The polychromatic MTF rolls off **faster** than the monochromatic
 MTF — chromatic blur is a low-pass filter on the system's spatial-
 frequency response.  For diffraction-limited systems, the ratio
-$\mathrm{MTF}_\mathrm{poly} / \mathrm{MTF}_\mathrm{mono, centroid}$
+$\mathrm{MTF}\_\mathrm{poly} / \mathrm{MTF}\_\mathrm{mono, centroid}$
 at the diffraction-limited cutoff is a useful single-number
 chromatic-performance metric.

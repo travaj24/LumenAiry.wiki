@@ -321,7 +321,7 @@ Raniriharinosy, *JOSA A* 34:975, 2017).  `slant_angle` is the side-wall
 tilt from the vertical (radians); `0` reduces **bit-identically** to
 `pmm_efficiency_1d`.
 
-- **Validated range:** $0 \le$ `slant_angle` $\le \sim$75°.  Conditioning
+- **Validated range:** $0 \le$ `slant_angle` $\le \sim 75^\circ$.  Conditioning
   grows as $\sec^2(\alpha)$ at steep tilt, so very steep
   slants are harder.
 - **Cost win:** reaches converged efficiencies at ~30–70× fewer
@@ -362,7 +362,7 @@ pmm_jones_1d_slanted_segments(period, segments, n_substrate,
 
 The anisotropic-Jones slanted solvers — full $(3,3)$ tensors **in-plane
 OR out-of-plane**, binary or multi-region, normal or oblique incidence at
-any slant (validated $0 \le$ `slant_angle` $\le \sim$60°).  Returns
+any slant (validated $0 \le$ `slant_angle` $\le \sim 60^\circ$).  Returns
 `(orders, R_eff, T_eff, jones_reflection)` as `pmm_jones_1d`.
 
 The `factorization` kwarg picks the slant treatment:
@@ -415,7 +415,7 @@ orders, R, T, jones = st.set_source(0.55e-6, angle=0.2).solve()
 
 - **`add_layer(thickness, *, segments=None, eps=None, slant_angle=0.0)`**
   — append one layer.  Give exactly one of `eps` (uniform: scalar or
-  $(3,3)$) or `segments` (a `(width_fraction, eps)` list).  `slant_angle`
+  $(3,3)$ ) or `segments` (a `(width_fraction, eps)` list).  `slant_angle`
   tilts the walls (a stack may **mix** vertical and slanted layers).  Any
   `eps` slot may also be a `wl -> value` callable (dispersive; solve with
   `solve_vs_wavelength`) or a material **key** string (resolve via
@@ -829,8 +829,7 @@ grating_convergence_class(eps_quadrants) -> dict
 ```
 
 `eps_quadrants` is the four permittivities meeting at the corner, **in
-order around the vertex** $(\varepsilon_1, \varepsilon_2, \varepsilon_3,
-\varepsilon_4)$, where $(\varepsilon_1, \varepsilon_3)$ and
+order around the vertex** $(\varepsilon_1, \varepsilon_2, \varepsilon_3, \varepsilon_4)$, where $(\varepsilon_1, \varepsilon_3)$ and
 $(\varepsilon_2, \varepsilon_4)$ are the diagonal pairs (public
 $\mathrm{Im}(\varepsilon) > 0$ for loss).  Returns a dict with `type`
 (`'I'`/`'II'`/`'III'`/`'degenerate'`), `tau` (the complex singularity

@@ -27,9 +27,9 @@ $e^{-i\omega t}$ time convention throughout (see
 ## Why partial coherence
 
 Imagine watching the electric field wiggle up and down
-at two points on a wavefront, $\mathbf{r}_1$ and $\mathbf{r}_2$.  In a
+at two points on a wavefront, $\mathbf{r}\_1$ and $\mathbf{r}\_2$.  In a
 perfectly *coherent* beam the two points wiggle in lockstep forever: know
-the field at $\mathbf{r}_1$ and you know it at $\mathbf{r}_2$, for all
+the field at $\mathbf{r}\_1$ and you know it at $\mathbf{r}\_2$, for all
 time.  In a perfectly *incoherent* beam every point dances to its own
 private, uncorrelated tune: knowing one tells you nothing about its
 neighbour.  Almost all real light sits **between** these two extremes —
@@ -90,7 +90,7 @@ turbulence-ensemble averaging.
 A **Schell-model** source is the workhorse model of partial coherence.
 Its mutual coherence function factorises into a deterministic intensity
 envelope times a *shift-invariant* complex coherence kernel that depends
-only on the separation $\mathbf{r}_1 - \mathbf{r}_2$:
+only on the separation $\mathbf{r}\_1 - \mathbf{r}\_2$:
 
 $$
 J(\mathbf{r}_1, \mathbf{r}_2) = \sqrt{I(\mathbf{r}_1) I(\mathbf{r}_2)} 
@@ -194,7 +194,7 @@ factory imposes the same Gaussian coherence kernel on top of it.
 
 **Parameters that differ from the Gaussian factory**
 
-- **`intensity_profile`** *(ndarray `(N, N)`, real $\ge 0$)* — the
+- **`intensity_profile`** *(ndarray `(N, N)`, real ≥ 0)* — the
   time-averaged source intensity $I(\mathbf{r})$.  Must match the grid
   shape exactly and be non-negative.  The ensemble amplitude is
   $\sqrt{I}$.
@@ -227,7 +227,7 @@ create_annular_incoherent_source(
 
 A **spatially-incoherent ring** source — the classic off-axis annular
 illuminator used in partial-coherence imaging and lithography.  Every
-pixel inside the annulus carries an *independent* uniform-$(-\pi, \pi)$
+pixel inside the annulus carries an *independent* uniform $(-\pi, \pi)$
 random phase, so the coherence kernel is a delta function at the pixel
 scale (fully incoherent at the source plane).  The common amplitude is
 the unit-norm annular indicator function (power normalised to 1 per
@@ -266,8 +266,8 @@ ens, dx, dy, wl = la.create_annular_incoherent_source(
 
 The **mutual coherence function** (MCF) is the single
 object that *quantifies* partial coherence.  It answers one question for
-every pair of points: *"If I know the field at $\mathbf{r}_1$, how
-predictable is it at $\mathbf{r}_2$?"*  For a laser the answer is "totally
+every pair of points: "If I know the field at $\mathbf{r}\_1$, how
+predictable is it at $\mathbf{r}\_2$?"  For a laser the answer is "totally
 predictable, everywhere"; for thermal light it falls off as the two
 points separate beyond the coherence length.  Formally,
 
@@ -300,22 +300,22 @@ PartialCoherenceMCF.from_ensemble(
 
 Builds an MCF from an `(n_realizations, Ny, Nx)` ensemble and **chooses
 the storage form automatically** based on grid size — because the dense
-MCF is an $(N_\mathrm{pix} \times N_\mathrm{pix})$ matrix and grows as the
+MCF is an $(N\_\mathrm{pix} \times N\_\mathrm{pix})$ matrix and grows as the
 *fourth* power of the linear grid size:
 
 - **Dense (`J_full`)** — used when $N_y N_x \le$ `max_full_N`²
   (default `max_full_N=64`, i.e. up to $64\times64$ grids).  Stores the
-  full $(N_\mathrm{pix} \times N_\mathrm{pix})$ matrix
-  $J = \tfrac{1}{n_r} E_\mathrm{mat}^{\mathsf H} E_\mathrm{mat}$
+  full $(N\_\mathrm{pix} \times N\_\mathrm{pix})$ matrix
+  $J = \tfrac{1}{n_r} E\_\mathrm{mat}^{\mathsf H} E\_\mathrm{mat}$
   (Hermitian, positive-semidefinite).  Exact — every two-point query
   reads the matrix directly.
 - **Modal (coherent-mode / Karhunen–Loève)** — used above that size.
   Instead of the dense matrix it stores the leading $K$ **coherent
   modes** and their eigenvalues, extracted via SVD of the ensemble
-  matrix $E_\mathrm{mat}$ of shape $(n_r, N_\mathrm{pix})$ — never
+  matrix $E\_\mathrm{mat}$ of shape $(n_r, N\_\mathrm{pix})$ — never
   materialising the dense $J$.  The eigenmodes of
-  $J = \tfrac{1}{n_r} E_\mathrm{mat}^{\mathsf H} E_\mathrm{mat}$ are the
-  right-singular vectors of $E_\mathrm{mat}$ and the eigenvalues are
+  $J = \tfrac{1}{n_r} E\_\mathrm{mat}^{\mathsf H} E\_\mathrm{mat}$ are the
+  right-singular vectors of $E\_\mathrm{mat}$ and the eigenvalues are
   $s_i^2/n_r$.
 
 **Truncation knobs (modal form only):**
@@ -340,8 +340,7 @@ $$
 where the $\psi_k$ are orthonormal modes and the $\lambda_k \ge 0$ are
 their (descending) eigenvalue weights.  Physically: a partially-coherent
 beam behaves like several independent lasers fired through the same
-aperture at once.  A *coherent* beam has one dominant mode ($\lambda_1 \gg
-\lambda_{k>1}$, rank ≈ 1); a strongly *incoherent* beam spreads its
+aperture at once.  A *coherent* beam has one dominant mode ($\lambda_1 \gg \lambda_{k>1}$, rank ≈ 1); a strongly *incoherent* beam spreads its
 energy across many modes.
 
 ### Query methods
@@ -351,7 +350,7 @@ energy across many modes.
   $\sum_k \lambda_k |\psi_k(\mathbf{r})|^2$; in dense form it is
   `diag(J_full)` reshaped.
 - **`coherence_at(ix1, iy1, ix2, iy2) -> complex`** — the complex
-  coherence factor $\mu(\mathbf{r}_1, \mathbf{r}_2)$ between two grid
+  coherence factor $\mu(\mathbf{r}\_1, \mathbf{r}\_2)$ between two grid
   points.  The index convention is `(ix, iy)` = **(column, row)**, so
   `(ix=0, iy=0)` is the top-left pixel.  Returns `0` if either point has
   zero intensity.
@@ -482,8 +481,8 @@ I_focused = la.propagate_ensemble(
 
 The intensity normalisation matches the standard Wolf result: each
 realisation's $|E_k|^2$ is summed and divided by `n_realizations`, so a
-Schell-model input satisfying $\langle|E_k|^2\rangle_k = I_\mathrm{source}$
-yields $\langle|E_{\mathrm{out},k}|^2\rangle_k = I_\mathrm{partial}$ at the
+Schell-model input satisfying $\langle|E_k|^2\rangle_k = I\_\mathrm{source}$
+yields $\langle|E\_{\mathrm{out},k}|^2\rangle_k = I\_\mathrm{partial}$ at the
 output.
 
 ---
@@ -558,7 +557,7 @@ where $\mathcal{L}$ is propagation through the lens prescription (via
   (see [[Function-Reference-Prescriptions]]).
 - **`condenser_NA`** *(float, default 0.1)* — numerical aperture of the
   condenser; sets the half-angle of the illumination cone
-  ($\theta_\mathrm{max} = \arcsin(\min(\mathrm{NA}, 0.999))$).
+  ($\theta\_\mathrm{max} = \arcsin(\min(\mathrm{NA}, 0.999))$ ).
 - **`n_source_points`** *(int, default 9)* — number of directions
   sampled across the condenser pupil per axis (up to
   $n^2$ evaluations on the grid, fewer inside the circular cone).
@@ -647,7 +646,7 @@ $$
 $$
 
 which realises exactly this
-ordering ($\Gamma_{ij} = \langle E(x_i) E^\ast(x_j)\rangle$).  Note that
+ordering ($\Gamma\_{ij} = \langle E(x_i) E^\ast(x_j)\rangle$).  Note that
 `PartialCoherenceMCF.from_ensemble` instead builds
 
 $$

@@ -59,7 +59,7 @@ From the existing wiki page on this failure mode:
 
 A Fresnel zone plate focuses light to a design focal length `f` via diffraction from concentric zones.  LumenAiry exposes two flavours through a single factory:
 
-* **Binary amplitude FZP** (default).  Alternating zones transmit `1.0` or block `0.0`.  First-order efficiency ~$1/\pi^2$ ~ 10%.
+* **Binary amplitude FZP** (default).  Alternating zones transmit `1.0` or block `0.0`.  First-order efficiency $\sim 1/\pi^2$ ~ 10%.
 * **Binary phase FZP** (Rayleigh-Wood zone plate).  Alternating zones receive `0` or `pi` phase; magnitude is unity everywhere.  First-order efficiency $4/\pi^2$ ~ 40% (4x the amplitude case).
 
 **Why the phase zone plate is ~4x better.**  A binary *amplitude* zone plate throws away half the light outright -- the opaque zones simply block it -- and the half that does get through is only partly in phase, so the focus collects only ~10%.  A binary *phase* zone plate keeps **all** the light (nothing is blocked) and flips the light that *would* have arrived out of phase by $\pi$, so it now adds constructively at the focus instead of being discarded.  That recovered light is roughly the missing factor of 4 in first-order efficiency (~10% $\to$ ~40%).  When to reach for each: an amplitude FZP for the cheapest possible lithography or for X-ray optics where you cannot etch a usable phase depth; a phase FZP / kinoform whenever you *can* etch a depth and you want the throughput.

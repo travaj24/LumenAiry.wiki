@@ -383,7 +383,7 @@ $0 < a < 1$.
 - **`a_y`** *(float, optional)* — magnification along $y$; defaults to
   `a_x` (isotropic).  Pass distinct values for an anamorphic stretch.
 
-**What it does to the grid.**  On a fixed-$N$ grid the application is a
+**What it does to the grid.**  On a fixed $N$ grid the application is a
 *unitary rescale*: field values are multiplied by
 $\sqrt{a_x a_y}$ and the announced pitch contracts,
 
@@ -421,7 +421,7 @@ field's **angular spectrum** — its near field has become its far
 field.  Each spatial frequency in the input lands at a distinct point
 in the output, so a Fourier filter (place a mask in that plane) acts
 directly on the beam's *directions* rather than its positions.  In ABCD
-terms the $2f$–lens–$2f$ geometry is the anti-diagonal
+terms the 2f-lens-2f geometry is the anti-diagonal
 
 $$
 \mathtt{FourierTransform}(f) =
@@ -441,7 +441,9 @@ full geometry yields the *pure* scaled optical Fourier transform with
 ABCD on *both* the matrix and the field).  If you instead want the
 single-lens back-focal-plane shortcut — which *does* carry an
 output-plane quadratic phase and whose ABCD is
-$\bigl(\begin{smallmatrix}1 & f \\ -1/f & 0\end{smallmatrix}\bigr)$,
+
+$$\bigl(\begin{smallmatrix}1 & f \\ -1/f & 0\end{smallmatrix}\bigr)$$
+
 not the anti-diagonal — compose it explicitly as
 `ThinLens(f) * FreeSpace(f)` (recall `*` applies the right factor
 first, so this drifts one focal length *then* applies the lens; its
@@ -556,7 +558,7 @@ thicknesses (see [[Function-Reference-Prescriptions]]).
 operator chain: one [`ThinLens`](#thinlens) per refractive surface
 (with paraxial power $\phi = (n_2 - n_1)/R$, so $f = 1/\phi$) and one
 [`FreeSpace`](#freespace) per thickness gap (using the **reduced
-thickness** $d_\mathrm{eff} = t / n$ in glass).  The result is a
+thickness** $d\_\mathrm{eff} = t / n$ in glass).  The result is a
 `CompositeOperator` whose `.abcd` matches the ground-truth
 `system_abcd(surfaces, wavelength)` to $< 10^{-12}$ absolute on
 representative singlet / doublet / telephoto prescriptions.

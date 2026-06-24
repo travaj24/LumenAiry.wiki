@@ -253,9 +253,9 @@ matching the QWP-at-45° → RHCP behaviour in §1.
 **Physically**, a waveplate is a slab of birefringent crystal whose
 "fast" axis lets one polarization component slip slightly ahead of the
 other.  The matrix reads right-to-left as a three-step recipe: rotate
-the field into the crystal's own axis frame ($R(-\theta)$), delay the slow
-component relative to the fast one by $\phi$ ($\mathrm{diag}(1, e^{-i\phi})$), then
-rotate back out to the lab frame ($R(\theta)$).  Concretely:
+the field into the crystal's own axis frame ($R(-\theta)$ ), delay the slow
+component relative to the fast one by $\phi$ ($\mathrm{diag}(1, e^{-i\phi})$ ), then
+rotate back out to the lab frame ($R(\theta)$ ).  Concretely:
 
 - A **quarter-wave plate** ($\phi = \pi/2$) with its fast axis at 45° turns
   linear light into circular — the two components, started in phase,

@@ -8,8 +8,8 @@ tool** for cases where ASM is undersampled — specifically when
 bandwidth of the source, or (b) the geometry has multiple stops /
 vignetting features that grid-based ASM has trouble resolving
 without an extreme `dx`.  In the well-sampled regime ASM is exact
-to numerical precision (~$10^{-15}$ rel) while HFPI is
-Monte-Carlo-noise-limited at $1/\sqrt{N_\mathrm{paths}}$ (~$10^{-4}$
+to numerical precision ($\sim 10^{-15}$ rel) while HFPI is
+Monte-Carlo-noise-limited at $1/\sqrt{N_\mathrm{paths}}$ ($\sim 10^{-4}$
 at $N = 10^8$); use ASM whenever it is well-sampled.
 
 This subsystem actually ships **two distinct algorithm families**
@@ -156,8 +156,7 @@ sampled paths binned into each output pixel.
 > Consequently the returned field has the correct **phase / contrast
 > structure** but an **arbitrary absolute amplitude** (see the
 > caveat at the top of the page).  An earlier version of this page
-> quoted a closed-form weight $\tfrac{1}{(i\lambda)^{n/2}}\cdot
-> \tfrac{e^{ikL}}{\sqrt{z_1\cdots z_n}}\cdot\tfrac{1}{p}$; that is
+> quoted a closed-form weight $\tfrac{1}{(i\lambda)^{n/2}}\cdot > \tfrac{e^{ikL}}{\sqrt{z_1\cdots z_n}}\cdot\tfrac{1}{p}$; that is
 > *not* what the code computes and is documented here only to retire
 > it.
 

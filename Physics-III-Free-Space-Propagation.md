@@ -67,7 +67,7 @@ support of the field.  This is the regime where you need either
 **band-limited ASM** (Matsushima-Shimobaba 2009) or **Scalable ASM**
 (Heintzmann-Loetgering-Wechsler 2023).
 
-*Intuition - $Q$ is a sampling-budget gauge.*  Of the three numbers
+*Intuition* — $Q$ is a sampling-budget gauge.  Of the three numbers
 $Q$ is the most abstract, so picture it this way.  The ASM transfer
 function is a chirp whose phase winds faster and faster toward the
 spectrum edge; $Q$ measures how many $2\pi$ twists fall between two
@@ -181,7 +181,7 @@ manual choice:
   larger of $N_y, N_x$ as the conservative bound.  If your
   beam is strongly anisotropic, evaluate per-axis $Q$ manually
   and consider running the MFT variants with explicit
-  $dx_\text{out}$ on each axis.
+  $dx\_\text{out}$ on each axis.
 
 * **Tilted *and* far field** (large carrier *and* $F < 0.1$).
   `angular_spectrum_propagate_tilted` carries the demodulated
@@ -232,7 +232,7 @@ This is **exact** within scalar diffraction theory.  No paraxial
 approximation, no Fresnel approximation, no small-angle assumption.
 It handles a 0.1 degree tilt and a 60 degree marginal ray with equal
 fidelity.  The only fundamental limit is grid sampling: the FFT only
-sees plane waves with $|f_{x,y}| < 1/(2 dx)$, so you must choose
+sees plane waves with $|f\_{x,y}| < 1/(2 dx)$, so you must choose
 `dx` fine enough to resolve the highest spatial frequencies you care
 about.
 
@@ -301,7 +301,7 @@ E_out, H = la.angular_spectrum_propagate(
 # H is the (Ny, Nx) complex transfer function actually applied.
 ```
 
-**Cost.**  Two 2-D FFTs ($O(N^2 \log N)$) and one elementwise
+**Cost.**  Two 2-D FFTs ($O(N^2 \log N)$ ) and one elementwise
 multiply by the cached transfer function $H$.  On 4096^2 grids with
 pyFFTW + 24 threads, expect ~150 ms; with CuPy on an A6000, ~10 ms.
 
@@ -383,7 +383,7 @@ producing the field on a different output grid.
 This three-line sketch loses the Green's-function step; **the
 full derivation lives in [Appendix A](#appendix-a-deriving-fresnel-from-asm)**
 of this chapter, which expands the square root to the next order
-and traces through to the spatial-domain $h_{\text{Fresnel}}(x, y; z) = e^{i k z}/(i \lambda z) \cdot e^{i k(x^2+y^2)/(2z)}$ form
+and traces through to the spatial-domain $h\_{\text{Fresnel}}(x, y; z) = e^{i k z}/(i \lambda z) \cdot e^{i k(x^2+y^2)/(2z)}$ form
 used throughout.  Other chapters that need the Fresnel kernel
 ([Physics IV](Physics-IV-Lenses-and-Refraction) §1 for thin-lens
 contrast, [Theory-and-Conventions](Theory-and-Conventions) §5 for
@@ -396,7 +396,7 @@ Combining the two transforms with the quadratic chirp,
 
 $$E(x_2, y_2; z) = \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)} \iint E(x_1, y_1; 0) e^{i k (x_1^2 + y_1^2)/(2z)} e^{-i 2\pi (f_{x_2} x_1 + f_{y_2} y_1)} dx_1 dy_1,$$
 
-with $(f_{x_2}, f_{y_2}) = (x_2, y_2)/(\lambda z)$.  This is the
+with $(f\_{x_2}, f\_{y_2}) = (x_2, y_2)/(\lambda z)$.  This is the
 classical Fresnel integral, and the FFT evaluates exactly this
 expression with $(x_2, y_2)$ on the **rescaled grid**
 
@@ -455,7 +455,7 @@ chirp multiply.  About half the wall-time of ASM.
 
 **Grid rescaling subtlety.**  At a typical 4096^2 grid, $dx = 1$ um,
 $\lambda = 1550$ nm, $z = 100$ mm, the output pitch is
-$dx_{\text{out}} = 38$ um.  The output grid covers $\sim 155$ mm of
+$dx\_{\text{out}} = 38$ um.  The output grid covers $\sim 155$ mm of
 physical space.  This is great if your beam has diverged to fill
 that, terrible if you just wanted to know the field inside a 1 mm
 window (use `la.fresnel_propagate_mft` for that - Section 8).
@@ -692,10 +692,10 @@ SAS.
 
 Standard ASM assumes the field's spatial spectrum is centred on
 $(f_x, f_y) = (0, 0)$.  In the band-limit window
-$|f_{x,y}| < L_{x,y}/(2\lambda|z|)$ that means propagation efficiency
+$|f\_{x,y}| < L\_{x,y}/(2\lambda|z|)$ that means propagation efficiency
 falls off as the beam tilts away from on-axis: a beam with a strong
 *carrier* (mean propagation angle off-axis) puts most of its spectral
-content near $(f_{x,c}, f_{y,c}) = (\sin\theta_x/\lambda, \sin\theta_y/\lambda)$, and the on-axis band-limit window doesn't
+content near $(f\_{x,c}, f\_{y,c}) = (\sin\theta_x/\lambda, \sin\theta_y/\lambda)$, and the on-axis band-limit window doesn't
 overlap the beam at all.  You end up zeroing the propagating field
 entirely, or - if you turn off the band-limit - aliasing the off-
 axis content into nonsense.
@@ -721,11 +721,11 @@ The shifted ASM transfer function is
 $$H_{\text{tilted}}(f_x, f_y; z) = \exp \left(i z \sqrt{k^2 - (2\pi(f_x + f_{x,0}))^2 - (2\pi(f_y + f_{y,0}))^2}\right),$$
 
 which acknowledges that the baseband sample at $f_x = 0$ corresponds
-to the original spectral location $f_x = f_{x,0}$.  Apply the
+to the original spectral location $f_x = f\_{x,0}$.  Apply the
 Matsushima-Shimobaba band-limit to the **baseband** spectrum (the
 demodulated beam's actual support, centred at zero) - the carrier
 shift is baked into $H$ so the bandlimit window is on $|f_x|$, not on
-$|f_x + f_{x,0}|$.  Finally remodulate:
+$|f_x + f\_{x,0}|$.  Finally remodulate:
 
 $$E(x, y; z) = E_{\text{prop,demod}}(x, y; z) e^{+i 2\pi (f_{x,0} x + f_{y,0} y)}.$$
 
@@ -813,10 +813,10 @@ with the precompensation
 
 $$\Delta H(f_x, f_y; z) = W(f_x, f_y; z) \exp \left(i k z \left[\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2} - \left(1 - \tfrac{1}{2}(\lambda f_x)^2 - \tfrac{1}{2}(\lambda f_y)^2\right)\right]\right).$$
 
-The bracketed term is exactly $k_z(f_x, f_y) - k_{z,\text{paraxial}}(f_x, f_y)$
+The bracketed term is exactly $k_z(f_x, f_y) - k\_{z,\text{paraxial}}(f_x, f_y)$
 divided by $k$ - the residual the paraxial expansion misses.
 
-*Intuition - $\Delta H$ is the phase screen Fresnel forgot.*  Fresnel
+*Intuition* — $\Delta H$ is the phase screen Fresnel forgot.  Fresnel
 keeps only the first two terms of the $\sqrt{ \cdot }$; SAS computes
 the **full** square root, subtracts the Fresnel two-term version, and
 stamps the leftover phase ($\Delta H$) onto the spectrum *before*
@@ -832,7 +832,7 @@ sampling inequalities hold for *both* the ASM and Fresnel pieces:
 
 $$W = \left\lbrace (f_x, f_y) : \frac{(\lambda f_x)^2 \left(1 + t_x^2\right)}{t_x^2} + (\lambda f_y)^2 \le 1 \text{and the } x \leftrightarrow y \text{ analogue}\right\rbrace,$$
 
-with $t_x = L_{\text{pad}}/(2z) + |\lambda f_x|$ and $L_{\text{pad}} = pad \cdot N \cdot dx$ the padded grid extent.  The output grid pitch
+with $t_x = L\_{\text{pad}}/(2z) + |\lambda f_x|$ and $L\_{\text{pad}} = pad \cdot N \cdot dx$ the padded grid extent.  The output grid pitch
 is
 
 $$\boxed{ dx_{\text{out}} = \frac{\lambda z}{pad \cdot N \cdot dx} }$$
@@ -840,7 +840,7 @@ $$\boxed{ dx_{\text{out}} = \frac{\lambda z}{pad \cdot N \cdot dx} }$$
 which is the Fresnel rescaling on the padded grid - exactly the
 grid the diverged beam is supposed to live on.
 
-The closed-form $z_{\text{limit}}$ in the original paper bounds the
+The closed-form $z\_{\text{limit}}$ in the original paper bounds the
 distance for which $W$ is still wide enough to keep the propagating
 modes; beyond it, SAS reduces to plain Fresnel with the usual far-
 field error.
@@ -887,7 +887,7 @@ grid ratio is
 
 $$Q = 1550\text{e-9} \cdot 1 / (1024 \cdot (1\text{e-6})^2) \approx 1.5\times 10^3.$$
 
-Plain ASM needs $N \sim 30$k.  SAS at $N = 1024$, $pad = 2$ gives a pitch
+Plain ASM needs $N \sim 30k$.  SAS at $N = 1024$, $pad = 2$ gives a pitch
 
 $$dx_{\text{out}} = 1550\text{e-9} \cdot 1 / (2 \cdot 1024 \cdot 1\text{e-6}) = 0.76$$
 
@@ -909,8 +909,8 @@ view the divergent far field.
 All three of ASM, Fresnel, and Fraunhofer evaluate a Fourier
 transform somewhere in their pipeline.  The FFT is fast but
 inflexible: it samples the transform on a grid determined entirely
-by the input grid ($dx_\text{out} = \lambda z/(N \cdot dx_\text{in})$ for Fresnel-style;
-$dx_\text{out} = dx_\text{in}$ for ASM).  Often that's the wrong sampling.
+by the input grid ($dx\_\text{out} = \lambda z/(N \cdot dx\_\text{in})$ for Fresnel-style;
+$dx\_\text{out} = dx\_\text{in}$ for ASM).  Often that's the wrong sampling.
 
 *Intuition - the FFT is a fixed-zoom lens; the MFT is a zoom lens.*
 The FFT always samples the focal plane at one specific magnification
@@ -948,17 +948,17 @@ the FT directly:
 
 $$F(x_2, y_2) = \sum_{n_y = 0}^{N_y - 1}\sum_{n_x = 0}^{N_x - 1} E[n_y, n_x] e^{-i 2\pi \alpha_x (n_x - N_x/2)(k_x - k_{c,x})} e^{-i 2\pi \alpha_y (n_y - N_y/2)(k_y - k_{c,y})}$$
 
-with $\alpha_{x,y} = dx_{\text{in}} \cdot dx_{\text{out}} / (\lambda z)$,
-$k_{c,x} = N_{\text{out},x}/2 - x_c/dx_{\text{out}}$ (and the $y$
+with $\alpha\_{x,y} = dx\_{\text{in}} \cdot dx\_{\text{out}} / (\lambda z)$,
+$k\_{c,x} = N\_{\text{out},x}/2 - x_c/dx\_{\text{out}}$ (and the $y$
 analogue), and $(x_c, y_c)$ the physical centre of the output grid.
 
-Naively this costs $O(N_{\text{in}}^2 N_{\text{out}}^2)$ - feasible
+Naively this costs $O(N\_{\text{in}}^2 N\_{\text{out}}^2)$ - feasible
 for tiny output grids but prohibitive for arbitrary zoom.  The
 **Bluestein chirp-Z transform** rewrites the sum as a convolution and
 evaluates it via zero-padded FFT in $O((N + M)\log(N + M))$ per axis
-(where $N = \max(N_{\text{in}}, N_{\text{out}})$ and $M$ is the
+(where $N = \max(N\_{\text{in}}, N\_{\text{out}})$ and $M$ is the
 padded FFT length).  In practice this is comparable to ASM cost for
-$N_{\text{out}} \sim N_{\text{in}}$, and substantially cheaper than
+$N\_{\text{out}} \sim N\_{\text{in}}$, and substantially cheaper than
 zero-padding the input until the natural FFT grid lands where you
 want.
 
@@ -1011,8 +1011,8 @@ E_airy = la.fraunhofer_propagate_mft(
 # array at 0.38 um/pix - vastly over-sampled for the same physics.
 ```
 
-**Cost.**  Two padded FFTs at $\sim N_{\text{in}} + N_{\text{out}}$
-size per axis.  For typical pupil-to-focal zoom $\sim N_{\text{in}}$
+**Cost.**  Two padded FFTs at $\sim N\_{\text{in}} + N\_{\text{out}}$
+size per axis.  For typical pupil-to-focal zoom $\sim N\_{\text{in}}$
 dominates and the call is comparable in time to a single full-size
 FFT.
 
@@ -1032,7 +1032,7 @@ This is a useful unit test before relying on a focal-zoom result.
 The MFT variants change the *output* pitch inside the propagation, but
 sometimes you have a field on one grid and need it on another grid
 *before* the next step - e.g. feeding a Fresnel output (pitch
-$\lambda z/(N dx)$) into an ASM step that expects a particular pitch,
+$\lambda z/(N dx)$ ) into an ASM step that expects a particular pitch,
 or vice versa.  `la.resample_field(E_in, dx_in, dx_out, N_out=None,
 order=3)` is the grid-bridge helper: it interpolates both amplitude
 and phase (via `scipy.ndimage.map_coordinates`) onto a new pitch and
@@ -1342,7 +1342,7 @@ inverse Fourier transform) is
 
 $$h_{\text{Fresnel}}(x, y; z) = \frac{e^{i k z}}{i \lambda z} e^{i k (x^2 + y^2)/(2z)}.$$
 
-Convolving the input field with $h_{\text{Fresnel}}$ and expanding
+Convolving the input field with $h\_{\text{Fresnel}}$ and expanding
 the $(x_2 - x_1)^2$ binomial gives the single-FFT Fresnel formula in
 Section 3:
 
@@ -1353,7 +1353,7 @@ gives Fraunhofer.
 
 The next correction, $-(1/8) u^2$, contributes the leading
 non-paraxial phase error.  Its magnitude scales as
-$\pi \lambda z (\lambda f)^4 / 8$; for the marginal ray of a NA-$\theta$
+$\pi \lambda z (\lambda f)^4 / 8$; for the marginal ray of a NA $\theta$
 beam this is $\pi z \theta^4 / (8 \lambda)$.  Requiring this leftover
 phase to stay below ~1 radian, $\pi z \theta^4 / (8\lambda) \lesssim 1$,
 gives the validity boundary $z \theta^4 \lesssim 8\lambda/\pi$ that
@@ -1377,7 +1377,7 @@ the continuous one, we need $|\Delta\phi_x| < \pi$:
 $$\frac{2 z \lambda |f_x|}{\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2}} < N dx = L_x.$$
 
 In the *paraxial* limit (relevant because the worst-case mode is
-the highest-$f_x$ propagating mode, which is far from evanescent)
+the highest $f_x$ propagating mode, which is far from evanescent)
 the denominator is ~1 and we get
 
 $$|f_x| < \frac{L_x}{2 \lambda z}.$$

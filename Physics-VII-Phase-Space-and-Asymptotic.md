@@ -69,7 +69,7 @@ is
 $$W(x, k_x; z) = \int E(x + \xi/2, y; z) E^\ast(x - \xi/2, y; z) e^{-i k_x \xi} d\xi.$$
 
 The 2-D version takes a 2-D Wigner transform in both transverse
-coordinates; we'll write it as $W(\mathbf x, \mathbf k_\perp; z)$
+coordinates; we'll write it as $W(\mathbf x, \mathbf k\_\perp; z)$
 when the full notation matters.  $W$ is real-valued (not
 generally positive), and it has two satisfying marginals:
 
@@ -92,7 +92,7 @@ one angular frequency, uniform in space.  A point source at the
 origin has $W(x, k_x) = \delta(x)$ -- all angular content,
 localised in space.  A Gaussian beam has a 2-D Gaussian Wigner
 distribution centred on its position and tilt, with the
-$\sigma_x \sigma_{k_x} = 1/2$ uncertainty bound on the eigenvalues
+$\sigma_x \sigma\_{k_x} = 1/2$ uncertainty bound on the eigenvalues
 of its covariance matrix.
 
 Geometric rays correspond to *delta functions in phase space*: a
@@ -132,7 +132,7 @@ no sequence of lenses and gaps can shrink that area, only re-shape
 it.
 
 For a thin lens of focal length $f$, the Wigner distribution
-undergoes a *shear in $k$*:
+undergoes a *shear* in $k$:
 
 $$W_\mathrm{new}(x, k_x) = W_\mathrm{old}(x, k_x + k x / f).$$
 
@@ -211,7 +211,7 @@ the wave answer in the right neighbourhood of a caustic.
 
 ### The Jacobian of the ray map
 
-Pick a source point $\mathbf s_1 = (s_{1x}, s_{1y})$ on the object
+Pick a source point $\mathbf s_1 = (s\_{1x}, s\_{1y})$ on the object
 plane.  As you sweep the input direction cosine $\mathbf v_1$ over
 the entrance pupil, the system maps $(\mathbf s_1, \mathbf v_1)$ to
 an output position $\mathbf s_2(\mathbf s_1, \mathbf v_1)$ on a
@@ -335,8 +335,8 @@ genuinely a sum over two branches, and per-pixel OPL is not the
 right object to compute.  The right object is the *Maslov integral*
 defined once in Section 3 (Eq. "Maslov integral"), in which the
 integration runs over the exit direction cosine $\mathbf v_2$ and
-the Jacobian is the Maslov-coordinate $\det \mathbf J_v =
-\det(\partial \mathbf s_1/\partial \mathbf v_2)$; that integrand is
+the Jacobian is the Maslov-coordinate
+$\det \mathbf J_v = \det(\partial \mathbf s_1/\partial \mathbf v_2)$; that integrand is
 smooth through the caustic.  See the next section for the change of
 variables that makes this so.
 
@@ -468,8 +468,8 @@ and re-evaluates on a coarse grid.
 The fit is built by:
 
 1. Trace a 4-D grid of rays on Chebyshev nodes in
-   $(s_{1x}, s_{1y}, v_{1x}, v_{1y})$ through the prescription.
-2. Record the per-ray $(s_{2x}, s_{2y}, v_{2x}, v_{2y}, \Phi)$ at
+   $(s\_{1x}, s\_{1y}, v\_{1x}, v\_{1y})$ through the prescription.
+2. Record the per-ray $(s\_{2x}, s\_{2y}, v\_{2x}, v\_{2y}, \Phi)$ at
    the exit plane.
 3. Normalise the observed $\mathbf s_2$ and $\mathbf v_2$ ranges
    to $[-1, 1]^4$.
@@ -500,15 +500,14 @@ well-conditioned refractive design.
 
 Once the fit is in hand, the **Maslov integral** (the boxed equation
 in *The fix: change coordinates* above, same convention -- $\Phi$ in
-waves, Jacobian $\mathbf J_v = \partial \mathbf s_1/\partial
-\mathbf v_2$) is quadratured on a uniform $\mathbf v_2$ grid
-(Tukey-windowed for clean edges, default $n_{v_2} = 32$ per axis).
+waves, Jacobian $\mathbf J_v = \partial \mathbf s_1/\partial \mathbf v_2$) is quadratured on a uniform $\mathbf v_2$ grid
+(Tukey-windowed for clean edges, default $n\_{v_2} = 32$ per axis).
 At each output pixel:
 
 1. Evaluate $\mathbf s_1$ and $\Phi$ on the $\mathbf v_2$ grid using
    the polynomial fit.
 2. Evaluate the Jacobian $\det \mathbf J_v = \det (\partial \mathbf s_1 / \partial \mathbf v_2)$ from the analytic derivatives of the same fit.
-3. Bilinearly interpolate $E_{\rm in}$ at the $\mathbf s_1$ samples.
+3. Bilinearly interpolate $E\_{\rm in}$ at the $\mathbf s_1$ samples.
 4. Sum the integrand with Tukey weighting.
 
 This is implemented in `apply_real_lens_maslov` (note that
@@ -567,7 +566,7 @@ diffraction-limited focal regions.
 ### Worked example: Maslov recovers an on-axis caustic where ASM aliases
 
 Consider a fast singlet ($f = 25$ mm, aperture 10 mm, f/2.5) used
-at infinite conjugate.  Place a $\lambda = 1.31~\mu$m plane wave on
+at infinite conjugate.  Place a $\lambda = 1.31~\mu\mathrm{m}$ plane wave on
 its entrance pupil and propagate to the geometric focal plane.
 
 > **Foot-gun callout -- `make_singlet` conjugate / thickness
@@ -634,11 +633,11 @@ Typical numerical observations at this grid:
   diffraction structure.  Maslov should agree with it to within the
   polynomial-fit accuracy.  (For contrast, run a plain ASM
   `la.propagate_through_system(E_in, [<lens element dict>], wavelength,
-  dx)` at this $dx = 19.5~\mu$m and you will see it *under-sample*
+  dx)` at this $dx = 19.5~\mu\mathrm{m}$ and you will see it *under-sample*
   the f/2.5 focusing cone -- the highest spatial frequency in the
   focusing wavefront exceeds $\pi / dx$, the back-FFT aliases part
   of the focal energy outside the spot, and the peak reports
-  2-5$\times$ low.  Note that `propagate_through_system` takes an
+  2-5 $\times$ low.  Note that `propagate_through_system` takes an
   *elements list* and `dx` in that order, and returns
   `(E_out, intermediates)` -- it is not a prescription-dict call.)
 * `apply_real_lens_traced` runs Newton iteration per output pixel.
@@ -649,7 +648,7 @@ Typical numerical observations at this grid:
 * `apply_real_lens_maslov` evaluates the integral correctly: it
   captures the Airy core, the first dark ring, and the diffraction
   Strehl that a well-sampled ASM would predict.  Refine the
-  comparison ASM grid to $dx = 5~\mu$m and it converges onto the
+  comparison ASM grid to $dx = 5~\mu\mathrm{m}$ and it converges onto the
   Maslov / HF-direct answer.
 
 This is the textbook example.  In practice the cleanest validation
@@ -666,7 +665,7 @@ When you only need the *leading-order* closed form -- the same
 Wick-moment / LG-tensor evaluation that powers `LGAberrationMerit`
 and the `method='asymptotic'` HF path -- call
 `propagate_modal_asymptotic` directly on a `CanonicalPolyFit`.  It
-is $\sim 10^3$-$10^4\times$ faster per output evaluation than the
+is $\sim 10^3$ $10^4\times$ faster per output evaluation than the
 quadrature, which is why it is the design-loop primitive:
 
 ```python
@@ -687,7 +686,7 @@ E_lg = la.propagate_modal_asymptotic(
 ```
 
 With its default `source_amplitudes=None` / `pupil_amplitudes=None`
-the source is a single $\mathrm{LG}_{0,0}$ Gaussian and the pupil a matched
+the source is a single $\mathrm{LG}\_{0,0}$ Gaussian and the pupil a matched
 soft aperture -- the on-axis diffraction-limited beam.  Supply
 `source_amplitudes={(p, ell): amp}` to inject named-aberration LG
 content.  `s2_grid_x` / `s2_grid_y` are keyword-only and required.
@@ -755,13 +754,13 @@ the input grid, with on-axis amplitude equal to the input field
 value at that pixel and waist set to $w_0 =$ (waist_factor) $\times dx$.
 Each beamlet has:
 
-* A base position $\mathbf r_i = (x_i, y_i, z_{\rm in})$.
-* A base direction $\hat{\mathbf k}_i$ -- typically $+\hat z$ for
+* A base position $\mathbf r_i = (x_i, y_i, z\_{\rm in})$.
+* A base direction $\hat{\mathbf k}\_i$ -- typically $+\hat z$ for
   an on-axis input.
-* A complex beam parameter $Q_i = 1/q_i$ with $q_i = -i z_{R, i}$,
+* A complex beam parameter $Q_i = 1/q_i$ with $q_i = -i z\_{R, i}$,
   $z_R = \pi w_0^2 / \lambda$ (the Rayleigh range).
 * A complex on-axis amplitude $A_i$ proportional to
-  $E_{\rm in}(\mathbf r_i)$ times the pixel area divided by the
+  $E\_{\rm in}(\mathbf r_i)$ times the pixel area divided by the
   beamlet's transverse normalisation.
 
 In LumenAiry, this is
@@ -879,12 +878,12 @@ GBD's strengths are deterministic, fast on smooth systems, and
 beamlet remains a Gaussian after propagation regardless of how the
 output grid samples it.  Its weakness is hard apertures: a
 beamlet's transverse profile extends beyond any sharp boundary,
-so a beamlet sitting at the aperture edge spills over by ~$w_0$.
+so a beamlet sitting at the aperture edge spills over by $\sim w_0$.
 ASM and HFPI (Section 5) handle that case better.
 
 ### Knobs and trade-offs
 
-* `waist_factor` -- ratio of beamlet 1/$e^2$ to grid pitch.  Larger
+* `waist_factor` -- ratio of beamlet $1/e^2$ to grid pitch.  Larger
   values give more overlap (smoother reconstruction, slower)
   but blur sharp features.  Default 1.0 is a good starting point.
 * `sample_step` -- one beamlet per $N$-th pixel.  Larger $N$ is
@@ -984,15 +983,15 @@ Each path has:
   on a uniform grid with pixel area $dx^2$; LumenAiry does NOT
   apply intensity-proportional importance sampling by default —
   see note below).
-* A starting direction $\hat{\mathbf k}_i$ (sampled uniformly in
+* A starting direction $\hat{\mathbf k}\_i$ (sampled uniformly in
   the forward hemisphere, optionally restricted to a cone).
-* A complex weight $w_i = E_{\rm in}(\mathbf r_i) \cdot \cos\theta_i \cdot dx^2$ corresponding to uniform sampling at pixel area
+* A complex weight $w_i = E\_{\rm in}(\mathbf r_i) \cdot \cos\theta_i \cdot dx^2$ corresponding to uniform sampling at pixel area
   $dx^2$.  This is **not** an importance-sampled Monte-Carlo
   estimator; the per-path weight matches the area element of the
   underlying Huygens integral, so summing $w_i e^{ikr_i}$ over
   paths recovers the integral discretisation directly.  If you
-  want true importance sampling ($p(r) \propto |E_{\rm in}(r)|^2$),
-  the unbiased weight becomes $w_i = (Z/|E_{\rm in}(r_i)|) e^{i\phi_i} \cos\theta_i$
+  want true importance sampling ($p(r) \propto |E\_{\rm in}(r)|^2$),
+  the unbiased weight becomes $w_i = (Z/|E\_{\rm in}(r_i)|) e^{i\phi_i} \cos\theta_i$
   with $Z$ the input-field power — that variant is on the
   HFPI module's roadmap but not in 4.7.
 * An accumulated optical path length, updated as the path
@@ -1026,12 +1025,12 @@ receiver point scales as
 $$\sigma_I(\mathbf s_2) \sim \frac{1}{\sqrt{n_{\rm paths}}}.$$
 
 Typical numbers for the canonical 1 mm aperture at 50 mm / 50 mm
-geometry: 1% intensity error at $n_{\rm paths} \approx 5 \times 10^7$.
+geometry: 1% intensity error at $n\_{\rm paths} \approx 5 \times 10^7$.
 For finer apertures or longer propagation legs, the per-path
 amplitude variance is larger, so more paths are needed.  For
 single-point-output computations (e.g. Strehl at one pixel),
-~$10^5$ paths often suffice; for full $256 \times 256$ output
-fields, $10^7$-$10^8$ is the usual budget.
+$\sim 10^5$ paths often suffice; for full $256 \times 256$ output
+fields, $10^7$ $10^8$ is the usual budget.
 
 The convergence is slow ($1/\sqrt{N}$) compared to ASM
 (deterministic, no Monte Carlo noise) and even slower than GBD,
@@ -1125,7 +1124,7 @@ strong-aberration-or-non-stationary-phase regime.
 
 Beyond NA $\sim 0.6$ the scalar approximation breaks: at a tight
 focus the field is genuinely a *vector* (the $E_z$ longitudinal
-component is no longer negligible and the $x$/$y$ components mix),
+component is no longer negligible and the $x$ / $y$ components mix),
 and the Debye-Wolf / Richards-Wolf integral is the correct model.
 The library ships this natively -- there is no need to reach for an
 outside solver:
@@ -1156,7 +1155,7 @@ quality metrics `la.strehl_vector(Ex, Ey, Ez=None, reference=...)`
 and `la.coupling_efficiency_vector(...)`.  Note the Richards-Wolf
 scalar prefactor is $- i k/(2\pi f) e^{+ikf}$ (so the on-axis
 amplitude scales as $1/f$ and carries phase $+ikf$), and the focal
-pitch is FFT-fixed at $\lambda f / (N_\text{focal} dx_\text{pupil})$
+pitch is FFT-fixed at $\lambda f / (N\_\text{focal} dx\_\text{pupil})$
 regardless of any `dx_focal` you pass (that argument only relabels
 the axes).  These live in `lumenairy.propagators.vector_diffraction`
 and `lumenairy.propagators.vectorial_hfpi`; see
@@ -1490,7 +1489,7 @@ this section.
 Consider scalar wave propagation through an arbitrary optical
 system characterised by its index profile $n(\mathbf x, z)$.  The
 field $\psi(\mathbf x, z)$ satisfies the Helmholtz equation, and
-the propagator from source plane $z = 0$ to image plane $z = z_{\rm img}$
+the propagator from source plane $z = 0$ to image plane $z = z\_{\rm img}$
 is the Green's function
 
 $$\psi(\mathbf s_2, z_{\rm img}) = \int G(\mathbf s_2, \mathbf s_1) \psi(\mathbf s_1, 0) d^2 \mathbf s_1.$$
@@ -1548,7 +1547,7 @@ $$\psi(\mathbf s_2) = \int A(\mathbf s_2, \mathbf v_2) \psi_0(\mathbf s_1(\mathb
 
 Here $\Phi$ is the OPL in *metres* and the phasor is $e^{ik\Phi}$;
 this is the same propagator phasor as the body's $e^{2\pi i\Phi}$
-under the chapter's convention $\Phi_\text{body} = \Phi/\lambda$ (in
+under the chapter's convention $\Phi\_\text{body} = \Phi/\lambda$ (in
 waves), since $k\Phi = 2\pi(\Phi/\lambda)$.  The OPL $\Phi$ here is
 written as a function of $(\mathbf s_2, \mathbf v_2)$ via Legendre
 transform.  The amplitude $A$ contains the Maslov-coordinate
@@ -1556,8 +1555,8 @@ Jacobian
 
 $$|\det \mathbf J_v| = |\det(\partial \mathbf s_1 / \partial \mathbf v_2)|.$$
 
-Crucially, this Jacobian is non-zero *exactly where the
-spatial-projection Jacobian $\det \mathbf J_s = \det(\partial \mathbf s_2 / \partial \mathbf s_1)$ is zero*,
+Crucially, this Jacobian is non-zero exactly where the
+spatial-projection Jacobian $\det \mathbf J_s = \det(\partial \mathbf s_2 / \partial \mathbf s_1)$ is zero,
 so the new integrand is finite at the caustic.
 
 ### Where the Maslov phase comes from
@@ -1588,7 +1587,7 @@ In practice, $\Phi(\mathbf s_2, \mathbf v_2)$ and
 $\mathbf s_1(\mathbf s_2, \mathbf v_2)$ are not known in closed
 form.  The Chebyshev tensor-product fit approximates them by a
 polynomial of total-degree $\le N$ in the four variables
-$(s_{2x}, s_{2y}, v_{2x}, v_{2y})$.  This is a *spectral*
+$(s\_{2x}, s\_{2y}, v\_{2x}, v\_{2y})$.  This is a *spectral*
 approximation: the residuals decay exponentially in $N$ for smooth
 $\Phi$, so for a well-conditioned refractive system at $N = 6$
 typical residuals are $10^{-6}$ waves.
@@ -1637,7 +1636,7 @@ Gaussian moment* over a complex-symmetric covariance:
 
 $$c_k = \sum_{n, m} L_{k; n, m} a_n b_m$$
 
-with $L_{k; n, m}$ the *aberration tensor* computed via the
+with $L\_{k; n, m}$ the *aberration tensor* computed via the
 algebraic Wick-moment identities in
 `lumenairy.propagators.asymptotic`.  The row index
 $k = (p_k, \ell_k)$ is the output LG mode (= named aberration),
@@ -1645,7 +1644,7 @@ the column indices are the source and pupil modes.
 
 ### Why this matters for design
 
-The closed-form Wick-moment expansion runs ~$10^3$-$10^4$ times
+The closed-form Wick-moment expansion runs $\sim 10^3$ $10^4$ times
 faster per output evaluation than the direct $\mathbf v_2$-quadrature
 of `apply_real_lens_maslov`.  For diffraction-limited design
 optimisation, where the inner loop calls the diffraction propagator
@@ -1663,8 +1662,8 @@ of an asymptotic expansion in the small parameter
 
 $$\epsilon = \max(w_s / D_{s_1}, w_p / V_{v_2})$$
 
-with $D_{s_1}$ the back-projected pupil diameter at the source
-plane and $V_{v_2}$ the $\mathbf v_2$ fit-range half-width.  When
+with $D\_{s_1}$ the back-projected pupil diameter at the source
+plane and $V\_{v_2}$ the $\mathbf v_2$ fit-range half-width.  When
 $\epsilon \sim 1$, higher-order corrections matter.  For LumenAiry's
 default merit-function parameters ($w_s = 50$ um, $w_p = 0.05$),
 $\epsilon \sim 10^{-3}$ -- deep in the asymptotic regime for
@@ -1680,7 +1679,7 @@ on typical designs.
 ### Connection back to ray theory
 
 For $\epsilon \to 0$ at fixed $\mathbf s_2$, the LG-tensor evaluation
-reproduces the geometric-optics formula exactly: $L_{(0,0); (0,0), (0,0)}$
+reproduces the geometric-optics formula exactly: $L\_{(0,0); (0,0), (0,0)}$
 collapses to the chief-ray amplitude and the higher-mode coefficients
 reproduce the Hopkins / Welford Seidel coefficients (with the
 $\pi^2 / 2$, $\pi^2 / 8$ prefactor algebra appearing automatically

@@ -78,7 +78,7 @@ common reference surface.
 
 In SI units, $W$ has units of metres.  Optical engineers nearly
 always normalise by wavelength and report $W$ in waves
-($W_{\rm waves} = W_{\rm m} / \lambda$).  Throughout this chapter
+($W\_{\rm waves} = W\_{\rm m} / \lambda$).  Throughout this chapter
 we follow the convention exposed in the LumenAiry API: $W$ is
 returned in waves of the analysis wavelength.
 
@@ -186,21 +186,21 @@ implementations differ on.  LumenAiry exposes two choices through
 the `sphere_tangent` kwarg of `eval_image_plane_wfe`:
 
 * **`sphere_tangent='vertex'`** -- the sphere is tangent to the
-  last lens vertex.  Radius $R = d_{\rm img}$ (the chief-ray image
+  last lens vertex.  Radius $R = d\_{\rm img}$ (the chief-ray image
   distance).  Simplest; the LumenAiry default.
 * **`sphere_tangent='exit_pupil'`** -- the sphere is tangent at the
   exit pupil (XP), which is generally inside the lens for a
-  stop-at-front singlet.  Radius $R = d_{\rm img} - z_{\rm XP}$
-  where $z_{\rm XP}$ is the signed offset of the XP from the last
+  stop-at-front singlet.  Radius $R = d\_{\rm img} - z\_{\rm XP}$
+  where $z\_{\rm XP}$ is the signed offset of the XP from the last
   surface (negative when the XP is inside the lens).  This is the
   convention rayoptics / Optiland / Zemax use internally.
 
-The XP offset $z_{\rm XP}$ is not a free parameter -- it comes
+The XP offset $z\_{\rm XP}$ is not a free parameter -- it comes
 straight from the system's paraxial first-order data.  Call
 `la.first_order_data(prescription, wavelength).xp_z`; by the
 `PupilInfo` sign convention a **positive** `xp_z` means the XP sits
 on the image side of the last surface, so the exit-pupil sphere
-radius is $R = d_{\rm img} - z_\mathrm{xp}$.  (`first_order_data`
+radius is $R = d\_{\rm img} - z\_\mathrm{xp}$.  (`first_order_data`
 also hands back `ep_z`, `ep_radius`, `efl`, `bfl`, `fnum`, and the
 full ABCD matrix, so you can reproduce every reference-sphere
 quantity in this section by hand.)
@@ -234,8 +234,7 @@ shapes (piston, tilt, defocus, even 4th-order spherical) are exactly
 the modes that the reference-sphere and focus conventions shuffle
 around freely -- so a raw difference is dominated by bookkeeping, not
 physics.  `remove_low_order_aberrations(opd_w, px, py, include_r4=True)`
-least-squares fits and subtracts $c_0 + c_1 r^2 + c_2 p_x + c_3 p_y
-+ c_4 r^4$ and returns the residual, which is the genuinely
+least-squares fits and subtracts $c_0 + c_1 r^2 + c_2 p_x + c_3 p_y + c_4 r^4$ and returns the residual, which is the genuinely
 higher-order content (6th-order spherical, residual coma /
 astigmatism) where independent ray-trace algorithms actually diverge:
 
@@ -283,7 +282,7 @@ in the residual.
   where $c_1$ is the **OSA / Noll defocus coefficient in waves**
   with the rayoptics / Zemax OPD sign convention from §1
   (positive at the marginal edge for an undercorrected singlet)
-  and $r_{\rm pup}$ is the entrance-pupil semi-aperture.  $R$
+  and $r\_{\rm pup}$ is the entrance-pupil semi-aperture.  $R$
   is the paraxial image-plane sphere radius (positive when the
   reference sphere curves *toward* the image, i.e. the lens
   centre of curvature is on the image side).  LumenAiry uses
@@ -306,8 +305,8 @@ in the residual.
 
 ### The two sphere-tangent choices
 
-Defined in Section 1 (vertex-tangent $R = d_{\rm img}$ vs
-exit-pupil-tangent $R = d_{\rm img} - z_{\rm XP}$); see there for the
+Defined in Section 1 (vertex-tangent $R = d\_{\rm img}$ vs
+exit-pupil-tangent $R = d\_{\rm img} - z\_{\rm XP}$); see there for the
 `xp_z` sign convention and the `first_order_data` accessor.  Vertex
 is LumenAiry's friendly default; exit-pupil is the cross-library
 convention.
@@ -461,7 +460,7 @@ spherical:
 | 14 | (4, 4) | vertical quadrafoil |
 
 (Beware the common slip of writing $j = 10$ for primary spherical:
-by $j = (n(n+2)+m)/2$ the spherical mode $(4, 0)$ is **$j = 12$**, and
+by $j = (n(n+2)+m)/2$ the spherical mode $(4, 0)$ is $j = 12$, and
 $j = 10$ is the oblique quadrafoil $(4, -4)$.  The table above mirrors
 `analysis/zernike.py`'s module docstring exactly; verify any index
 with `la.zernike_index_to_nm(j)` / `la.zernike_nm_to_index(n, m)`.)
@@ -469,7 +468,7 @@ with `la.zernike_index_to_nm(j)` / `la.zernike_nm_to_index(n, m)`.)
 ### Decomposition
 
 Given an OPD map $W(\rho, \theta)$ sampled on a 2-D pixel grid,
-decomposition is a linear least-squares problem.  Let $A_{ij}$ be
+decomposition is a linear least-squares problem.  Let $A\_{ij}$ be
 the design matrix whose columns are the first $J$ Zernikes
 evaluated at the pupil pixels, and $w_i$ the OPD samples inside
 the pupil.  The Zernike coefficients $c_j$ satisfy
@@ -603,7 +602,7 @@ intercepts on the image plane of a uniform pupil-grid ray bundle.
 Two summary statistics from the cloud:
 
 * **Spot RMS** -- the second-moment radius
-  $\sigma_{\rm spot} = \sqrt{\sigma_x^2 + \sigma_y^2}$ where
+  $\sigma\_{\rm spot} = \sqrt{\sigma_x^2 + \sigma_y^2}$ where
   $\sigma_x$ is the standard deviation of the spot's $x$ positions
   (weighted by ray intensity, if applicable).  Useful for
   diffraction-limited spec sheets: a spot RMS at or below
@@ -627,7 +626,7 @@ within radius $r$ of the chief image point, as a function of $r$:
 
 $$\mathrm{EE}(r) = \frac{\int_0^r I(\rho) 2 \pi \rho d\rho}{\int_0^\infty I(\rho) 2 \pi \rho d\rho}.$$
 
-For a diffraction-limited circular aperture $\mathrm{EE}(r_{\rm Airy}) = 0.84$;
+For a diffraction-limited circular aperture $\mathrm{EE}(r\_{\rm Airy}) = 0.84$;
 for an aberrated system the same radius captures less.  EE is the
 ratio plotted by Zemax's "Diffraction Encircled Energy" analysis
 and is what spec sheets quote as "EE_80 = X um" (the 80%-enclosed
@@ -704,7 +703,7 @@ S = la.strehl_marechal(rms_waves)
 ```
 
 Failure mode: monotonically decreasing with $\sigma$, so for
-$\sigma \gtrsim 0.1$–$0.2$ waves it keeps marching toward $S \to 0$
+$\sigma \gtrsim 0.1$ – $0.2$ waves it keeps marching toward $S \to 0$
 while the true Strehl plateaus near $0.1$ (the speckle-limited
 floor).  Do not use it as a quantitative figure beyond the Marechal
 regime.
@@ -802,7 +801,7 @@ code:
   $\tfrac{1}{4} S_3 \rho^2$ (Welford eq. 7.11).  Astigmatism never
   comes alone -- it always drags a defocus offset with it.
 * The Petzval term is scaled by $H^2$, **not** $\sigma^2$.  These
-  coincide ($H^2 = \sigma^2 f_{\rm eff}^2$) only in the small-angle,
+  coincide ($H^2 = \sigma^2 f\_{\rm eff}^2$) only in the small-angle,
   infinite-conjugate limit; for finite conjugates or stop-shifted
   systems $H^2$ is the right invariant and bare $\sigma^2$ is
   dimensionally wrong.
@@ -871,16 +870,16 @@ meridian $\theta = \pi/2, 3\pi/2$** -- so the tangential rays (the fan
 in the meridional plane, spread along $y$) feel the full astigmatic
 power while the sagittal rays (the fan perpendicular to it, spread
 along $x$) do not.  This is exactly the
-sagittal-fan-along-$x$ / tangential-fan-along-$y$ convention that
+sagittal-fan-along $x$ / tangential-fan-along $y$ convention that
 `field.py` traces.  An astigmatic field point therefore shows two
 distinct axial foci, with the tangential focus closer to the lens by
 
 $$\Delta z_{T} = \frac{(S_3 + S_4 / 2) \sigma^2 d_{\rm img}^2}{n_{\rm img} r_{\rm pup}^2}$$
 
-(Welford eq. 7.34), with $n_{\rm img}$ the refractive index of
+(Welford eq. 7.34), with $n\_{\rm img}$ the refractive index of
 the image-space medium (the $n$ factor is often absorbed into
 the conventional definition of $S$; carry it explicitly when
-imaging in oil or any medium with $n_{\rm img} \neq 1$); and
+imaging in oil or any medium with $n\_{\rm img} \neq 1$); and
 the sagittal focus closer still by an
 amount $S_4$ alone produces.  Between the two foci lies the *medial*
 focus, where the geometric spot is round but defocused.  Each focus
@@ -896,7 +895,7 @@ $S_3$ channel in the optimisation merit.
 ### Petzval and distortion
 
 The Petzval field curvature $S_4$ is determined by the *Petzval
-sum* $\sum_k \phi_k / n_{k-1} n_k$ (curvatures and refractive
+sum* $\sum_k \phi_k / n\_{k-1} n_k$ (curvatures and refractive
 indices), summed over the prescription surfaces.  It is
 *field-independent* in the sum but contributes a $\sigma^2 \rho^2$
 term to the WFE that is quadratic in field.  Because $S_4$
@@ -915,8 +914,8 @@ full Hopkins polynomial including $S_5$; the rectangular
 "distortion" you see in a Zemax distortion map is the
 $\sigma^3$-linear piece.
 
-In practice the linear-in-$h$ Petzval piece of distortion is
-sometimes lumped separately from the cubic-in-$h$ pure distortion
+In practice the linear-in $h$ Petzval piece of distortion is
+sometimes lumped separately from the cubic-in $h$ pure distortion
 ("third-order distortion") for accounting purposes.  When
 optimising a designer for low distortion the right merit is the
 *deviation* between the actual chief-ray landing and the linear
@@ -984,15 +983,15 @@ W_third_order = la.seidel_wfe(seidel, RHO, THETA)
 needs to scale the $S_4 H^2$ Petzval term.  Passing the bare
 2-tuple instead misbehaves.)
 
-Compare $W_{\rm third order}$ to the full ray-traced
+Compare $W\_{\rm third order}$ to the full ray-traced
 $W$ (`eval_image_plane_wfe`); the residual is the higher-order
 aberration content that third-order theory misses.  For a typical
 fast singlet the residual is mostly higher-order spherical, clearly
 visible in a Zernike decomposition as the rotationally-symmetric
-spherical series $c_{12}$ (primary), $c_{24}$ (secondary, 5th-order),
-$c_{40}$ (tertiary, 7th-order).  (The spherical modes are the $(n, 0)$
-Zernikes: defocus $c_4$, then $c_{12}, c_{24}, c_{40}$ -- *not*
-$c_{10}/c_{20}/c_{35}$, none of which are rotationally symmetric.)
+spherical series $c\_{12}$ (primary), $c\_{24}$ (secondary, 5th-order),
+$c\_{40}$ (tertiary, 7th-order).  (The spherical modes are the $(n, 0)$
+Zernikes: defocus $c_4$, then $c\_{12}, c\_{24}, c\_{40}$ -- *not*
+$c\_{10}/c\_{20}/c\_{35}$, none of which are rotationally symmetric.)
 
 ## 6. The LG aberration tensor: phase-space view of off-axis aberrations
 
@@ -1053,7 +1052,7 @@ maps directly onto the classical aberration names:
 The mapping is the **asymptotic-limit identification**: in the
 short-wavelength / paraxial limit where Wick-moment contractions
 collapse Gaussian-LG matrix elements to the Hopkins-Welford
-Seidel coefficients, $|L_{(p,\ell), n}|^2$ aligns with the
+Seidel coefficients, $|L\_{(p,\ell), n}|^2$ aligns with the
 classical aberration of the same $(p, \ell)$ name.  Outside that
 limit the alignment is qualitative — LG modes have full-plane
 radial support with Gaussian envelopes, while Zernike modes are
@@ -1061,7 +1060,7 @@ disk-supported polynomials; the two diagonalise different
 operators.  In particular don't expect $(1, 0)$ to *literally*
 reduce to $\rho^2$ inside the pupil; it reduces to the
 Gaussian-weighted moment that, when contracted, gives the
-defocus Seidel coefficient.  Driving $|L_{(2, 0), 0}|^2$ to zero
+defocus Seidel coefficient.  Driving $|L\_{(2, 0), 0}|^2$ to zero
 in the merit function still suppresses on-axis primary
 spherical aberration without ever computing a spot diagram or a
 Strehl ratio.
@@ -1117,7 +1116,7 @@ for k_out, l in zip(result.output_modes, L[:, 0]):
 The result reveals which named aberrations are non-negligible
 *as the diffraction integral sees them*, not as third-order
 paraxial theory predicts.  Driving the same combination of
-$|L_{k, 0}|^2$ to zero through a `LGAberrationMerit` term (see
+$|L\_{k, 0}|^2$ to zero through a `LGAberrationMerit` term (see
 [[Function-Reference-Optimization]]) gives diffraction-limited
 designs that Seidel sums alone cannot identify -- they are
 caustic-safe and wave-faithful at evaluation cost comparable to a
@@ -1150,7 +1149,7 @@ along a prescription the geometric approximation breaks -- and thus
 where you actually need the Maslov propagator -- use
 `la.caustic_diagnostic(prescription, wavelength, ...)`.  It traces a
 small ray fan, evaluates the geometric Jacobian determinant
-$\det(\partial s_{\rm out} / \partial s_{\rm in})$ at a grid of
+$\det(\partial s\_{\rm out} / \partial s\_{\rm in})$ at a grid of
 $z$-planes, and returns a `CausticDiagnostic` with the raw `det_J`
 curve, the `caustic_z` crossings (where `det_J` flips sign -- the
 on-axis sagittal/tangential foci), and the integer `maslov_index`
@@ -1177,14 +1176,14 @@ after the source / pupil amplitudes have been expanded in modes
 and the integration variable rescaled by the envelope-stationary
 shift.  Gaussian-weighted integrals on the full plane have a
 clean *Wick-contraction* closed form -- you can compute
-$\int x^a y^b e^{-x^2 M_{ij}} d^2 x$ analytically as a sum of
+$\int x^a y^b e^{-x^2 M\_{ij}} d^2 x$ analytically as a sum of
 products of the covariance entries.  *That* is what
 `gaussian_moment_2d` / `gaussian_moment_table_2d` evaluate.
 
 The Laguerre-Gaussian basis is the natural polynomial-times-
 Gaussian basis on the plane.  It has a Gaussian envelope
 $e^{-r^2/w^2}$ baked in, so when you expand
-$E_{\rm in}(s_1)$ in LG modes,
+$E\_{\rm in}(s_1)$ in LG modes,
 
 $$E_{\rm in}(s_1) = \sum_n a_n N_n \mathrm{poly}_n(s_1) e^{-s_1^2 / w_s^2},$$
 
@@ -1294,7 +1293,7 @@ $S_4$ depends only on glass and curvatures (Petzval theorem).
 
 ### Paraxial setup
 
-For each surface $k = 1, ..., N$ in a centred axisymmetric system,
+For each surface $k = 1, \dots , N$ in a centred axisymmetric system,
 define:
 
 * $h_k$ -- the marginal-ray height at surface $k$.
@@ -1328,7 +1327,7 @@ $$S_4^{(k)} = -\frac{H^2 c_k \Delta(1/n)_k}{1}$$
 
 $$S_5^{(k)} = -\bar A_k^3 h_k \Delta(u/n)_k / A_k$$
 
-with $\Delta(X)_k = X_k - X_{k-1}$ the change in quantity $X$
+with $\Delta(X)\_k = X_k - X\_{k-1}$ the change in quantity $X$
 across surface $k$, and $H$ the Lagrange invariant
 $H = n_k (u_k \bar h_k - \bar u_k h_k)$ (which by Snell's law is
 the same after every surface -- a global constant of the system).
@@ -1339,7 +1338,7 @@ $$S_i = \sum_k S_i^{(k)}.$$
 
 ### Petzval's theorem
 
-Notice that $S_4^{(k)}$ involves only $c_k$ and $\Delta(1/n)_k$,
+Notice that $S_4^{(k)}$ involves only $c_k$ and $\Delta(1/n)\_k$,
 *not* $h_k$ or $u_k$.  Specifically,
 
 $$S_4 = -H^2 \sum_k \frac{c_k (n_k - n_{k-1})}{n_k n_{k-1}}.$$
@@ -1357,7 +1356,7 @@ camera lenses) always include at least one negative element.
 ### Where the Hopkins prefactors come from
 
 The Hopkins/Welford expansion in Section 5 writes
-$W = \tfrac{1}{8} S_1 \rho^4 + \tfrac{1}{2} S_2 \sigma \rho^3 \cos\theta + ...$.
+$W = \tfrac{1}{8} S_1 \rho^4 + \tfrac{1}{2} S_2 \sigma \rho^3 \cos\theta + \dots$.
 The numerical prefactors $1/8$, $1/2$, $1/4$, $1/2$ come from
 two sources:
 
@@ -1365,7 +1364,7 @@ two sources:
    with $h$ and $\bar h$ in the *units of the lens prescription*
    (typically metres for tabletop optics).  The WFE polynomial
    uses *normalised* pupil radius $\rho$ -- which folds in a
-   factor of $r_{\rm pup}^{-1}$ per power of $\rho$.
+   factor of $r\_{\rm pup}^{-1}$ per power of $\rho$.
 2. **The square of the OPL-to-WFE conversion.**  When the
    per-surface OPL gain is squared (because aberration enters as
    the *square* of the marginal-ray deviation), you pick up a 1/2

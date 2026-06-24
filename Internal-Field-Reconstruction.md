@@ -137,7 +137,7 @@ RCWAStack.solve(*, retain_internal=False, stabilize=False, symmetry=False)
 
 `retain_internal=True` retains the per-layer modes and the gap-free
 partial S-matrices needed by `RCWAResult.internal_field` and
-`RCWAResult.layer_absorption`.  It costs an extra $O(n_\mathrm{layers})$
+`RCWAResult.layer_absorption`.  It costs an extra $O(n\_\mathrm{layers})$
 star-product sweep and keeps the per-layer $2N \times 2N$ matrices.
 
 > **Fences.**  `retain_internal=True` is **NumPy / CuPy only** — the JAX
@@ -260,7 +260,7 @@ holds some of `{'Ex','Ey','Ez','Hx','Hy','Hz'}`, plus the axis arrays.
 - **`PMMStack` (1-D)** — scalar `z` gives 1-D `(n_x,)` arrays and an int
   `'layer'`; array `z` gives `(nz, n_x)` arrays and an `(nz,)`
   `'layer'` index array.  Also returns `'x'`, `'z'`.  The fields are the
-  **full Bloch fields** (envelope × carrier $e^{i k_{x0} x}$).
+  **full Bloch fields** (envelope × carrier $e^{i k\_{x0} x}$).
 
 All fields are in the **public** $e^{-i\omega t}$ time convention (the
 internal solver runs in the conjugate gauge and conjugates back on
@@ -271,7 +271,7 @@ loss sign (passive media absorb).
 
 **(1) Complex (circular / elliptical) incidence uses a specific gauge — get it wrong and you flip the handedness.**
 The cascade runs in the internal (conjugate) gauge and the output is
-conjugated back, so a **public** incident Jones $(e_{x0}, e_{y0})$ must
+conjugated back, so a **public** incident Jones $(e\_{x0}, e\_{y0})$ must
 enter the reconstruction **conjugated**:
 
 $$
@@ -306,7 +306,7 @@ This is **not a typo** — it is oracle-pinned.  The 1-D PMM $V$-partner is
 assembled with the opposite-sign block, and the $+i$ is exactly what
 makes the reconstruction co-register with RCWA on a uniform film (the
 forward vacuum wave satisfies $H_y = +E_x$).  Both choices yield the
-*same physical $H$*; they differ only because the two solvers' internal
+*same physical* $H$; they differ only because the two solvers' internal
 $u$ has opposite sign.  (As of v5.14.3 the 1-D PMM `internal_field`
 returns $H$ in this RCWA-co-registered $-i \eta_0$ scale — changed from
 the raw modal-convention envelope the day-one v5.14.2 method returned.)
@@ -323,7 +323,7 @@ far from the structure.  (The raw per-order data behind that bridge is
 `RCWAResult.per_order_amplitudes(port=...)`, which returns the per-order
 tangential `Ex`/`Ey` amplitudes and normalised `kx`/`ky`/`kz` — the
 tangential amplitudes alone are *not* an efficiency; recovering one needs
-the Poynting weight $\mathrm{Re}(k_{z,m}/k_{z,\mathrm{inc}})$.)  If you
+the Poynting weight $\mathrm{Re}(k\_{z,m}/k\_{z,\mathrm{inc}})$.)  If you
 compare a near-field slice against a far-field reconstruction, this is why
 they differ near sharp features.
 
@@ -354,7 +354,7 @@ wall-normal component, and at a segment wall the $C^0$ nodal basis stores
 a single (convergent) compromise value rather than the two-sided limit;
 $E_z$ and $H_z$ are averaged at shared nodes.  In RCWA the same physics
 shows as Gibbs ringing that `filter='lanczos'` smooths.  Neither is
-"wrong" — the normal-$D$ continuity makes $E_x$ genuinely discontinuous
+"wrong" — the normal $D$ continuity makes $E_x$ genuinely discontinuous
 at the wall, and a single-valued grid sample necessarily reports a
 weighted average there.
 
@@ -389,12 +389,12 @@ Now **both** exponents are $\le 0$ on the forward branch
 ($\mathrm{Re}(\lambda) \ge 0$), so every exponential only **decays** — no
 overflow, ever.  This is the *same field* as the old top-referenced
 form, evaluated in a numerically-stable order: with $X = e^{-\lambda k_0 L}$
-one has the algebraic identity $c^- = X c^-_{\mathrm{bot}}$.
+one has the algebraic identity $c^- = X c^-\_{\mathrm{bot}}$.
 
 The amplitudes themselves come from **gap-free partial S-matrices**:
 `solve(retain_internal=True)` keeps the cumulative S-matrices that
 bracket each layer's top plane (`S_above`, `S_below`, `S_below_bot`), and
-$c^+$ at the top / $c^-_{\mathrm{bot}}$ at the bottom are recovered from a
+$c^+$ at the top / $c^-\_{\mathrm{bot}}$ at the bottom are recovered from a
 single $2N \times 2N$ solve per layer:
 
 $$
@@ -435,7 +435,7 @@ by construction.  The local loss density it integrates is
   $\mathrm{Im}\big(E^{\ast}\cdot\varepsilon\cdot E\big)$ — the rigorous
   power-loss operator, which reduces to $\mathrm{Im}(\varepsilon) |E|^2$
   for a diagonal medium.  The reconstructed $(E_x, E_y, E_z)$ is
-  contracted against the local $\mathrm{Im}(\varepsilon_{\text{tensor}})$.
+  contracted against the local $\mathrm{Im}(\varepsilon\_{\text{tensor}})$.
 
 `nx`, `ny` set the lateral cell sampling and `nz_per_layer` (default 8)
 the number of depth quadrature planes per layer.  Uniform, isotropic-cell,

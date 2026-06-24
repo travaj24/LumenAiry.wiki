@@ -145,7 +145,7 @@ E_out = la.apply_thin_lens(
 )
 ```
 
-The function multiplies $E_\text{in}$ by the phase mask
+The function multiplies $E\_\text{in}$ by the phase mask
 $T(x, y)$ on a centred grid.  ``lens_model='local_only'`` is a
 specialty mode for microlens arrays where each lenslet should
 focus locally without applying a beam-steering tilt that a
@@ -194,7 +194,7 @@ return the exit field as a bare array.
 > *transmission* (an instantaneous wavefront curvature added at
 > $z=0$), while the propagator chirp is the *Green's function for
 > free-space propagation* over distance $z$.  Imaging at $z = f$
-> with a lens-of-focal-$f$ at the aperture works because the two
+> with a lens-of-focal $f$ at the aperture works because the two
 > chirps cancel in the paraxial Fourier-transform sense.  Do not
 > apply both with the same sign or you will accidentally model a
 > double-curvature element.
@@ -249,7 +249,7 @@ where $c = 1/R$ is the curvature.  Special cases:
 * $K = 0$, no aspheric terms: rationalised sphere
   $z = R - \text{sign}(R)\sqrt{R^2 - h^2}$.
 * $K = -1$, no aspheric terms: paraboloid $z = h^2 / (2R)$.
-* $K = -n_\text{glass}^2$ on a plano-convex singlet's curved face,
+* $K = -n\_\text{glass}^2$ on a plano-convex singlet's curved face,
   **when the plano side faces the incoming collimated beam and the
   conic side faces the image** ("crown plano towards object"):
   zero third-order spherical aberration for an on-axis collimated
@@ -260,7 +260,7 @@ where $c = 1/R$ is the curvature.  Special cases:
 The "rationalised" form is preferred over the bare $R - \sqrt{R^2 - h^2}$
 because subtracting two nearly-equal quantities at small $h$ loses
 floating-point precision.  The denominator $1 + \sqrt{\cdots}$ stays
-near $2$ on-axis and produces a numerically clean small-$h$ limit
+near $2$ on-axis and produces a numerically clean small $h$ limit
 $\text{sag}(h) \to c h^2 / 2$.
 
 ### Biconic / cylindrical / toroidal
@@ -400,8 +400,8 @@ sequence of:
 [ entrance ] - air - [ surface 1 ] - glass - [ surface 2 ] - air - ...  - [ exit ]
 ```
 
-The exit field $E_\text{out}(x, y)$ is a deterministic functional of
-$E_\text{in}(x, y)$, the prescription, and the wavelength.  Three
+The exit field $E\_\text{out}(x, y)$ is a deterministic functional of
+$E\_\text{in}(x, y)$, the prescription, and the wavelength.  Three
 different ways to evaluate it:
 
 1. **Wave-optics split-step.**  At each surface, multiply by a
@@ -413,7 +413,7 @@ different ways to evaluate it:
    grid, geometrically trace a chief ray from the entrance plane
    through every surface, accumulating exact optical-path length
    (OPL) along the way.  Replace the wave's exit phase by
-   $\exp(i k \text{OPL}_\text{geom})$; reuse the wave-optics
+   $\exp(i k \text{OPL}\_\text{geom})$; reuse the wave-optics
    amplitude envelope for diffraction / vignetting / edge ripples.
    This is `la.apply_real_lens_traced`.
 3. **Phase-space asymptotic (Maslov).**  Trace a Chebyshev-node
@@ -632,7 +632,7 @@ slant-corrected OPD below).
 When you want sub-nm OPD agreement with a geometric ray trace,
 and you can afford a 3-10x runtime hit.  The hybrid construction:
 
-1. Run `apply_real_lens` *once* on $E_\text{in}$.  Keep the
+1. Run `apply_real_lens` *once* on $E\_\text{in}$.  Keep the
    amplitude envelope $|E|$.
 2. Run `apply_real_lens` *once more* on a unit plane wave.  Take
    its phase as a "reference analytic lens phase."
@@ -645,7 +645,7 @@ and you can afford a 3-10x runtime hit.  The hybrid construction:
 4. Newton-invert the forward ray map to express OPL on the output
    grid (the ray that lands at output pixel $(x_o, y_o)$ came from
    some entrance position $(x_e, y_e)$; we need OPL there).
-5. Assemble $E_\text{out} = \lvert E_\text{analytic}\rvert \cdot \exp(i \delta\phi)$ where $\delta\phi = k \text{OPL}_\text{traced} - \phi_\text{analytic}$.  Preserve the input field's own phase
+5. Assemble $E\_\text{out} = \lvert E\_\text{analytic}\rvert \cdot \exp(i \delta\phi)$ where $\delta\phi = k \text{OPL}\_\text{traced} - \phi\_\text{analytic}$.  Preserve the input field's own phase
    structure (a tilted plane wave, an MLA / DOE phase pattern, a
    pre-focused beam) by adding it back at the end.
 
@@ -942,7 +942,7 @@ cyl_x_then_y = {
 ```
 
 The first pair forms a line focus in $x$ after a distance set by
-its $R$ and the $n_\text{glass}$; the second pair, rotated 90 deg
+its $R$ and the $n\_\text{glass}$; the second pair, rotated 90 deg
 in $(R_x, R_y)$ assignments, applies a different focus in $y$.
 Pass through `apply_real_lens` or `apply_real_lens_traced` as
 usual.
@@ -1020,10 +1020,10 @@ r(z) = r(0) \cos(\Omega z) + \frac{r'(0)}{\Omega} \sin(\Omega z),
 $$
 
 The ray oscillates with **pitch** $L = 2\pi/\Omega = 2\pi/g$.  A
-**quarter-pitch** rod ($\Omega L_\text{rod} = \pi/2$, i.e.
-$L_\text{rod} = \pi / (2g)$) takes an axial point source on its
+**quarter-pitch** rod ($\Omega L\_\text{rod} = \pi/2$, i.e.
+$L\_\text{rod} = \pi / (2g)$ ) takes an axial point source on its
 input face to collimated output, just like a regular plano-convex
-lens.  A **half-pitch** rod ($\Omega L_\text{rod} = \pi$) does
+lens.  A **half-pitch** rod ($\Omega L\_\text{rod} = \pi$) does
 unit-magnification 1:1 imaging, inverted.
 
 In the thin-lens approximation (rod length $d$ much less than the
@@ -1227,7 +1227,7 @@ $z_R = \pi w_0^2 / \lambda$, which scales as $w_0^2$: tighter
 spot means proportionally shorter depth of focus.  An axicon
 breaks this trade-off: the Bessel-beam central spot has
 characteristic transverse scale $w_J \sim 0.38 \lambda / \sin((n-1)\alpha)$ (independent of the input beam radius), while
-the depth of focus $z_\text{max} \sim w_0 / ((n-1)\alpha)$ scales
+the depth of focus $z\_\text{max} \sim w_0 / ((n-1)\alpha)$ scales
 linearly with the input radius.  So expanding the input beam
 preserves the Bessel spot size but extends the focus length --
 a particularly useful regime when, e.g., a laser-drilling task
@@ -1280,7 +1280,7 @@ refracted angle in medium $n_2$, related by Snell's law
 $n_1 \sin\theta_i = n_2 \sin\theta_t$.
 
 Derivation in one paragraph.  Consider a ray that crosses the
-surface near point $\mathbf{r}_0$.  In medium $n_1$ the ray
+surface near point $\mathbf{r}\_0$.  In medium $n_1$ the ray
 geometrically traverses a small "extra leg" between the *flat
 reference plane* $z = 0$ and the *actual surface* $z = \text{sag}(x, y)$.
 The geometric length of that leg, along the ray direction, is

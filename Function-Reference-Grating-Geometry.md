@@ -200,7 +200,7 @@ plus the substrate floor at the bottom of the band stack.  Think of it as
 thickness `t`**: the paint wraps around corners, runs down the walls, and
 pools on the floors, all in one pass.
 
-Mathematically the film is the **$L_\infty$ (square structuring element)
+Mathematically the film is the $L_\infty$ **(square structuring element)
 morphological dilation of the current solid set, minus the solid
 itself.** Dilating by `t` in the chessboard ($L_\infty$) metric is exactly
 right for axis-aligned staircase cross-sections: it produces square outer
@@ -561,7 +561,7 @@ recurrence (Forbes 2010 §3.1).  The orthonormality convention is
 $$\int_0^1 Q_m^\mathrm{con}(u^2) Q_n^\mathrm{con}(u^2) u^4 d(u^2) = \delta_{mn}.$$
 
 The two differences from Q-bfs: a **non-zero conic** enters the base sag,
-and the series prefactor is $u^4$ (not $u^2(1 - u^2)$).
+and the series prefactor is $u^4$ (not $u^2(1 - u^2)$ ).
 
 **Parameters** — identical to `surface_sag_q_bfs` plus:
 

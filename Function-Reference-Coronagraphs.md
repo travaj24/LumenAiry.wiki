@@ -247,9 +247,9 @@ it.
 - The phase is undefined at `r = 0`; this routine forces
   `phase = 0` on the central **half-pixel cell**
   ($|x| < \mathrm{d}x/2$ and $|y| < \mathrm{d}y/2$ about
-  $(x_c, y_c)$), not just the single origin point.  On an even-$N$
+  $(x_c, y_c)$ ), not just the single origin point.  On an even $N$
   centred grid the origin sits on a *pixel corner*, so this
-  half-pixel window can null phase across a small up-to-$2\times2$
+  half-pixel window can null phase across a small up-to $2\times2$
   block of pixels.  The simulated mask still aliases slightly even at
   very fine grids — the central-pixel ambiguity is $\ell$-fold for
   charge $\ell$ (a charge-2 vortex has 2-fold ambiguity at $r = 0$;

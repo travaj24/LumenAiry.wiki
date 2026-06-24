@@ -370,7 +370,7 @@ cosine carries it down to 0 at the patch edge $|x-c_x|=\text{hw}$.
 
 > Note $\tfrac12[1+\cos\theta]=\cos^2(\theta/2)$, so the taper *is* a
 > squared cosine — but of the *taper coordinate* $t$, not of
-> $\pi x/W$. The earlier "$\cos^2(\pi x/W)$ across the full width" form
+> $\pi x/W$. The earlier $\cos^2(\pi x/W)$ "across the full width" form
 > misstated both the support (plateau, not full-width bump) and the
 > argument scaling.
 

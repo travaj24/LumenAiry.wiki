@@ -330,7 +330,7 @@ $$
   evanescent ($L_\text{new}^2 + M_\text{new}^2 > 1$) are flagged
   `alive=False` with `error_code = RAY_EVANESCENT`.  Use
   `period_y = np.inf` for a 1-D grating; half-integer orders model
-  Dammann-style even-$N$ splitters.  (The standalone
+  Dammann-style even $N$ splitters.  (The standalone
   `la.apply_doe_phase_traced` applies the same kick outside the trace
   loop -- see [[Physics-VIII-Diffractive-Optical-Elements]].)
 
@@ -1006,7 +1006,7 @@ the expansion above.  `seidel_wfe` recovers $H$ from the
 `seidel_coefficients` / `seidel_field_sweep` result carries; if you
 hand it a bare totals dict with only a `field_angle`, it falls back
 to $H = \sigma$ with a one-time `RuntimeWarning` (the stale, magnitude-
-shifted path -- avoid it). This single absorbed-$H$ convention is the
+shifted path -- avoid it). This single absorbed $H$ convention is the
 one used everywhere on this page (cf. Appendix A); strict Welford
 (eq. 7.1 of Welford 1986) instead exposes $\sigma$ on every
 field-dependent term and reports $\sigma$-independent $S_n$, which is
@@ -1172,13 +1172,13 @@ $$
 
 with $\rho$ the normalised pupil radius and $H$ the **Lagrange
 (optical) invariant** at the field point.  Each $S_n$ has units of
-length (typically reported in $\mu$m or waves).  $S_4$ (Petzval) is
+length (typically reported in $\mu\mathrm{m}$ or waves).  $S_4$ (Petzval) is
 the **Hopkins sum** -- the intrinsic field-curvature coefficient,
 *not* multiplied inside the symbol; the expansion does the scaling
 explicitly, and that scaling is $H^2$ (Lagrange invariant squared),
 **not** a bare $\sigma^2$.  For an object at infinity
 $H = f_\text{eff} \sigma$, so $H^2 = f_\text{eff}^2 \sigma^2$ in the
-small-angle / infinite-conjugate limit only; the bare-$\sigma^2$ form
+small-angle / infinite-conjugate limit only; the bare $\sigma^2$ form
 is a stale proxy that is off by $\approx (D/2)^2$ and should not be
 used (`seidel_wfe` emits a `RuntimeWarning` if it is forced down that
 fallback).  The companion $\tfrac{1}{4}S_3\rho^2$ field-curvature DC
@@ -1186,7 +1186,7 @@ term is Welford eq. 7.11.
 
 `la.seidel_coefficients` and `la.seidel_wfe` use this expansion (the
 $H^2$ scaling and the $\tfrac{1}{4}S_3\rho^2$ DC companion are the
-4.9 / 4.11.2 corrections to the older bare-$\sigma^2$, five-term
+4.9 / 4.11.2 corrections to the older bare $\sigma^2$, five-term
 form).
 
 ### Hopkins

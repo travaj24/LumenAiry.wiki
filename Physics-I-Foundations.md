@@ -183,7 +183,7 @@ records each fit's wavelength range.
 
 `get_glass_index_complex` returns $n + i\kappa$ following the library's
 loss convention (CONVENTIONS.md §6–7): under the $e^{-i\omega t}$ time
-factor, **$\kappa > 0$ means absorption**, and a slab of thickness $t$
+factor, $\kappa > 0$ **means absorption**, and a slab of thickness $t$
 attenuates the field amplitude by $\exp(-2\pi \kappa t / \lambda)$.
 For a custom dispersion law beyond the registry, build a `Material`
 and hand it to the propagator chain.

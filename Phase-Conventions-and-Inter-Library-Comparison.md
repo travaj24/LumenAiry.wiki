@@ -128,9 +128,9 @@ geometry, not on the input beam.
 > **One-line derivation.**  The imaging-system ABCD matrix at
 > the geometric image plane satisfies $B = 0$ (the lens
 > equation).  For a Gaussian beam with input parameter
-> $q_\mathrm{in} = i z_R$ (waist at the front focal plane),
+> $q\_\mathrm{in} = i z_R$ (waist at the front focal plane),
 > ABCD propagation gives
-> $1/q_3 = (C + D/q_\mathrm{in}) / (A + B/q_\mathrm{in}) = C/A + D/(A q_\mathrm{in})$
+> $1/q_3 = (C + D/q\_\mathrm{in}) / (A + B/q\_\mathrm{in}) = C/A + D/(A q\_\mathrm{in})$
 > at $B = 0$.  For the standard imaging matrix
 > $M = T(v) \cdot L(f) \cdot T(u)$ with the lens equation
 > $B = u + v - uv/f = 0$, the ratio $C/A = 1/(v - f)$, so
@@ -211,7 +211,7 @@ pattern.  All five libraries are in the absolute-phase convention.
 | **PROPER** (Krist et al.) | Fresnel diffraction with auto-grid | $e^{-i\omega t}$ | absolute physical phase | (predicted to match; convention compatible with Lumenairy) |
 | **Zemax POP** | scalar Fresnel diffraction | $e^{+i\omega t}$ (default; configurable) | absolute physical phase, but conjugated time-convention | **conjugate before compare** -- pass through `E.conj()` then compare; otherwise OPD-fit residuals look like a "180° shift" that isn't physical |
 | **Code V** (`POP` family) | scalar Fresnel diffraction | $e^{+i\omega t}$ | absolute physical phase | same conjugation note as Zemax POP |
-| **OPDPy** | polynomial-OPD AS / Maslov | $e^{-i\omega t}$ | chief-relative (curvature subtracted) | **0.99996** *after applying the $R = v - f$ Fresnel correction* |
+| **OPDPy** | polynomial-OPD AS / Maslov | $e^{-i\omega t}$ | chief-relative (curvature subtracted) | **0.99996** after applying the $R = v - f$ Fresnel correction |
 | **Zemax OPD operands** (e.g. `OPDX`, `RWFE`) | ray-trace OPD | n/a (real-valued OPD) | chief-relative | (analogous to OPDPy) |
 
 **Time-convention note.**  Engineering tools (Zemax POP default,
@@ -251,7 +251,7 @@ In plain terms: if two libraries disagree on whether the array's centre sits
 of a pixel, and a complex correlation reads slightly below 1.0 even though
 the underlying physics is identical.  When you cross-validate a library that
 uses a $+0.5$-shifted origin (centre between pixels), resample or re-grid it
-onto the no-$+0.5$ convention first; `resample_field` (above) assumes this
+onto the no $+0.5$ convention first; `resample_field` (above) assumes this
 same centred grid, so it is the natural bridge.
 
 A note on prysm (external-library behaviour, *as of prysm v1.x* — prysm's
@@ -457,7 +457,7 @@ one focal-pixel shift in any feature you measure downstream.
   the exact ASM kernel (with the `bandlimit=True` default that
   suppresses Fresnel aliasing).
 - [`scalable_angular_spectrum_propagate`](Function-Reference-Propagation)
-  (SAS) — the recommended propagator for the high-NA / long-$z$ /
+  (SAS) — the recommended propagator for the high-NA / long $z$ /
   strongly-diverging regime, where plain ASM would need impractical
   zero-padding to span the geometric cone of the beam.
 - [`fraunhofer_propagate_mft` / `fresnel_propagate_mft` /

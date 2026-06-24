@@ -37,7 +37,7 @@ always pass and receive $\kappa \ge 0$ for absorbing materials.  See
 
 | You want… | Use |
 |---|---|
-| Turn a vendor $n$/$k$ CSV into a dispersive material | [`Material.from_csv`](#material) |
+| Turn a vendor $n$ / $k$ CSV into a dispersive material | [`Material.from_csv`](#material) |
 | A callable `wl -> eps` to feed a grating-solver layer | [`Material`](#material) |
 | The complex index at one wavelength for an `n_substrate` slot | [`Material.index`](#materialindex) |
 | The real index of a named catalogue glass | [`get_glass_index`](#get_glass_index) |
@@ -142,7 +142,7 @@ Every coating vendor and every entry on
 refractiveindex.info hands you the same thing: a little text file with a
 wavelength column and one or two index columns.  `from_csv` turns that
 file into a plug-in `Material` in one line, so a measured or downloaded
-$n$/$k$ table becomes a first-class library material with no glue code.
+$n$ / $k$ table becomes a first-class library material with no glue code.
 
 - **`wl_unit`** scales the wavelength column to metres: `1e-6` for a
   micron column, `1e-9` for a nanometre column, `1.0` (default) if the
@@ -262,7 +262,7 @@ get_glass_index_complex(glass_name, wavelength) -> complex
 ```
 
 The lossy sibling of `get_glass_index`: returns $n + i\kappa$ with the
-**$\kappa > 0 =$ absorption** convention.  Same resolution order, with
+$\kappa > 0 =$ **absorption** convention.  Same resolution order, with
 two wrinkles:
 
 - A **callable** registry entry that returns a `complex` value has its
@@ -273,7 +273,7 @@ two wrinkles:
   refractiveindex.info for $\kappa$; when the database has no extinction
   for that entry (common for SCHOTT `specs` glasses), it warns once and
   falls back to $\kappa = 0$ — the lossless approximation — so a caller
-  that asked for complex-$n$ (e.g. `apply_real_lens(absorption=True)`)
+  that asked for complex $n$ (e.g. `apply_real_lens(absorption=True)`)
   knows it did not get real loss data.
 
 **Using $\kappa$.**  The imaginary part feeds bulk attenuation over a
@@ -415,7 +415,7 @@ This means two physically important regimes are handled **exactly**:
 
 - **Lossy / metallic layers** — a complex $n$ is no longer truncated, so
   metal mirrors and metal-dielectric hybrids get physically correct
-  absorbing-layer phase and $R$/$T$.
+  absorbing-layer phase and $R$ / $T$.
 - **TIR / frustrated TIR** — past the critical angle $\cos\theta$ goes
   imaginary, the $\cos/\sin$ become $\cosh/\sinh$, and a totally
   reflecting interface correctly returns $R \to 1$, $T \to 0$ (the

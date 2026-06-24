@@ -15,7 +15,7 @@ lens design: a single merit evaluation may demand thousands of
 per-pixel quadratures, and the optimiser calls the merit hundreds
 of times.  This module replaces that per-pixel quadrature with a
 closed-form Gaussian-moment (Wick) contraction over a polynomial
-fit of the whole system, running ~$10^3$–$10^4$ times faster — and,
+fit of the whole system, running $\sim 10^3$ – $10^4$ times faster — and,
 as a bonus, hands the result back already sorted into **named
 aberration buckets** (defocus, coma, spherical, …).  You can
 therefore penalise "too much coma" *directly* in the merit
@@ -286,14 +286,14 @@ spherical `(3, 0)` or secondary coma `(2, ±1)`).
 **`sigma_grid_n` / `sigma_grid_extent`** *(optional)* — these drive
 a small output-plane integration grid used **only** when a requested
 output mode has $\ell \neq 0$ (tilt, coma, astigmatism, trefoil, …).
-A vortex mode $(\sigma_x + i\sigma_y)^{|\ell|}\cdot$Laguerre has no
+A vortex mode $(\sigma_x + i\sigma_y)^{|\ell|}$ Laguerre has no
 constant term, so its coefficient cannot be read off at the single
 chief-ray point the way an $\ell = 0$ (piston / defocus / spherical)
 mode can; the code instead samples the propagated field on a
 $N_\sigma \times N_\sigma$ grid
-(default 64, accurate to $(p, |\ell|) \sim (3, 3)$) of half-extent
+(default 64, accurate to $(p, |\ell|) \sim (3, 3)$ ) of half-extent
 $\sigma_\mathrm{ext}$ (default $4 w_o$, capturing
-$> 99.9$% of the LG tail) and projects numerically.  All-$\ell = 0$
+$> 99.9$% of the LG tail) and projects numerically.  All $\ell = 0$
 requests use the fast closed-form chief-ray path and ignore both
 kwargs.
 

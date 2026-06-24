@@ -152,7 +152,7 @@ $$
 E(x, y) = E_0 \exp \Big(-\frac{x^2 + y^2}{w_0^2}\Big),
 $$
 
-where $w_0$ is the **$1/e^2$ intensity radius**.  The
+where $w_0$ is the $1/e^2$ **intensity radius**.  The
 field-amplitude $1/e$ radius is $w_0$ (because intensity is the
 field squared); the field-amplitude standard deviation is
 
@@ -233,8 +233,8 @@ $$
 with $H_m$ the *physicist's* Hermite polynomial of order $m$.
 HG modes are the natural eigenmodes of a rectangular-aperture
 resonator (think solid-state lasers with rectangular gain
-volumes).  $\mathrm{HG}_{00}$ is the fundamental Gaussian;
-$\mathrm{HG}_{10}$ has one nodal line along $y$; $\mathrm{HG}_{11}$
+volumes).  $\mathrm{HG}\_{00}$ is the fundamental Gaussian;
+$\mathrm{HG}\_{10}$ has one nodal line along $y$; $\mathrm{HG}\_{11}$
 is the "four-lobed clover" beam familiar from ill-aligned lasers.
 
 ```python
@@ -446,7 +446,7 @@ construction*: the ideal diffraction-limited beam has beam-parameter
 product $w_{0,\text{ideal}} \theta_\text{ideal} = \lambda/\pi$, so
 dividing by it is the same as multiplying by $\pi/\lambda$.  In
 words, $M^2$ just measures how many times worse your beam's
-size$\times$divergence is than the best a wave of that wavelength
+size $\times$ divergence is than the best a wave of that wavelength
 can do.
 
 The beam-parameter product $w_0 \theta$ is $z$-invariant for a
@@ -484,8 +484,8 @@ You build an $M^2$ beam in LumenAiry by generating an $M^2 = 1$
 Gaussian at the *embedded* waist $w_e = w_0/M$ and scaling the
 grid accordingly — but the field is *not* a single coherent
 Gaussian.  An $M^2 = 2$ beam is an *incoherent* superposition of
-several modes (in the simplest case, $\mathrm{HG}_{00}$ and a
-fraction of $\mathrm{HG}_{10}/\mathrm{HG}_{01}$); coherent
+several modes (in the simplest case, $\mathrm{HG}\_{00}$ and a
+fraction of $\mathrm{HG}\_{10}/\mathrm{HG}\_{01}$); coherent
 propagation of "an $M^2 = 2$ beam" only makes sense once you
 commit to a specific mode decomposition.  When you need a genuine
 partially-coherent *source*, the library now ships dedicated
@@ -815,15 +815,15 @@ the mode's broader second moment.  The HG/LG $D_{4\sigma}$
 expressions are **axis-specific**, not a single scalar
 correction:
 
-- $\mathrm{HG}_{mn}$: $D_{4\sigma,x} = 2 w_0 \sqrt{2m + 1}$ and
-  $D_{4\sigma,y} = 2 w_0 \sqrt{2n + 1}$ — the two axes scale
-  independently.  ($\mathrm{HG}_{11}$: $D_{4\sigma} = 2\sqrt{3} w_0$
+- $\mathrm{HG}\_{mn}$: $D\_{4\sigma,x} = 2 w_0 \sqrt{2m + 1}$ and
+  $D\_{4\sigma,y} = 2 w_0 \sqrt{2n + 1}$ — the two axes scale
+  independently.  ($\mathrm{HG}\_{11}$: $D\_{4\sigma} = 2\sqrt{3} w_0$
   on each axis, **not** $2\sqrt{5} w_0$ as a $2 w_0\sqrt{2(m+n)+1}$
   scalar formula would predict.)
-- $\mathrm{LG}_{p\ell}$: the radial second moment is
+- $\mathrm{LG}\_{p\ell}$: the radial second moment is
   $\langle r^2\rangle = (w_0^2 / 2)(2p + |\ell| + 1)$, so the
-  rotationally-averaged $D_{4\sigma} = 2 w_0 \sqrt{2p + |\ell| + 1}$.
-  $D_{4\sigma,x}$ and $D_{4\sigma,y}$ separately reflect both
+  rotationally-averaged $D\_{4\sigma} = 2 w_0 \sqrt{2p + |\ell| + 1}$.
+  $D\_{4\sigma,x}$ and $D\_{4\sigma,y}$ separately reflect both
   the radial broadening and the $\cos(\ell\theta) / \sin(\ell\theta)$
   azimuthal structure.
 
@@ -940,7 +940,7 @@ E_ens, dx, dy, wl = la.create_schell_model_source(
 
 A *spatially-incoherent* ring source: the amplitude is the unit-norm
 annular indicator, but each pixel carries an independent
-uniform-$(-\pi, \pi)$ phase, so the source is incoherent down to the
+uniform $(-\pi, \pi)$ phase, so the source is incoherent down to the
 pixel scale (the classic "finite source size for partial-coherence
 integration").
 

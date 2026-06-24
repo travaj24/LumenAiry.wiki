@@ -38,8 +38,8 @@ There are three regimes you cannot treat scalarly:
    Polynomial Modal Method (PMM) family — so you stay inside the
    library rather than escalating to an external tool.  In particular
    [`rcwa_jones_1d`](Function-Reference-RCWA) /
-   [`rcwa_jones_2d`](Function-Reference-RCWA) compute a *full
-   $2 \times 2$ Jones matrix per diffraction order* for a metasurface
+   [`rcwa_jones_2d`](Function-Reference-RCWA) compute a full
+   $2 \times 2$ Jones matrix per diffraction order for a metasurface
    or birefringent grating — these are the rigorous, "measured"
    counterpart of the idealised Jones matrices in §1 and the natural
    source of the Jones-pupil formalism in §6.  Only deeply photonic,
@@ -113,7 +113,7 @@ exposes the full scalar propagator menu as bound methods that run on
 both components: `sas_propagate` (Scalable Angular Spectrum, for a
 beam that outgrows its grid; requires a square pitch `dx == dy`),
 `propagate_fresnel`, `propagate_fraunhofer`, and `propagate_tilted`
-(off-axis ASM — *valid only for small carrier tilts $\lesssim 5^\circ$*,
+(off-axis ASM — valid only for small carrier tilts $\lesssim 5^\circ$,
 since it does not rotate the $(E_x, E_y)$ basis into the tilted frame).
 The element methods `apply_spherical_lens`, `apply_real_lens`,
 `apply_mask`, and `apply_aperture` round out the dispatch surface.
@@ -133,7 +133,7 @@ $$
 $$
 
 When the element is spatially uniform (e.g. a free-space waveplate),
-$\mathbf{J}_\mathrm{matrix}$ is a constant $2 \times 2$.  When it
+$\mathbf{J}\_\mathrm{matrix}$ is a constant $2 \times 2$.  When it
 varies spatially (e.g. a Pancharatnam–Berry metasurface, or a
 spatially-patterned half-wave-plate array), it is a $(2, 2, N_y, N_x)$
 tensor.
@@ -147,7 +147,7 @@ $$
 J_\mathrm{pol}(\theta) = \begin{pmatrix} \cos^2\theta & \cos\theta\sin\theta \\ \cos\theta\sin\theta & \sin^2\theta \end{pmatrix}.
 $$
 
-It projects $\mathbf{J}_\mathrm{in}$ onto the transmission axis and
+It projects $\mathbf{J}\_\mathrm{in}$ onto the transmission axis and
 discards the orthogonal component.
 
 **Linear retarder** (waveplate) with fast axis at angle $\theta$
@@ -334,7 +334,7 @@ $-\theta$) or a non-reciprocal Faraday element.
 A **polariser** is a strongly dichroic absorber or a polarising
 beam splitter: one polarisation is transmitted; the orthogonal one
 is absorbed or rejected.  The ideal Jones matrix is the projector
-$J_\mathrm{pol}(\theta)$ in §1.  A simple absorbing polariser
+$J\_\mathrm{pol}(\theta)$ in §1.  A simple absorbing polariser
 (`apply_polarizer`) keeps only the transmitted port and discards the
 rest.  A **polarising beam splitter** instead *keeps both* — the p
 (transmission-axis) component goes out one port and the orthogonal s
@@ -342,7 +342,7 @@ component out the other — so no power is thrown away.  Reach for
 `apply_polarizing_beam_splitter(field, angle)` whenever you need both
 complementary outputs (a balanced-detection or polarisation-diversity
 setup); it returns `(transmitted, reflected)` with
-$|E_t|^2 + |E_r|^2 = |E_\mathrm{in}|^2$ enforced per pixel.  A real
+$|E_t|^2 + |E_r|^2 = |E\_\mathrm{in}|^2$ enforced per pixel.  A real
 PBS leaks a little of the wrong polarisation into each port; pass
 `extinction_ratio` (the wanted:unwanted *power* ratio, e.g. `1000`) to
 model that finite leakage while still conserving total power between
@@ -473,8 +473,8 @@ E_z \sim \sin\chi \cdot E_\perp.
 $$
 
 At paraxial $\chi$, $\sin\chi \ll 1$ and $E_z$ is negligible
-compared to $E_\perp$.  At $\sin\chi = \mathrm{NA}$ approaching
-unity, $E_z$ becomes comparable to $E_\perp$ — and the focal-plane
+compared to $E\_\perp$.  At $\sin\chi = \mathrm{NA}$ approaching
+unity, $E_z$ becomes comparable to $E\_\perp$ — and the focal-plane
 intensity acquires a polarisation-dependent shape.
 
 ### When to escalate
@@ -484,7 +484,7 @@ uniform linear-polarised input on a clear-aperture circular pupil
 with no aberrations — vortex inputs, radial polarisation, or
 strongly apodised pupils shift the table by tens of percent):
 
-| NA | $E_z / E_\perp$ at focus | Scalar PSF error |
+| NA | $E_z / E\_\perp$ at focus | Scalar PSF error |
 |---|---|---|
 | 0.1 | ~0.5% | Negligible |
 | 0.3 | ~5% | <1% on Strehl |
@@ -575,7 +575,7 @@ the **aplanatic apodisation** $\sqrt{\cos\theta}$ accounts for the
 solid-angle element on the Gaussian reference sphere.
 
 Intuitively, $\sqrt{\cos\theta}$ is an energy-dilution bookkeeping
-factor: a ray heading out near the rim ($\theta \to \theta_\mathrm{max}$)
+factor: a ray heading out near the rim ($\theta \to \theta\_\mathrm{max}$)
 spreads the same slice of power over a steeper, larger patch of the
 reference sphere, so its *intensity* is diluted by $\cos\theta$ and
 its *amplitude* — what the integral carries — by the square root of
@@ -603,7 +603,7 @@ $E_z$.
 Write the pupil as $\mathbf{P}(\rho_p, \phi_p) = P(\rho_p, \phi_p) \hat{\mathbf{p}}$, where $P$ is the (complex) scalar amplitude
 including any aberration and $\hat{\mathbf{p}} = (p_x, p_y)$ is the
 Jones vector of the input.  At the focal plane $z = 0$, the
-electric field at focal coordinate $\mathbf{r}_f = (x_f, y_f, z_f)$
+electric field at focal coordinate $\mathbf{r}\_f = (x_f, y_f, z_f)$
 is
 
 $$
@@ -612,7 +612,7 @@ $$
 
 where $d\Omega = \sin\theta d\theta d\phi_p$ is the
 solid-angle element on the Gaussian reference sphere
-$0 \le \theta \le \theta_\mathrm{max} = \arcsin(\mathrm{NA})$,
+$0 \le \theta \le \theta\_\mathrm{max} = \arcsin(\mathrm{NA})$,
 $0 \le \phi_p < 2\pi$, and
 $\hat{\mathbf{e}}(\theta, \phi_p; \hat{\mathbf{p}})$ is the
 unit polarisation vector of the converging ray.  For an input
@@ -629,7 +629,7 @@ $$
 
 These collapse to expected limits.  For $\theta \to 0$:
 $\hat{\mathbf{e}} \to (p_x, p_y, 0)$, the input polarisation
-unchanged (no $E_z$).  For $\mathrm{NA} \to 1$, $\theta_\mathrm{max} \to \pi/2$, and the $\sin\theta$ factor on $\hat{e}_z$ peaks —
+unchanged (no $E_z$).  For $\mathrm{NA} \to 1$, $\theta\_\mathrm{max} \to \pi/2$, and the $\sin\theta$ factor on $\hat{e}\_z$ peaks —
 $E_z$ becomes comparable in magnitude to the transverse
 components.
 
@@ -640,7 +640,7 @@ is what the code (`vector_diffraction.py:266`) actually applies.  The
 focus concentrates the same power into a smaller spot, which is the
 physically correct direction — the pre-4.11.2 $\propto f$ form had a
 1 m and a 1 cm focal length disagreeing by $10^4$ in Airy peak
-intensity *the wrong way*.  The on-axis phase is **$e^{+ikf}$**, not
+intensity *the wrong way*.  The on-axis phase is $e^{+ikf}$, not
 $e^{-ikf}$, to match the library's $\exp(-i\omega t)/\exp(+ikz)$
 forward-propagation convention (CONVENTIONS.md §7); the old
 $e^{-ikf}$ left a spurious $e^{-2ikf}$ mismatch when a Richards–Wolf
@@ -693,7 +693,7 @@ you passed differs from it by more than a part in $10^6$ — the
 `dx_focal` kwarg only relabels the output axes, it cannot change the
 sampling.  (Concretely, the call above has a natural pitch
 $\approx 7.8\times10^{-7}$ m, whereas the old `wl/(4*NA)` value would
-be $\approx 1.4\times10^{-7}$ m — a $\sim$5.6$\times$ mismatch that
+be $\approx 1.4\times10^{-7}$ m — a $\sim 5.6\times$ mismatch that
 would just warn and be discarded, which is why we drop the kwarg.)
 For a genuinely free focal pitch — finer than the FFT grid, or
 zoomed onto a region of interest — use a Bluestein / matrix-Fourier
@@ -743,7 +743,7 @@ the worked example below.
 Radially polarised light has its electric vector pointing radially
 outward at every point in the pupil.  When focused at high NA, the
 radial components on opposite sides of the pupil bend toward each
-other in $E_z$ but cancel in $E_\perp$.  The result is an
+other in $E_z$ but cancel in $E\_\perp$.  The result is an
 **on-axis longitudinal $E_z$ peak** that is narrower than the
 scalar diffraction limit — the canonical "tight focus" of vector
 beams.
@@ -810,7 +810,7 @@ $\sim 0.4\lambda$, a ~5× tighter focal volume.  The longitudinal
 $E_z$ component dominates the focal intensity by $\sim 4\times$
 over the transverse — almost the inverse of the scalar prediction.
 
-The often-quoted "$0.4\lambda$ spot" for radial polarisation refers
+The often-quoted $0.4\lambda$ "spot" for radial polarisation refers
 to the **axial** FWHM, not a sub-diffraction-limit transverse spot.
 The transverse improvement is modest; the axial improvement is the
 headline number.
@@ -827,7 +827,7 @@ two-photon microscopy and high-NA laser machining.
 > scalar HFPI dipole pattern (exact to better than 1% for paraxial
 > cascades, but it under-rotates $E_z$ at $\theta \gtrsim 30^\circ$
 > ray-bending segments).  Rigorous transverse-plane projection of
-> $\mathbf{E}_\mathrm{in}$ onto each new direction is available as an
+> $\mathbf{E}\_\mathrm{in}$ onto each new direction is available as an
 > opt-in: pass `vector_projection=True` to
 > `apply_vector_aperture_diffraction` (see below).  For a fully
 > rigorous high-NA *focus*, prefer Richards–Wolf (§4), which carries
@@ -902,9 +902,9 @@ phase.
 
 A path that re-emits at a diffracting aperture obeys the
 m-theory dipole rule: the new secondary-source amplitude is
-weighted by $\cos\theta_\mathrm{new}$ (obliquity) and the Jones
+weighted by $\cos\theta\_\mathrm{new}$ (obliquity) and the Jones
 vector is, by default, scalar-multiplied by the same obliquity factor.
-The more rigorous treatment — projecting $\mathbf{E}_\mathrm{in}$ onto
+The more rigorous treatment — projecting $\mathbf{E}\_\mathrm{in}$ onto
 the new direction's transverse plane
 
 $$
@@ -1005,7 +1005,7 @@ mixing — comes for free.
 The Monte-Carlo nature of HFPI means the output is *noisy* — Jones
 components $E_x, E_y$ are accumulated from a finite number of
 paths, and the intensity $|E_x|^2 + |E_y|^2$ has Poisson-like
-relative variance $\sim 1/\sqrt{n_\mathrm{paths per pixel}}$.
+relative variance $\sim 1/\sqrt{n\_\mathrm{paths per pixel}}$.
 At $10^6$ paths on a $512 \times 512$ grid, you have $\sim 4$
 paths per pixel and a relative intensity noise of $\sim 50$% —
 acceptable for qualitative diffraction patterns, useless for
@@ -1014,7 +1014,7 @@ grid, or coarsen the output grid (`output_grid=(128, 128)`) for
 the same noise on a coarser sampling.
 
 The Stokes parameters and DOP of the accumulated field are
-correct to leading order in $1/\sqrt{n_\mathrm{paths}}$.  In
+correct to leading order in $1/\sqrt{n\_\mathrm{paths}}$.  In
 particular, the DOP will appear *below* unity due to shot noise
 even for fully coherent inputs; this is a sampling artefact, not
 true depolarisation.
@@ -1030,7 +1030,7 @@ visualisations beyond the scalar intensity-map standard.
 
 `plot_stokes(jones_field)` shows the four Stokes-parameter spatial
 maps in a 2×2 grid.  $S_0$ is plotted on an intensity colour scale
-(`inferno`), $S_1$/$S_2$/$S_3$ on a divergent scale centred on
+(`inferno`), $S_1$ / $S_2$ / $S_3$ on a divergent scale centred on
 zero (`RdBu_r`), so that positive and negative excursions are
 immediately distinguishable:
 
@@ -1076,7 +1076,7 @@ across a 2-D field.  Use it whenever a Stokes map suggests
 spatial variation but you want to *see* what the variation looks
 like — e.g. the ellipses around a focal spot of a high-NA radially
 polarised beam form a rosette pattern around the on-axis
-longitudinal-$E_z$ spike.
+longitudinal $E_z$ spike.
 
 ### Jones pupil
 
@@ -1089,7 +1089,7 @@ $$
 \mathbf{J}_\mathrm{pupil}(x, y) = \begin{pmatrix} J_{xx}(x, y) & J_{xy}(x, y) \\ J_{yx}(x, y) & J_{yy}(x, y) \end{pmatrix},
 $$
 
-with each $J_{ij}$ a complex 2-D scalar map.  This is the
+with each $J\_{ij}$ a complex 2-D scalar map.  This is the
 **polarisation aberration** of the system — the analogue of the
 exit-pupil OPD map for a scalar system.
 
@@ -1110,25 +1110,25 @@ fig, axes = la.plot_jones_pupil(J, dx=dx_out, dy=dy_out)
 ```
 
 `compute_jones_pupil` runs `my_system` twice (once with input
-$(p_x, p_y) = (1, 0)$, once with $(0, 1)$) and stacks the outputs
+$(p_x, p_y) = (1, 0)$, once with $(0, 1)$ ) and stacks the outputs
 into the full Jones matrix.  `plot_jones_pupil` shows amplitude and
 phase maps of the four elements in a 2×4 grid (or 2×2 if you
 disable amplitude or phase plotting).
 
-The diagonal elements $J_{xx}, J_{yy}$ encode the "same-polarisation"
-response — for a non-polarising system, $J_{xx} = J_{yy}$ and they
+The diagonal elements $J\_{xx}, J\_{yy}$ encode the "same-polarisation"
+response — for a non-polarising system, $J\_{xx} = J\_{yy}$ and they
 both look like the standard scalar exit-pupil amplitude/phase
-map.  The off-diagonal elements $J_{xy}, J_{yx}$ encode
+map.  The off-diagonal elements $J\_{xy}, J\_{yx}$ encode
 **polarisation crosstalk** — they vanish for a non-polarising
 system, and grow with each polarising element in the chain or with
 the obliquity-rotation in high-NA optics.
 
-A useful design rule of thumb: aim for $|J_{xy}|, |J_{yx}| \le 0.01 \cdot |J_{xx}|$ across the working aperture for a "polarisation-
+A useful design rule of thumb: aim for $|J\_{xy}|, |J\_{yx}| \le 0.01 \cdot |J\_{xx}|$ across the working aperture for a "polarisation-
 neutral" imaging system.
 
 #### Collapsing a Jones pupil to a Stokes / DOP image
 
-The four complex maps of $\mathbf{J}_\mathrm{pupil}$ are the complete
+The four complex maps of $\mathbf{J}\_\mathrm{pupil}$ are the complete
 polarisation transfer function, but for a quick "what does this system
 do to unpolarised light?" picture you usually want a single intensity
 image and a degree-of-polarisation map.  Two pure-NumPy helpers in
@@ -1237,7 +1237,7 @@ $$
 E_j(\mathbf{r}) = \iint \tilde{E}_j(k_x, k_y) e^{i(k_x x + k_y y + k_z z)} dk_x dk_y,\quad k_z = \sqrt{k^2 - k_x^2 - k_y^2}.
 $$
 
-The component amplitudes $(\tilde{E}_x, \tilde{E}_y, \tilde{E}_z)$
+The component amplitudes $(\tilde{E}\_x, \tilde{E}\_y, \tilde{E}\_z)$
 are *not* independent: the transverse-wave constraint
 $\nabla\cdot\mathbf{E} = 0$ requires $\mathbf{k}\cdot\tilde{\mathbf{E}} = 0$ for each plane-wave component, so
 
@@ -1260,7 +1260,7 @@ $$
 $$
 
 This is the *radial* coordinate mapping.  The *angular* coordinate
-$\phi$ is preserved: $\phi_\mathrm{pupil} = \phi_\mathrm{focal}$.
+$\phi$ is preserved: $\phi\_\mathrm{pupil} = \phi\_\mathrm{focal}$.
 
 The Abbe sine condition is more than a coordinate change.  It
 encodes the **energy bookkeeping** between the pupil and the
@@ -1278,7 +1278,7 @@ $$
 dA_\mathrm{sphere} = f^2 \sin\theta d\theta d\phi.
 $$
 
-The ratio is $dA_\mathrm{pupil}/dA_\mathrm{sphere} = \cos\theta$ —
+The ratio is $dA\_\mathrm{pupil}/dA\_\mathrm{sphere} = \cos\theta$ —
 the Jacobian of the pupil-to-sphere projection.  For the *power*
 density $|E|^2$ to be conserved in this projection, the *amplitude*
 must carry the square root.  Hence the **aplanatic apodisation
@@ -1288,7 +1288,7 @@ $$
 A(\theta) = \sqrt{\cos\theta}.
 $$
 
-Without it, energy would not be conserved as $\theta \to \theta_\mathrm{max}$.  See Wolf (1959) eq. 2.14 or Born & Wolf §8.8.
+Without it, energy would not be conserved as $\theta \to \theta\_\mathrm{max}$.  See Wolf (1959) eq. 2.14 or Born & Wolf §8.8.
 
 ### A.3 Polarisation rotation on the reference sphere
 
@@ -1318,7 +1318,7 @@ $$
 These are the polarisation weights in the integrand of the
 Richards–Wolf integral, dependent on both the input Jones vector
 $(p_x, p_y)$ and the pupil position $(\theta, \phi_p)$.  The
-$\sin\theta$ factor on $\hat{e}_z$ is the geometric source of the
+$\sin\theta$ factor on $\hat{e}\_z$ is the geometric source of the
 longitudinal component.
 
 ### A.4 Reassembling the integral
@@ -1326,8 +1326,8 @@ longitudinal component.
 Multiplying the input pupil amplitude $P(\rho_p, \phi_p)$ by the
 aplanatic apodisation $\sqrt{\cos\theta}$ and the polarisation
 weights $\hat{\mathbf{e}}$, and propagating each plane-wave
-component to the focal point at $\mathbf{r}_f$ via the kernel
-$e^{i\mathbf{k}\cdot\mathbf{r}_f}$ with $\mathbf{k} = k(\sin\theta\cos\phi_p, \sin\theta\sin\phi_p, \cos\theta)$, gives
+component to the focal point at $\mathbf{r}\_f$ via the kernel
+$e^{i\mathbf{k}\cdot\mathbf{r}\_f}$ with $\mathbf{k} = k(\sin\theta\cos\phi_p, \sin\theta\sin\phi_p, \cos\theta)$, gives
 
 $$
 \mathbf{E}(\mathbf{r}_f) = \frac{-i k}{2\pi f} e^{+i k f} \iint_{\Omega} P(\rho_p, \phi_p)\sqrt{\cos\theta} \hat{\mathbf{e}} e^{i k(\sin\theta (\cos\phi_p x_f + \sin\phi_p y_f) + \cos\theta z_f)} d\Omega.
@@ -1369,12 +1369,12 @@ Code path in `richards_wolf_focus`:
 1. Compute angular coordinates $(\theta, \phi_p)$ from the pupil
    grid via $\sin\theta = \rho_p/f$.
 2. Build the three vectorial pupil functions $P_x, P_y, P_z$ by
-   multiplying $P \cdot \sqrt{\cos\theta} \cdot \hat{e}_{x, y, z}$.
+   multiplying $P \cdot \sqrt{\cos\theta} \cdot \hat{e}\_{x, y, z}$.
 3. For each $z_f$, multiply by the defocus kernel and 2-D FFT
    each component to get $(E_x, E_y, E_z)$ at the focal plane.
 
 The grid spacing of the focal-plane output is fixed by the FFT at
-$\lambda f / (N_\mathrm{focal} \cdot dx_\mathrm{pupil})$ (the
+$\lambda f / (N\_\mathrm{focal} \cdot dx\_\mathrm{pupil})$ (the
 standard FFT pixel-pitch relation).  As noted in §4, a caller-supplied
 `dx_focal` cannot override this — it only relabels the output axes
 (and warns via `RuntimeWarning` when it disagrees); for a genuinely
@@ -1386,11 +1386,11 @@ The Richards–Wolf integral is **exact** within the assumptions
 above.  The approximations are:
 
 - **Debye approximation**: the integration domain is the angular
-  range $[0, \theta_\mathrm{max}]$ of the converging beam, not the
+  range $[0, \theta\_\mathrm{max}]$ of the converging beam, not the
   full $4\pi$ sphere of all directions.  This is exact for an
   ideal aplanatic objective and a perfectly absorbing exterior;
   for a real objective with stray reflections, the missing
-  $4\pi - \Omega_\mathrm{aperture}$ contributions are usually
+  $4\pi - \Omega\_\mathrm{aperture}$ contributions are usually
   negligible.
 - **Aplanatic Abbe sine condition**: real high-NA objectives may
   deviate from this by a few percent at the edge of the field;
@@ -1401,7 +1401,7 @@ above.  The approximations are:
   off-axis vector aberration the literature (e.g. Foreman et al.,
   J. Mod. Opt. **55**, 2008) gives the necessary extensions.
 - **Scalar pupil**: $P(\rho_p, \phi_p)$ is treated as a scalar
-  amplitude (with an externally-fixed Jones vector $(p_x, p_y)$).
+  amplitude (with an externally-fixed Jones vector $(p_x, p_y)$ ).
   For a *spatially* polarised pupil (radial, azimuthal, vortex),
   decompose into the $x$- and $y$-polarised components and sum the
   two RW calculations (see the §4 worked example).

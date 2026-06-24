@@ -88,7 +88,7 @@ locked to a discrete comb,
 
 $$k_{x,m} = k_{x0} + m \frac{2\pi}{\Lambda},\qquad m = -M,\dots,+M,$$
 
-with $k_{x0} = k_0 n_\text{sup}\sin\theta_0$.  We keep a finite window
+with $k\_{x0} = k_0 n\_\text{sup}\sin\theta_0$.  We keep a finite window
 of $2M+1$ harmonics; `n_orders` $= M$ is the **master accuracy knob**.
 More harmonics resolve the walls more finely in real space.
 
@@ -177,7 +177,7 @@ factorization generalised to *curved* walls.
 > projection (the dominant convergence win) is validated for
 > **axis-aligned / separable** features and genuinely beats `'li'` /
 > `'laurent'` on a metal stripe.  The off-diagonal cross term
-> $C_{xy} = -\Delta [N_x N_y]$ (nonzero only on **curved**
+> $C\_{xy} = -\Delta [N_x N_y]$ (nonzero only on **curved**
 > boundaries — disks, ellipses) is **NOT validated**: on a lossy metal
 > disk it mis-splits the absorptance by $\sim 50$% (a lossless-trap
 > failure — $R+T+A$ still closes but the per-channel split is wrong).  A
@@ -190,7 +190,7 @@ factorization generalised to *curved* walls.
 ### ASR — Granet adaptive spatial resolution (a low-order accelerator)
 
 The 1-D solvers also offer `asr_eta` (Granet 1999): a matched
-coordinate stretch $f(u) = 1 - \eta_\mathrm{asr}\cos(\cdots)$ that
+coordinate stretch $f(u) = 1 - \eta\_\mathrm{asr}\cos(\cdots)$ that
 clusters the Fourier harmonics at the grating walls.
 
 - **When it helps:** slowly-convergent cases — lossy-metal / high-
@@ -247,12 +247,12 @@ transmission half-space.
   or `'tm'` (= `'p'`).  Case-insensitive; aliases per
   [[Theory-and-Conventions]].
 - **`n_orders`** *(int, default 11)* — retained orders per side; total
-  harmonics $2 n_\mathrm{orders}+1$.
+  harmonics $2 n\_\mathrm{orders}+1$.
 - **`formulation`** *(str, default `'auto'`)* — see §3.
 - **`stabilize`** *(bool, default False)* — see §7.
 
 **Returns** — `(orders, R_eff, T_eff)`: `orders` is the ascending
-$(2 n_\mathrm{orders}+1,)$ integer index array; `R_eff`, `T_eff` are
+$(2 n\_\mathrm{orders}+1,)$ integer index array; `R_eff`, `T_eff` are
 the per-order reflected / transmitted efficiencies (evanescent orders
 are 0).
 
@@ -324,10 +324,10 @@ the fast path; out-of-plane (full $3\times3$) tensors route through the
 v5.11.0 general solver.
 
 **Returns** — `(orders, R_eff, T_eff, jones_reflection)`: `R_eff`,
-`T_eff` are $(2, 2 n_\mathrm{orders}+1)$ (row 0 = response to incident
+`T_eff` are $(2, 2 n\_\mathrm{orders}+1)$ (row 0 = response to incident
 $E_x$, row 1 to incident $E_y$); `jones_reflection` is the $(2,2)$
 zeroth-order Jones reflection (columns = responses to incident
-$E_x$/$E_y$, rows = $[E_x; E_y]$ reflected) in the public
+$E_x$ / $E_y$, rows = $[E_x; E_y]$ reflected) in the public
 $e^{-i\omega t}$ convention.
 
 > ⚠️ **`eps_ridge`/`eps_groove` are PERMITTIVITY $\varepsilon = n^2$**
@@ -363,7 +363,7 @@ interdigitated_grating_segments(tooth_widths, gap_width,
   relative `widths` (any positive units; normalized so the period sums
   to 1) and matching per-region `materials` (scalar or $(3,3)$ tensor).
 - **`binary_grating_segments`** — the two-region ridge/groove case
-  (`duty_cycle` in $(0,1)$), i.e. the `rcwa_jones_1d` geometry expressed
+  (`duty_cycle` in $(0,1)$ ), i.e. the `rcwa_jones_1d` geometry expressed
   for the segment solver.
 - **`interdigitated_grating_segments`** — the
   *tooth | gap | tooth | gap | …* device pattern: each tooth (its own
@@ -377,15 +377,15 @@ uniaxial_tensor(n_o, n_e, theta, *, phi=0.0)
 
 The rotated uniaxial $(3,3)$ permittivity tensor (a liquid-crystal /
 birefringent layer).  The director starts along $+z$ with
-$\varepsilon_\text{diag} = \mathrm{diag}(n_o^2, n_o^2, n_e^2)$, is tilted
+$\varepsilon\_\text{diag} = \mathrm{diag}(n_o^2, n_o^2, n_e^2)$, is tilted
 by polar angle `theta` from $+z$ toward $+x$, then rotated azimuthally by
 `phi` about $+z$, so the returned tensor is
 
 $$\varepsilon = R \varepsilon_\text{diag} R^{\mathsf T}, \qquad R = R_z(\phi) R_y(\theta).$$
 
-Setting `theta` $= \pi/2$ puts the director in the $x$–$y$ plane (the
+Setting `theta` $= \pi/2$ puts the director in the $x$ – $y$ plane (the
 in-plane-rotating LC), giving a full in-plane block with
-$\varepsilon_{zz} = n_o^2$.  `n_o`, `n_e` are the ordinary /
+$\varepsilon\_{zz} = n_o^2$.  `n_o`, `n_e` are the ordinary /
 extraordinary indices ($n + i\kappa$ for loss).
 
 #### Reflective-Jones device helpers
@@ -403,7 +403,7 @@ $x$-polarized light, a quarter-wave plate (fast axis at `qwp_angle`,
 default $45^\circ$) converts it, the grating reflects it ($J$), the wave
 passes back through the QWP, and the out-coupling PBS routes the
 orthogonal ($y$) component to the side port.  Returns
-$|[Q J Q]_{yx}|^2$.  For a lossless grating whose retardance $\Gamma$ is
+$|[Q J Q]\_{yx}|^2$.  For a lossless grating whose retardance $\Gamma$ is
 aligned to TE/TM this equals $\cos^2(\Gamma/2)$, so tuning the grating's
 retardance (e.g. via an LC fill) modulates the side-port power.
 Backend-agnostic: a NumPy/CuPy Jones returns a Python float; a JAX Jones
@@ -416,9 +416,9 @@ jones_retardance_diattenuation(jones_reflection)
 Polar decomposition $J = U H$ (unitary retarder $U$, Hermitian
 diattenuator $H$) via the SVD.  Returns
 `(retardance, diattenuation, fast_axis_rad)`: the retardance is the
-retarder-eigenpolarization phase difference [rad, in $(-\pi, \pi]$] —
-for a TE/TM-aligned grating, $\arg(r_\text{TM}) - \arg(r_\text{TE})$;
-the diattenuation is $(T_{\max} - T_{\min})/(T_{\max} + T_{\min})$ of the
+retarder-eigenpolarization phase difference (rad, in $(-\pi, \pi]$) —
+for a TE/TM-aligned grating, $\arg(r\_\text{TM}) - \arg(r\_\text{TE})$;
+the diattenuation is $(T\_{\max} - T\_{\min})/(T\_{\max} + T\_{\min})$ of the
 intensity eigentransmittances (0 = none, 1 = ideal polariser); and
 `fast_axis_rad` is the orientation of the maximum-transmittance input
 eigenpolarization.
@@ -459,8 +459,8 @@ The Jones companions to `rcwa_efficiency_vs_wavelength`, but
 callable `wl -> value` — so pass $n(\lambda)$ / $\varepsilon(\lambda)$
 closures (e.g. from the bundled `refractiveindex` database).  Each
 returns `(wavelengths, jones, R_total, T_total)`: `jones` is
-$(N_\text{wl}, 2, 2)$ zeroth-order reflection, and `R_total`/`T_total`
-are $(N_\text{wl}, 2)$ order-summed efficiencies per incident
+$(N\_\text{wl}, 2, 2)$ zeroth-order reflection, and `R_total`/`T_total`
+are $(N\_\text{wl}, 2)$ order-summed efficiencies per incident
 polarization (column 0 = incident $E_x$, 1 = $E_y$).  Scalar
 wavelength → scalar (un-batched) output.
 
@@ -486,7 +486,7 @@ rcwa_efficiency_2d(period_x, period_y, eps_cell, n_substrate, n_superstrate,
 
 A single patterned layer of permittivity `eps_cell` — a $(S_x, S_y)$
 array sampled over one unit cell (public $\mathrm{Im}(\varepsilon) > 0$;
-$S_x$/$S_y$ must comfortably exceed $4 n_{\mathrm{orders},x,y}$ to
+$S_x$ / $S_y$ must comfortably exceed $4 n\_{\mathrm{orders},x,y}$ to
 avoid Fourier aliasing).
 
 **Key parameters**
@@ -580,9 +580,9 @@ $(2, N)$ (row 0 = incident $E_x$, row 1 = $E_y$) and the $(2,2)$
 zeroth-order Jones reflection.  Uses the direct (Laurent) tensor
 factorization, exactly energy-conserving for a lossless tensor and best
 for smooth / dielectric anisotropic media (LC cells).  **Out-of-plane**
-tensors ($\varepsilon_{xz}, \varepsilon_{yz}, \dots \ne 0$ — tilted
+tensors ($\varepsilon\_{xz}, \varepsilon\_{yz}, \dots \ne 0$ — tilted
 uniaxials, magneto-optic media) are supported since v5.14.1 (requires
-$|\varepsilon_{zz}| > 0$ everywhere; NumPy / CuPy only for the off-plane
+$|\varepsilon\_{zz}| > 0$ everywhere; NumPy / CuPy only for the off-plane
 mode).
 
 ### `prepare_rcwa_2d` / `PreparedRCWA2D` (assemble once, sweep many)
@@ -615,7 +615,7 @@ rcwa_efficiency_2d_vs_wavelength(period_x, period_y, eps_cell, n_substrate,
 ```
 
 does the prepare-and-loop for you, returning
-`(orders, R, T)` with `R`, `T` of shape $(N_\text{wl}, N)$ (a row of
+`(orders, R, T)` with `R`, `T` of shape $(N\_\text{wl}, N)$ (a row of
 `NaN` for any wavelength that hits an instability).  For a **dispersive**
 material the factorization is not reusable — call `rcwa_efficiency_2d`
 per wavelength with the wavelength-specific indices.
@@ -712,7 +712,7 @@ and $E_y$), so no incident polarization is selected here.
 `solve` returns an `RCWAResult`.  `retain_internal=True` additionally
 keeps the per-layer modes and cumulative partial S-matrices needed to
 reconstruct the in-structure field (`internal_field`, `layer_absorption`)
-— at the cost of an extra $O(n_\text{layers})$ star sweep and the
+— at the cost of an extra $O(n\_\text{layers})$ star sweep and the
 per-layer $2N\times2N$ matrices (NumPy / CuPy only).  `symmetry=True`
 attempts the even-parity fast path at normal incidence when every layer
 is centro-symmetric about one common centre (~4.5× on a 4-layer stack);
@@ -720,8 +720,8 @@ any failed precondition falls back bit-identically.
 
 `solve_vs_wavelength` sweeps, materialising any dispersive
 (`wl -> value`) layer per wavelength.  Returns
-`(orders, R, T, jones)` with `R`, `T` of shape $(N_\text{wl}, 2, N)$ (TE
-row 0, TM row 1) and `jones` of shape $(N_\text{wl}, 2, 2)$.
+`(orders, R, T, jones)` with `R`, `T` of shape $(N\_\text{wl}, 2, N)$ (TE
+row 0, TM row 1) and `jones` of shape $(N\_\text{wl}, 2, 2)$.
 
 ```python
 import lumenairy as la
@@ -753,7 +753,7 @@ A = res.absorptance()                            # (2,), >= 0 for passive media
 **Bridging into the polarization pipeline.**  `to_jones_field` builds a
 `JonesField` (see [[Function-Reference-Polarization]]) from a single
 order: `order=None` (default) is the uniform specular field, a non-zero
-order is a tilted carrier $\exp(i(k_{x,m}x + k_{y,m}y))$ ready for
+order is a tilted carrier $\exp(i(k\_{x,m}x + k\_{y,m}y))$ ready for
 `propagate_tilted`.  `normalize='power'` (default) scales the carrier so
 $|E_x|^2+|E_y|^2$ equals the order's diffraction *efficiency* (the
 energy-correct field), versus `'field'` which deposits the raw
@@ -779,10 +779,10 @@ Gibbs ringing of a truncated reconstruction (a visualisation aid, not
 energy-exact).
 
 > **Caveat on raw amplitudes.**  `per_order_amplitudes` returns the raw
-> *tangential* field amplitudes, so $|E_{x,m}|^2 + |E_{y,m}|^2$ is **not**
+> *tangential* field amplitudes, so $|E\_{x,m}|^2 + |E\_{y,m}|^2$ is **not**
 > the order's efficiency — recovering it needs the Poynting flux weight
-> $\mathrm{Re}(k_{z,m}/k_{z,\text{inc}})$, the longitudinal component
-> $|a_{z,m}|^2$ with $a_z = -(k_x E_x + k_y E_y)/k_z$, and the incident
+> $\mathrm{Re}(k\_{z,m}/k\_{z,\text{inc}})$, the longitudinal component
+> $|a\_{z,m}|^2$ with $a_z = -(k_x E_x + k_y E_y)/k_z$, and the incident
 > $|E|^2$.  `to_multiorder_field(normalize='power')` applies all three
 > for you.
 
@@ -805,7 +805,7 @@ $e^{-i\omega t}$ convention.  `layer_absorption` attributes the total
 absorptance to each layer (integrating the local loss density
 $\mathrm{Im}(\varepsilon)|E|^2$ for scalar layers, the full quadratic
 form $\mathrm{Im}(E^\ast\cdot\varepsilon\cdot E)$ for tensor layers),
-returning a $(2, n_\text{layers})$ array whose rows sum to
+returning a $(2, n\_\text{layers})$ array whose rows sum to
 `absorptance()`.  (Raises for analytic-shape layers.)
 
 ---
@@ -855,7 +855,7 @@ rcwa_extrapolate(values, *, n_orders=None, method='richardson')
 ```
 
 Extrapolate a slowly-converging quantity toward its
-$n_\mathrm{orders}\to\infty$ limit from $\ge 3$ finite-`n_orders`
+$n\_\mathrm{orders}\to\infty$ limit from $\ge 3$ finite-`n_orders`
 samples.  `'richardson'` (default) assumes the **algebraic** tail
 $s(N) = L + C N^{-p}$ typical of Fourier-truncated RCWA (sharp
 permittivity steps give $p \sim 1$); it solves $p$ from the last three
@@ -868,7 +868,7 @@ the samples were taken at).  `'shanks'` applies the iterated Shanks
 > Extrapolation assumes a **monotonically** converging sequence.  A
 > metallic cell with sharp corners under rectangular truncation can wiggle
 > and make either estimator overshoot — treat the result as an *estimate*
-> and cross-check against a direct higher-$N$ solve.
+> and cross-check against a direct higher $N$ solve.
 
 ### `stabilize=` (self-healing for measure-zero blow-ups)
 
@@ -939,7 +939,7 @@ gradient-based metasurface inverse design (`jax.grad` /
 validated **first-order** gradients (matched to complex finite
 differences); second derivatives (`jax.hessian`) are **not** validated.
 JAX is unavailable for the analytic-shape solver, ASR, `'fff_nv'`, the
-sweep wrappers, and the off-plane (full-$3\times3$) tensor mode (whose
+sweep wrappers, and the off-plane (full $3\times3$) tensor mode (whose
 forward-mode flux selection is a host `argsort`).  The deprecated
 `rcwa_efficiency_1d_jax` (deprecated since v5.5.1, slated for removal in
 v6.0.0) is now a thin wrapper that

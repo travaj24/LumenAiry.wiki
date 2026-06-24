@@ -18,7 +18,7 @@ already-spreading wave.**
 
 | Regime / question | Use |
 |---|---|
-| **Near-field / general-purpose** ($z \ll L^2/(N\lambda)$) | [`angular_spectrum_propagate`](Function-Reference-Propagation#angular_spectrum_propagate) — the workhorse.  Exact within scalar diffraction theory. |
+| **Near-field / general-purpose** ($z \ll L^2/(N\lambda)$ ) | [`angular_spectrum_propagate`](Function-Reference-Propagation#angular_spectrum_propagate) — the workhorse.  Exact within scalar diffraction theory. |
 | **Paraxial, fast, natural-FFT grid** | [`fresnel_propagate`](Function-Reference-Propagation#fresnel_propagate).  Single FFT, ~3× faster than ASM, but the output grid spacing is forced to $\lambda z/(N \cdot dx)$. |
 | **Far field, drop the quadratic phase** | [`fraunhofer_propagate`](Function-Reference-Propagation#fraunhofer_propagate).  Same as Fresnel but skips the input-plane quadratic — assumed negligible at large `z`. |
 | **Few-wavelength near field, no aliasing tolerance** | [`rayleigh_sommerfeld_propagate`](Function-Reference-Propagation#rayleigh_sommerfeld_propagate).  Direct convolution with the Green's function; ~4× ASM cost. |
@@ -80,7 +80,7 @@ dramatically cheaper than the zero-padded FFT equivalent
 
 When to use MFT: **whenever your output plane needs sampling that
 isn't the natural FFT pitch.**  In practice that's: PSF inspection
-(sub-$\lambda f/D$ core sampling), coronagraph pipelines (focal-plane
+(sub $\lambda f/D$ core sampling), coronagraph pipelines (focal-plane
 mask + back-propagation), off-axis-region inspection (`centre_out`
 $\ne 0$), broadband detector simulation (each wavelength's natural
 pitch differs).
@@ -126,7 +126,7 @@ pitch differs).
   convention with Jones vector $(1, +i)/\sqrt{2}$.  The IEEE /
   antenna-engineering convention assigns the opposite handedness
   to RHCP.  **Why you should care:** this IEEE-vs-optics disagreement
-  is the single most common source of a **flipped-$S_3$ (V) sign bug**
+  is the single most common source of a **flipped $S_3$ (V) sign bug**
   when porting results between an antenna/radar codebase and an optics
   codebase — always confirm which convention the *other* tool uses
   before comparing $S_3$.  See

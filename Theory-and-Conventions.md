@@ -57,7 +57,7 @@ nm, microns, or mm shortcuts; pass `1550e-9` not `1550` or `1.55`.
 | Aperture / lens diameter | metres |
 | Time `t` | seconds |
 | Frequency $\omega$, `f_optical` | rad/s, Hz |
-| Power | watts (intensity is $|E|^2$ in arbitrary units unless calibrated) |
+| Power | watts (intensity is $\lvert E\rvert^2$ in arbitrary units unless calibrated) |
 
 Refractive indices are dimensionless.  Glass dispersion is
 evaluated at the wavelength you pass — do not pre-multiply.
@@ -338,7 +338,7 @@ isolation, that is by design — do not "fix" one without the other.
 Different communities pair the time-harmonic, RHCP Jones vector,
 and Stokes-V definitions differently.  Every row below describes the
 **identical physical wave**; nothing here changes what a detector
-measures — only which sign your Stokes-$V$ plot shows.  The one thing
+measures — only which sign your Stokes $V$ plot shows.  The one thing
 you must do when importing foreign data is apply the single-line
 translation rule (conjugate $E_y$, or flip $V$); after that everything
 downstream is consistent.  All three rows below
@@ -424,7 +424,7 @@ polarizations* and both aliases are accepted everywhere
 (Enforced by `rcwa._core._normalize_pol`; CONVENTIONS.md §7 grating-alias row.)
 
 **Absorption / complex index.**  Materials use $n_\mathrm{complex} = n + i\kappa$
-with **$\kappa > 0$ for absorption** (passive media) — the same convention
+with $\kappa > 0$ **for absorption** (passive media) — the same convention
 as `get_glass_index_complex` (§6).  The `Material` class is the
 higher-level carrier of $(n, \kappa)$ for these solvers.
 

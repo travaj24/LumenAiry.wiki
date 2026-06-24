@@ -343,7 +343,7 @@ its *native* precision, so a `complex64` input round-trips as
 
 > **Rule of thumb.**  `complex64` (single precision) **halves** disk
 > size and is fine for visualising or further propagating most
-> beams — the relative error is ~$10^{-7}$, far below typical
+> beams — the relative error is $\sim 10^{-7}$, far below typical
 > beam-shaping tolerances.  Keep `complex128` (the default, i.e.
 > `preserve_dtype=False`, or explicitly `preserve_dtype=True` on a
 > `complex128` array) when you will do precision-sensitive analysis
