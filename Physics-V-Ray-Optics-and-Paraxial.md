@@ -968,17 +968,12 @@ The third-order wavefront error that the shipping `seidel_wfe`
 (see `seidel_analysis.py`) assembles is the **six-term** form
 
 $$
-W(\rho, \theta) = 
-\tfrac{1}{8} S_1 \rho^4
- + 
-\tfrac{1}{2} S_2 \rho^3 \cos\theta
- + 
-\tfrac{1}{2} S_3 \rho^2 \cos^2\theta
- + 
-\tfrac{1}{4} S_3 \rho^2
- + 
-\tfrac{1}{4} S_4 H^2 \rho^2
- + 
+W(\rho, \theta) =
+\tfrac{1}{8} S_1 \rho^4 +
+\tfrac{1}{2} S_2 \rho^3 \cos\theta +
+\tfrac{1}{2} S_3 \rho^2 \cos^2\theta +
+\tfrac{1}{4} S_3 \rho^2 +
+\tfrac{1}{4} S_4 H^2 \rho^2 +
 \tfrac{1}{2} S_5 \rho \cos\theta
 $$
 
@@ -1167,12 +1162,12 @@ six-term expansion (identical to the one anchored in Section 6 --
 the convention is stated once there and just restated here):
 
 $$
-W = \tfrac{1}{8} S_1 \rho^4
- + \tfrac{1}{2} S_2 \rho^3 \cos\theta
- + \tfrac{1}{2} S_3 \rho^2 \cos^2\theta
- + \tfrac{1}{4} S_3 \rho^2
- + \tfrac{1}{4} S_4 H^2 \rho^2
- + \tfrac{1}{2} S_5 \rho \cos\theta
+W = \tfrac{1}{8} S_1 \rho^4 +
+\tfrac{1}{2} S_2 \rho^3 \cos\theta +
+\tfrac{1}{2} S_3 \rho^2 \cos^2\theta +
+\tfrac{1}{4} S_3 \rho^2 +
+\tfrac{1}{4} S_4 H^2 \rho^2 +
+\tfrac{1}{2} S_5 \rho \cos\theta
 $$
 
 with $\rho$ the normalised pupil radius and $H$ the **Lagrange

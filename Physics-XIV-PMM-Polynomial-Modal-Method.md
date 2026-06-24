@@ -101,10 +101,11 @@ patterns $\mathbf{w}_q$ that propagate down the layer in $z$ acquiring only
 phase $e^{\pm i k_{z,q} z}$. Take the same TE Helmholtz equation,
 
 $$
-\frac{\partial^2 E_y}{\partial x^2}
-+ k_0^2 \varepsilon(x) E_y
-= - \frac{\partial^2 E_y}{\partial z^2}
-= \Big(\frac{k_z}{k_0}\Big)^2 k_0^2 E_y ,
+\begin{aligned}
+\frac{\partial^2 E_y}{\partial x^2} + k_0^2 \varepsilon(x) E_y
+&= - \frac{\partial^2 E_y}{\partial z^2} \\
+&= \Big(\frac{k_z}{k_0}\Big)^2 k_0^2 E_y .
+\end{aligned}
 $$
 
 but now discretize the $\partial_x^2$ with the differentiation matrix
@@ -116,7 +117,7 @@ $\mathrm{diag}(\varepsilon_i)$, with no convolution and no inverse-rule
 subtlety, because within a segment $\varepsilon$ is constant:
 
 $$
-\Big( \tfrac{1}{k_0^2} \mathbf{D}^{(2)} + \mathrm{diag}(\varepsilon_i) \Big) 
+\Big( \tfrac{1}{k_0^2} \mathbf{D}^{(2)} + \mathrm{diag}(\varepsilon_i) \Big)
 \mathbf{w}_q = \Big(\frac{k_{z,q}}{k_0}\Big)^2 \mathbf{w}_q .
 $$
 

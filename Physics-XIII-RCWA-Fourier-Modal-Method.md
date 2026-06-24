@@ -140,8 +140,8 @@ TE / s-polarization, where the electric field $E_y$ points along the
 grooves).  Start from the scalar Helmholtz equation inside the layer,
 
 $$
-\frac{\partial^2 E_y}{\partial x^2} + \frac{\partial^2 E_y}{\partial z^2}
-+ k_0^2 \varepsilon(x) E_y = 0,
+\frac{\partial^2 E_y}{\partial x^2} + \frac{\partial^2 E_y}{\partial z^2} +
+k_0^2 \varepsilon(x) E_y = 0,
 $$
 
 and substitute the Bloch comb
@@ -186,8 +186,8 @@ Inside the layer the full field is just a weighted sum of these modes,
 each marching with its own $e^{\pm i k_{z,q} z}$:
 
 $$
-\mathbf{s}(z) = \sum_q \mathbf{w}_q \Big( c_q^{+} e^{+i k_{z,q} z}
-+ c_q^{-} e^{-i k_{z,q} z}\Big).
+\mathbf{s}(z) = \sum_q \mathbf{w}_q \Big( c_q^{+} e^{+i k_{z,q} z} +
+c_q^{-} e^{-i k_{z,q} z}\Big).
 $$
 
 Free space has one obvious "natural wave" in a given

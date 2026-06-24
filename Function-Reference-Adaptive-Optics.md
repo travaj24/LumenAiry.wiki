@@ -172,8 +172,8 @@ $\mathrm{fit}$ is the DM's least-squares projection
 
 $$
 \mathrm{cmd}_{k+1}
-= (1 - \mathrm{leak}) \mathrm{cmd}_k
-+ g\cdot\mathrm{fit}\bigl(\mathrm{wfs}(\mathrm{residual}_k)\bigr)
+= (1 - \mathrm{leak}) \mathrm{cmd}_k +
+g\cdot\mathrm{fit}\bigl(\mathrm{wfs}(\mathrm{residual}_k)\bigr)
 $$
 
 Sign convention: phases follow `CONVENTIONS.md` Section 7 (positive OPD =

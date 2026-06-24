@@ -239,9 +239,8 @@ optical-design code) uses is the **conic + even-aspheric standard
 sag**:
 
 $$
-\text{sag}(h) = 
-\underbrace{\frac{c h^2}{1 + \sqrt{1 - (1+K) c^2 h^2}}}_{\text{conic}}
- + 
+\text{sag}(h) =
+\underbrace{\frac{c h^2}{1 + \sqrt{1 - (1+K) c^2 h^2}}}_{\text{conic}} +
 \underbrace{\sum_{i \geq 2} a_{2i} h^{2i}}_{\text{aspheric polynomial}}
 $$
 
@@ -271,9 +270,8 @@ $(R_x, R_y)$ and conics $(K_x, K_y)$ along the two axes.  The
 standard expression sums the two axis-wise conic sags:
 
 $$
-\text{sag}(x, y) = 
-\frac{c_x x^2}{1 + \sqrt{1 - (1+K_x) c_x^2 x^2}}
- + 
+\text{sag}(x, y) =
+\frac{c_x x^2}{1 + \sqrt{1 - (1+K_x) c_x^2 x^2}} +
 \frac{c_y y^2}{1 + \sqrt{1 - (1+K_y) c_y^2 y^2}}
 $$
 
@@ -854,9 +852,8 @@ A **toroidal** surface is the natural generalisation: independent
 curvatures along the two axes,
 
 $$
-\text{sag}(x, y) = 
-\frac{c_x x^2}{1 + \sqrt{1 - (1+K_x) c_x^2 x^2}}
- + 
+\text{sag}(x, y) =
+\frac{c_x x^2}{1 + \sqrt{1 - (1+K_x) c_x^2 x^2}} +
 \frac{c_y y^2}{1 + \sqrt{1 - (1+K_y) c_y^2 y^2}}
 $$
 
@@ -1271,9 +1268,8 @@ path the ray really traverses.  The slant-corrected expression is
 
 $$
 \boxed{\quad
-\text{OPD}_\text{slant}(x, y) = 
-\frac{n_2 \text{sag}(x, y)}{\cos\theta_t}
- - 
+\text{OPD}_\text{slant}(x, y) =
+\frac{n_2 \text{sag}(x, y)}{\cos\theta_t} -
 \frac{n_1 \text{sag}(x, y)}{\cos\theta_i}
 \quad}
 $$

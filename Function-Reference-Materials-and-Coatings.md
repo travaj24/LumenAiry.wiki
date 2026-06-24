@@ -395,8 +395,8 @@ matrix
 $$
 M_j =
 \begin{bmatrix}
-\cos\delta_j & - i \sin\delta_j / \eta_j \\[2pt]
-- i \eta_j \sin\delta_j & \cos\delta_j
+\cos\delta_j & -i \sin\delta_j / \eta_j \\[2pt]
+-i \eta_j \sin\delta_j & \cos\delta_j
 \end{bmatrix},
 \qquad
 \delta_j = \frac{2\pi n_j d_j \cos\theta_j}{\lambda},
