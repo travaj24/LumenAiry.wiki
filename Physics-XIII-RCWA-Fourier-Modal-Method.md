@@ -61,7 +61,7 @@ $$
 E(x, z) = e^{i k_{x0} x} u(x, z), \qquad u(x + \Lambda, z) = u(x, z),
 $$
 
-where $k_{x0} = k_0 n_\mathrm{sup} \sin\theta_0$ is the incident
+where $k\_{x0} = k_0 n\_\mathrm{sup} \sin\theta_0$ is the incident
 transverse wavenumber.  This is the same principle that gives a crystal its
 electron bands — a wave in a periodic medium inherits the medium's
 periodicity, up to an overall phase slope set by how the wave came in.
@@ -75,7 +75,7 @@ $$
 That comb *is* the origin of diffraction orders. Each tooth is a plane wave
 whose sideways wavenumber is the incident one plus an integer number of
 "kicks" of size $2\pi/\Lambda$ — the grating can only ever change a wave's
-transverse momentum in these fixed quanta. Each $k_{x,m}$ small enough to be
+transverse momentum in these fixed quanta. Each $k\_{x,m}$ small enough to be
 a real propagating direction leaves at the angle set by the **grating
 equation**,
 
@@ -83,7 +83,7 @@ $$
 n_t \sin\theta_m = n_i \sin\theta_0 + m \frac{\lambda}{\Lambda},
 $$
 
-and the ones too large to propagate ($|k_{x,m}| > k_0 n$) are
+and the ones too large to propagate ($|k\_{x,m}| > k_0 n$) are
 **evanescent** — they cling to the surface and decay exponentially away from
 it. RCWA tracks them anyway, and it must: although they carry no power to the
 far field, they store energy near the structure and shape how the
@@ -92,7 +92,7 @@ answers you *can* measure.
 
 Periodicity *quantizes* the exit directions the way a guitar string's fixed
 ends quantize its allowed notes. Pick how many teeth of the comb to keep —
-`n_orders` per side, so $2 n_\mathrm{orders}+1$ harmonics total — and you
+`n_orders` per side, so $2 n\_\mathrm{orders}+1$ harmonics total — and you
 have chosen your numerical resolution. More orders resolve sharper features
 of the structure; fewer is faster. That one integer is the master knob the
 whole method turns on (§9).
@@ -142,7 +142,7 @@ marches.
 Within one layer the permittivity depends only on $x$, so $\varepsilon(x)$
 has a Fourier series. RCWA stores it as a **convolution matrix** — a Toeplitz
 matrix $[\varepsilon]$ whose entry $(m, p)$ is the Fourier coefficient
-$\hat{\varepsilon}_{m-p}$:
+$\hat{\varepsilon}\_{m-p}$:
 
 $$
 [ \varepsilon ]_{m,p} = \hat{\varepsilon}_{m-p},
@@ -160,7 +160,7 @@ constantly, since $\varepsilon$ appears in Maxwell's equations — turns into
 that matrix are precisely the bookkeeping of *how the grating scatters one
 comb tooth into another*; a uniform layer has only a diagonal $[\varepsilon]$
 and scatters nothing between orders. In the library the coefficients
-$\hat{\varepsilon}_k$ are obtained by FFT of a finely sampled period (fine
+$\hat{\varepsilon}\_k$ are obtained by FFT of a finely sampled period (fine
 enough that the sampling itself is not the bottleneck), so the matrix is
 quick to build even for an intricate profile.
 
@@ -177,10 +177,10 @@ $$
 k_0^2 \varepsilon(x) E_y = 0,
 $$
 
-and substitute the Bloch comb $E_y = \sum_m S_m(z) e^{i k_{x,m} x}$.  The
-$x$-derivative pulls down a factor $-k_{x,m}^2$ on each harmonic, and the
+and substitute the Bloch comb $E_y = \sum_m S_m(z) e^{i k\_{x,m} x}$.  The
+$x$-derivative pulls down a factor $-k\_{x,m}^2$ on each harmonic, and the
 product $\varepsilon(x) E_y$ becomes the convolution-matrix product of §4.
-Collecting the coefficient of each $e^{i k_{x,m} x}$ leaves a set of
+Collecting the coefficient of each $e^{i k\_{x,m} x}$ leaves a set of
 **coupled ordinary differential equations in $z$** — "coupled-wave" is the C
 and W in RCWA:
 
@@ -209,16 +209,16 @@ $$
 
 That eigenproblem is the entire physics of the layer:
 
-- Each **eigenvector** $\mathbf{w}_q$ is a *layer mode* — a fixed pattern
+- Each **eigenvector** $\mathbf{w}\_q$ is a *layer mode* — a fixed pattern
   of harmonic amplitudes that propagates up and down the layer **without
   changing shape**, only acquiring phase. It is the periodic-medium analog
   of a single plane wave in free space.
-- Each **eigenvalue** gives that mode's vertical wavenumber $k_{z,q}$.
-  A real $k_{z,q}$ is a mode that travels; an imaginary one is a mode that
+- Each **eigenvalue** gives that mode's vertical wavenumber $k\_{z,q}$.
+  A real $k\_{z,q}$ is a mode that travels; an imaginary one is a mode that
   decays — a trapped, evanescent resonance of the structure.
 
 Inside the layer the full field is just a weighted sum of these modes, each
-marching with its own $e^{\pm i k_{z,q} z}$:
+marching with its own $e^{\pm i k\_{z,q} z}$:
 
 $$
 \mathbf{s}(z) = \sum_q \mathbf{w}_q \Big( c_q^{+} e^{+i k_{z,q} z} +
@@ -260,7 +260,7 @@ at a crawl no matter how many orders you add.
 
 Li's **inverse rule** (1996) is the fix, and the idea behind it is worth
 stating plainly: *factor the product through the quantity that stays
-continuous.* Rather than building $D_x$ as "$[\varepsilon]$ times $E_x$"
+continuous.* Rather than building $D_x$ as the product $[\varepsilon]$ times $E_x$
 (multiplying via the convolution matrix of $\varepsilon$), you build the
 wall-normal relationship using the **inverse of the convolution matrix of
 $1/\varepsilon$**. Because $1/\varepsilon$ and $E_x$ no longer jump in a way
@@ -362,10 +362,10 @@ R_m = \frac{\mathrm{Re}(k_{z,m}^\mathrm{sup})}{k_{z,0}^\mathrm{inc}} |r_m|^2,
 T_m = \frac{\mathrm{Re}(k_{z,m}^\mathrm{sub})}{k_{z,0}^\mathrm{inc}} |t_m|^2 .
 $$
 
-The factor $\mathrm{Re}(k_{z,m})$ is the cosine-of-angle that projects the
+The factor $\mathrm{Re}(k\_{z,m})$ is the cosine-of-angle that projects the
 plane wave's flux onto the $z$-axis: a beam leaving at a steep angle carries
 less power *straight down* than its amplitude alone suggests, and this factor
-accounts for it. Evanescent orders have $\mathrm{Re}(k_{z,m}) = 0$ and so
+accounts for it. Evanescent orders have $\mathrm{Re}(k\_{z,m}) = 0$ and so
 carry no far-field power, exactly as physics requires — they are masked to
 zero in the table. (At oblique TM incidence the incident wave also tilts, and
 the library divides by the matching incident-flux factor so the totals still
@@ -386,7 +386,7 @@ also reconstruct the field *inside* the stack (see
 
 ## 9. What controls accuracy and cost
 
-Everything traces back to one knob: **the order count $N = 2 n_\mathrm{orders}+1$.**
+Everything traces back to one knob: **the order count $N = 2 n\_\mathrm{orders}+1$.**
 
 - **Accuracy.** More orders = finer real-space resolution of the walls.
   Smooth, low-contrast structures converge in a handful of orders; sharp
@@ -429,7 +429,7 @@ print("zeroth-order transmission:", T[orders.tolist().index(0)])
 
 Behind that one call, the four steps of this chapter run in order: build the
 convolution matrix $[\varepsilon]$ for the ridge/groove layer (§4);
-diagonalize $[\varepsilon] - \mathbf{K}_x^2$ to get the layer modes, using
+diagonalize $[\varepsilon] - \mathbf{K}\_x^2$ to get the layer modes, using
 the inverse rule for TM (§5–6); star-multiply the superstrate, grating, and
 substrate S-matrices (§7); and project onto the Rayleigh orders, weighting
 each by $\mathrm{Re}(k_z)$ to turn amplitudes into powers (§8). That is RCWA,
@@ -445,9 +445,9 @@ end to end.
   replaces the Fourier comb with wall-snapped polynomials, killing the
   Gibbs / inverse-rule problem of §6 (at the cost of a denser grid).
 - [[Internal-Field-Reconstruction]] — turning the layer modes back into the
-  real $E$/$H$ field *inside* the device, and where the light is absorbed.
+  real $E$ and $H$ field *inside* the device, and where the light is absorbed.
 - [[Physics-VIII-Diffractive-Optical-Elements]] §6 — *when* the scalar
   thin-element model breaks down and you must escalate to a rigorous solver.
 - [[Theory-and-Conventions]] — the $e^{-i\omega t}$ time convention,
-  $\mathrm{Im}(\varepsilon) > 0$ loss sign, and forward-$e^{+ikz}$ rule
+  $\mathrm{Im}(\varepsilon) > 0$ loss sign, and forward $e^{+ikz}$ rule
   every equation here obeys.

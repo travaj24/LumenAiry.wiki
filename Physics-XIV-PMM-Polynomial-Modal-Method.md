@@ -75,7 +75,7 @@ is a wall" *exactly, by construction*, on the segment boundary.
 Inside one segment the field is sampled at a special set of points: the
 **Gauss–Lobatto–Legendre (GLL) nodes** — for polynomial degree $d$ they are
 the $d+1$ points consisting of the two segment endpoints plus the $d-1$
-interior roots of $P_d'$, the derivative of the degree-$d$ Legendre
+interior roots of $P_d'$, the derivative of the degree $d$ Legendre
 polynomial. (In the source, `_gll_nodes_weights(degree)` returns exactly
 these nodes and their quadrature weights.) A function is then stored not as
 a formula but as its **values at the nodes**, reconstructed by the Lagrange
@@ -133,7 +133,7 @@ discretization error of its own on the smooth pieces PMM feeds it.
 A note on what "spectral convergence" buys you. RCWA's error falls
 *algebraically* — roughly like a fixed power of $1/N$ in the number of
 orders, so halving the error can mean doubling the harmonics (and the
-eigensolve is $O(N^3)$). PMM's error on a smooth segment falls
+eigensolve is $O(N^3)$ work). PMM's error on a smooth segment falls
 *exponentially* in the `degree` — each extra node can multiply the accuracy,
 not just add a slice. That is why a hard, high-contrast case that RCWA chases
 with hundreds of orders often falls to PMM at a `degree` of one or two dozen.
@@ -143,8 +143,8 @@ with hundreds of orders often falls to PMM at a `degree` of one or two dozen.
 ## 4. Step 2 — Maxwell becomes a nodal eigenvalue problem
 
 The goal is identical to RCWA's §5: find the **layer modes** — the field
-patterns $\mathbf{w}_q$ that propagate down the layer in $z$ acquiring only
-phase $e^{\pm i k_{z,q} z}$. Start from the same TE Helmholtz equation,
+patterns $\mathbf{w}\_q$ that propagate down the layer in $z$ acquiring only
+phase $e^{\pm i k\_{z,q} z}$. Start from the same TE Helmholtz equation,
 
 $$
 \begin{aligned}
@@ -155,7 +155,7 @@ $$
 $$
 
 but now discretize the $\partial_x^2$ with the differentiation matrix
-instead of with $-k_{x,m}^2$ on Fourier harmonics. On the stacked nodal
+instead of with $-k\_{x,m}^2$ on Fourier harmonics. On the stacked nodal
 vector (all nodes of all segments) the transverse operator becomes a matrix
 $\mathbf{D}^{(2)} = \mathbf{D}\mathbf{D}$, and — here is the crucial
 difference from RCWA — **the permittivity is just its value at each node**,
@@ -176,9 +176,9 @@ entire win.** It is possible only because the mesh was cut at the walls, so
 within any one segment $\varepsilon$ really is a single constant.
 
 Diagonalizing this operator is, as in RCWA, the whole physics of the layer:
-each eigenvector $\mathbf{w}_q$ is a self-consistent field pattern that
+each eigenvector $\mathbf{w}\_q$ is a self-consistent field pattern that
 marches in $z$ without changing shape, and each eigenvalue gives that mode's
-vertical wavenumber $k_{z,q}$ (real = travels, imaginary = evanescent).
+vertical wavenumber $k\_{z,q}$ (real = travels, imaginary = evanescent).
 
 **What the library actually assembles.**  The strong-form picture above is
 the right intuition, but the engine uses the Galerkin *weak* form — it
@@ -197,12 +197,12 @@ $$
 \qquad q = \frac{k_{z,q}}{k_0}.
 $$
 
-Here $\mathbf{S}_0$ is the **mass matrix** (diagonal, just the GLL
+Here $\mathbf{S}\_0$ is the **mass matrix** (diagonal, just the GLL
 quadrature weights — that is the reward for sampling at the quadrature
 nodes), $\mathbf{L}$ is the **stiffness matrix** built from the
 differentiation matrix ($\mathbf{D}^\mathsf{T} \mathrm{diag}(w) \mathbf{D}$),
-$\mathbf{P}_\varepsilon$ weights the mass by $\varepsilon$, and the two TM
-operators $\mathbf{L}_{1/\varepsilon}$ and $\mathbf{P}_{1/\varepsilon}$
+$\mathbf{P}\_\varepsilon$ weights the mass by $\varepsilon$, and the two TM
+operators $\mathbf{L}\_{1/\varepsilon}$ and $\mathbf{P}\_{1/\varepsilon}$
 weight stiffness and mass by $1/\varepsilon$. The reason TM carries those
 $1/\varepsilon$ factors is the same physics that forces Li's inverse rule in
 RCWA — the wall-normal field couples through $1/\varepsilon$ — but here it is
@@ -327,8 +327,8 @@ $$
 \qquad q = \frac{k_{z}}{k_0},
 $$
 
-where the middle term $\mathbf{A}_c$ is the convection the shear introduces
-and $\mathbf{A}_1$ carries a $\sec^2(\alpha)$ factor — the metric stretch.
+where the middle term $\mathbf{A}\_c$ is the convection the shear introduces
+and $\mathbf{A}\_1$ carries a $\sec^2(\alpha)$ factor — the metric stretch.
 LumenAiry linearizes this to a standard generalized eigenproblem
 (`_sem_modes_slant`) and selects the physical forward modes by the sign of
 their $z$-directed power. The library has two ways to assemble it: a direct
@@ -443,7 +443,7 @@ floor to hit.
   read it first for the shared back half (layer modes, S-matrix cascade,
   Rayleigh projection).
 - [[Internal-Field-Reconstruction]] — turning PMM's layer modes back into
-  the real $E$/$H$ field inside the device, on a Gibbs-free nodal grid,
+  the real $E$ and $H$ field inside the device, on a Gibbs-free nodal grid,
   plus per-layer and per-material absorption.
 - [[Physics-VIII-Diffractive-Optical-Elements]] §6 — *when* the scalar
   thin-element model breaks and a rigorous solver is required.
