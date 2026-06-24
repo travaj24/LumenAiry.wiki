@@ -622,7 +622,7 @@ Design and verify a 5×5 spot array at $\lambda = 1.31 \mu$m,
 period $\Lambda = 80 \mu$m.  The target order set is the 5×5
 square centred on the origin; the design grid is automatically
 sized to $\Lambda / (\text{wavsamp}\cdot\lambda) =
-80\,\mu\mathrm{m} / (0.5 \times 1.31\,\mu\mathrm{m}) \approx 122$
+80 \mu\mathrm{m} / (0.5 \times 1.31 \mu\mathrm{m}) \approx 122$
 samples per period (a dimensionless ratio — unchanged by the switch to
 SI metres).
 
