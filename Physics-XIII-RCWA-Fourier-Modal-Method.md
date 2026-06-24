@@ -69,7 +69,7 @@ and the ones too large to propagate ($|k_{x,m}| > k_0 n$) are
 **evanescent** — they cling to the surface and decay, but RCWA still
 tracks them because they store energy and shape the near field.
 
-**The intuition.**  Periodicity *quantizes* the exit directions the way a
+Periodicity *quantizes* the exit directions the way a
 guitar string's fixed ends quantize its allowed notes.  Pick how many
 teeth of the comb to keep — `n_orders` per side, so $2 n_\mathrm{orders}+1$
 harmonics total — and you have chosen your numerical resolution. More
@@ -182,7 +182,7 @@ $$
 + c_q^{-} e^{-i k_{z,q} z}\Big).
 $$
 
-**The intuition.**  Free space has one obvious "natural wave" in a given
+Free space has one obvious "natural wave" in a given
 direction: a plane wave. A *periodic* medium has its own private set of
 natural waves — the eigenmodes — which are blends of several plane waves
 locked together by the grating. Diagonalizing the coupling matrix is how
@@ -259,7 +259,7 @@ thickness. (LumenAiry adds a tiny self-healing nudge, `stabilize=`, for the
 measure-zero case where a mode sits exactly at a Wood anomaly and the
 denominator would otherwise vanish.)
 
-**The intuition.**  A transfer matrix is "given the field at the bottom,
+A transfer matrix is "given the field at the bottom,
 extrapolate to the top" — and extrapolating an exponentially growing thing
 is numerically suicidal. The S-matrix is "given what goes *in* from both
 ends, report what comes *out*" — and what comes out is always bounded.

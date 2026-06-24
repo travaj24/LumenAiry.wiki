@@ -52,7 +52,7 @@ accuracy improves *spectrally* — exponentially — as you raise the
 polynomial `degree`, the same way Gaussian quadrature nails a smooth
 integrand with a handful of points.
 
-**The intuition.**  RCWA insists on one global alphabet (plane waves) and
+RCWA insists on one global alphabet (plane waves) and
 spends its effort spelling out a wall it can never quite write. PMM uses a
 local alphabet per segment and writes "a wall is a wall" exactly, by
 construction, on the segment boundary.
@@ -194,7 +194,7 @@ spectrally accurate). The conditioning grows like $\sec^2(\alpha)$, so very
 steep slants eventually need care, but for ordinary blaze angles a slanted
 grating is solved in **one** exact layer instead of a tall staircase.
 
-**The intuition.**  Don't fight the geometry — change coordinates until the
+Don't fight the geometry — change coordinates until the
 hard problem *looks* like the easy one you can already do, solve it there,
 and transform back.
 
