@@ -17,7 +17,7 @@ stochastic, broadband intensity that real detectors integrate.
 The two enabling ideas are:
 
 1. **Coherence functions**: replace the field $E$ with a
-   second-order correlation function $\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t)  E^*(\mathbf{r}_2, t + \tau)\rangle$ that describes how
+   second-order correlation function $\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t) E^*(\mathbf{r}_2, t + \tau)\rangle$ that describes how
    correlated the field is between two space–time points.  For a
    fully coherent monochromatic field, $\Gamma$ factorises:
    $\Gamma = E(\mathbf{r}_1) E^*(\mathbf{r}_2)\, e^{+i\omega\tau}$.
@@ -71,7 +71,7 @@ space–time points $(\mathbf{r}_1, t)$ and $(\mathbf{r}_2, t + \tau)$
 the simplest non-trivial moment is the **mutual coherence function**
 
 $$
-\boxed{\;\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t)  E^*(\mathbf{r}_2, t + \tau)\rangle,\;}
+\boxed{ \Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t) E^*(\mathbf{r}_2, t + \tau)\rangle, }
 $$
 
 where the angle brackets denote a time / ensemble average.  Two
@@ -132,7 +132,7 @@ from an *incoherent* planar source is the **Fourier transform** of
 the source's intensity distribution, up to a phase:
 
 $$
-\Gamma(\mathbf{r}_1, \mathbf{r}_2; 0) = \frac{e^{i k (|\mathbf{r}_1|^2 - |\mathbf{r}_2|^2) / (2z)}}{(\lambda z)^2} \iint I_\mathrm{source}(\mathbf{\xi})  e^{i k(\mathbf{\xi}\cdot(\mathbf{r}_2 - \mathbf{r}_1))/z} d^2\xi.
+\Gamma(\mathbf{r}_1, \mathbf{r}_2; 0) = \frac{e^{i k (|\mathbf{r}_1|^2 - |\mathbf{r}_2|^2) / (2z)}}{(\lambda z)^2} \iint I_\mathrm{source}(\mathbf{\xi}) e^{i k(\mathbf{\xi}\cdot(\mathbf{r}_2 - \mathbf{r}_1))/z} d^2\xi.
 $$
 
 The Fourier integral depends only on the **difference**
@@ -298,7 +298,7 @@ to an input plane wave at angle $\alpha$, the partially-coherent
 image of an object with transmittance $t(\mathbf{r}_o)$ is
 
 $$
-I(\mathbf{r}) = \iint p(\alpha)  \left| \int t(\mathbf{r}_o)  e^{i k \alpha\cdot\mathbf{r}_o} h(\mathbf{r} - M \mathbf{r}_o; \alpha) d^2 r_o \right|^2 d^2\alpha,
+I(\mathbf{r}) = \iint p(\alpha) \left| \int t(\mathbf{r}_o) e^{i k \alpha\cdot\mathbf{r}_o} h(\mathbf{r} - M \mathbf{r}_o; \alpha) d^2 r_o \right|^2 d^2\alpha,
 $$
 
 where $p(\alpha)$ is the source intensity at angle $\alpha$
@@ -992,7 +992,7 @@ E(\mathbf{r}, t) = \int d\omega A(\omega) E_\omega(\mathbf{r}) e^{-i\omega t},
 $$
 
 where $A(\omega)$ is the (random) complex amplitude per unit
-frequency.  Under the stationarity assumption $\langle A(\omega)  A^*(\omega')\rangle = S(\omega) \delta(\omega - \omega')$, with
+frequency.  Under the stationarity assumption $\langle A(\omega) A^*(\omega')\rangle = S(\omega) \delta(\omega - \omega')$, with
 $S(\omega)$ the **power spectral density** of the source, the
 time-averaged intensity at the detector is
 

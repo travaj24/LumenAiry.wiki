@@ -451,7 +451,7 @@ difference** across each layer, normalised so the totals close against
 the far field.  The invariant is
 
 $$
-\sum_i A_i \;\approx\; 1 - \sum R - \sum T,
+\sum_i A_i \approx 1 - \sum R - \sum T,
 $$
 
 an honest closure check, because the fluxes come from the internal modal

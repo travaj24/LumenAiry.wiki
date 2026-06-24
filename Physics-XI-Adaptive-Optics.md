@@ -100,7 +100,7 @@ Over a sub-aperture of size $d_{\text{lens}}$ the **average**
 wavefront slope is
 
 $$
-\bar{s}_x = \frac{1}{d_{\text{lens}}^2} \iint_{\text{lenslet}} \frac{\partial \phi}{\partial x}   dA
+\bar{s}_x = \frac{1}{d_{\text{lens}}^2} \iint_{\text{lenslet}} \frac{\partial \phi}{\partial x} dA
 $$
 
 and similarly for $\bar{s}_y$.  These two scalars per sub-aperture
@@ -133,7 +133,7 @@ For a sub-aperture extracted at lenslet $(i, j)$ centred at pupil
 coordinate $(x_{ij}, y_{ij})$, the field after the lenslet is
 
 $$
-E_{\text{lens}}(x', y') = E_{\text{pup}}(x', y')   \exp \left( -\frac{i k (x'^{2} + y'^{2})}{2 f_{\text{lens}}} \right)
+E_{\text{lens}}(x', y') = E_{\text{pup}}(x', y') \exp \left( -\frac{i k (x'^{2} + y'^{2})}{2 f_{\text{lens}}} \right)
 $$
 
 where $(x', y')$ are coordinates centred on the sub-aperture.  The
@@ -146,13 +146,13 @@ $$
 and the **centroid of energy** is
 
 $$
-\bar{x}_f = \frac{\iint x_f I_{\text{focus}}(x_f, y_f)   dx_f   dy_f}{\iint I_{\text{focus}}(x_f, y_f)   dx_f   dy_f}, \qquad \bar{y}_f = \frac{\iint y_f I_{\text{focus}}   dx_f   dy_f}{\iint I_{\text{focus}}   dx_f   dy_f}
+\bar{x}_f = \frac{\iint x_f I_{\text{focus}}(x_f, y_f) dx_f dy_f}{\iint I_{\text{focus}}(x_f, y_f) dx_f dy_f}, \qquad \bar{y}_f = \frac{\iint y_f I_{\text{focus}} dx_f dy_f}{\iint I_{\text{focus}} dx_f dy_f}
 $$
 
 with the wavefront-slope estimate
 
 $$
-\boxed{\;\;\bar{s}_x = \bar{x}_f / f_{\text{lens}}, \qquad \bar{s}_y = \bar{y}_f / f_{\text{lens}}\;\;}
+\boxed{ \bar{s}_x = \bar{x}_f / f_{\text{lens}}, \qquad \bar{s}_y = \bar{y}_f / f_{\text{lens}} }
 $$
 
 The boxed observable $\bar{s}_x = \bar{x}_f / f_{\text{lens}}$ is a
@@ -166,8 +166,8 @@ rest of the loop assumes, and it integrates cleanly into a wavefront
 > **Slope vs. phase-gradient — do not conflate them.**  The SH slope
 > $dW/dx$ $[\text{m/m}]$ is *not* the phase-gradient $d\phi/dx$
 > $[\text{rad/m}]$.  They differ by the wavenumber:
-> $\;d\phi/dx = k\, dW/dx\;$ with $\;k = 2\pi/\lambda$, equivalently
-> $\;dW/dx = (\lambda/2\pi)\, d\phi/dx$.  At $\lambda = 600$ nm that is
+> $ d\phi/dx = k\, dW/dx $ with $ k = 2\pi/\lambda$, equivalently
+> $ dW/dx = (\lambda/2\pi)\, d\phi/dx$.  At $\lambda = 600$ nm that is
 > a factor of $\sim 10^{7}$.  `make_shack_hartmann_wfs` (Section 5.5)
 > calibrates exactly this conversion internally — it measures the SH
 > response on a known phase ramp so that the reconstructor receives
@@ -256,7 +256,7 @@ vector of actuator commands $\mathbf{a} \in \mathbb{R}^{N_{\text{act}}}$
 maps to a continuous pupil-plane phase
 
 $$
-\phi_{\text{DM}}(x, y) = \sum_{n=1}^{N_{\text{act}}} a_n   f_n(x, y)
+\phi_{\text{DM}}(x, y) = \sum_{n=1}^{N_{\text{act}}} a_n f_n(x, y)
 $$
 
 where $f_n(x, y)$ is the **influence function** of actuator $n$ — the
@@ -453,7 +453,7 @@ vector $\hat{\mathbf{s}}$, the reconstruction problem is to find
 $\hat{\boldsymbol{\alpha}}$:
 
 $$
-\hat{\boldsymbol{\alpha}} = R   \hat{\mathbf{s}}, \qquad R = B^{+}
+\hat{\boldsymbol{\alpha}} = R \hat{\mathbf{s}}, \qquad R = B^{+}
 $$
 
 where $B^{+}$ is the Moore-Penrose pseudo-inverse.  Without
@@ -576,7 +576,7 @@ The standard single-conjugate AO control law is the **leaky
 integrator**:
 
 $$
-\boxed{\;\;\mathbf{c}[t] = (1 - \ell) \cdot \mathbf{c}[t-1] + g \cdot \mathbf{e}[t]\;\;}
+\boxed{ \mathbf{c}[t] = (1 - \ell) \cdot \mathbf{c}[t-1] + g \cdot \mathbf{e}[t] }
 $$
 
 where $g \in (0, 1]$ is the **loop gain** and $\ell \in [0, 1)$ is
@@ -596,7 +596,7 @@ plant (DM + WFS combination) has transfer function $P(z)$, the
 controller is
 
 $$
-C(z) = \frac{g   z^{-d}}{1 - (1 - \ell) z^{-1}}
+C(z) = \frac{g z^{-d}}{1 - (1 - \ell) z^{-1}}
 $$
 
 where $d \geq 1$ is the **loop delay** in frames (typically 1-2 for
@@ -610,7 +610,7 @@ S(z) = \frac{1}{1 + P(z) C(z)}.
 $$
 
 For unit plant gain and zero leak, the loop is stable when
-$|g   P(e^{i \omega})| < 2$ at the gain-crossover frequency, with
+$|g P(e^{i \omega})| < 2$ at the gain-crossover frequency, with
 the usual phase-margin caveats.  In practice:
 
 - Pure integrator with single-frame delay: $g < 1$ is the textbook
@@ -946,7 +946,7 @@ Three sweeps capture the loop's design tradeoffs:
 The 0.87-0.91 plateau is the loop's **fitting error floor** — the
 combined effect of (i) the 15-mode reconstructor missing
 higher-order Zernikes, and (ii) the 11x11 DM not resolving spatial
-frequencies above $1/(2 d_{\text{act}}) = 25   \text{m}^{-1}$.
+frequencies above $1/(2 d_{\text{act}}) = 25 \text{m}^{-1}$.
 Pushing past 0.95 Strehl requires either a denser DM or a richer
 modal basis (~40 modes for $D/r_0 = 4$).
 
@@ -961,7 +961,7 @@ $n(\mathbf{r}, t)$ that fluctuates in space and time.  A wavefront
 passing through a column of thickness $L$ accumulates a phase
 
 $$
-\phi(x, y) = k \int_0^L \delta n(x, y, z)   dz
+\phi(x, y) = k \int_0^L \delta n(x, y, z) dz
 $$
 
 where $\delta n = n - \langle n \rangle$ is the deviation from the
@@ -971,7 +971,7 @@ refractive index — the variance of differences as a function of
 separation — scales as
 
 $$
-D_n(r) = \langle |\delta n(\mathbf{r}_0 + \mathbf{r}) - \delta n(\mathbf{r}_0)|^2 \rangle = C_n^2   r^{2/3}
+D_n(r) = \langle |\delta n(\mathbf{r}_0 + \mathbf{r}) - \delta n(\mathbf{r}_0)|^2 \rangle = C_n^2 r^{2/3}
 $$
 
 for $l_0 \ll r \ll L_0$, where $C_n^2$ is the refractive-index
@@ -1032,7 +1032,7 @@ aperture.
 Equivalently, the phase **power spectral density** (PSD) is
 
 $$
-\Phi_\phi(\kappa) = 0.023   r_0^{-5/3}   \kappa^{-11/3}
+\Phi_\phi(\kappa) = 0.023 r_0^{-5/3} \kappa^{-11/3}
 $$
 
 for Kolmogorov, where $\kappa$ is the spatial wavenumber in units of
@@ -1042,7 +1042,7 @@ have an outer scale $L_0$ that cuts the cascade off at low spatial
 frequencies; the **von Karman** modification is
 
 $$
-\Phi_\phi^{\text{vK}}(\kappa) = 0.023   r_0^{-5/3} \left( \kappa^2 + L_0^{-2} \right)^{-11/6}
+\Phi_\phi^{\text{vK}}(\kappa) = 0.023 r_0^{-5/3} \left( \kappa^2 + L_0^{-2} \right)^{-11/6}
 $$
 
 which prevents the divergence of the integrated variance at

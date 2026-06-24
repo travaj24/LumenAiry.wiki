@@ -262,8 +262,8 @@ cosines just have that kick *added* to them:
 
 $$
 L_\text{new} = L + \frac{m_x\,\lambda}{\Lambda_x},
-  \qquad
-  M_\text{new} = M + \frac{m_y\,\lambda}{\Lambda_y}
+ \qquad
+ M_\text{new} = M + \frac{m_y\,\lambda}{\Lambda_y}
 $$
 
 `N` is recomputed from $L^2 + M^2 + N^2 = 1$.  Orders for which
@@ -697,12 +697,12 @@ form, with the field-curvature DC term written explicitly):
 
 $$
 W(\rho,\theta)
-  = \tfrac{1}{8}\,S_1\,\rho^4
-  + \tfrac{1}{2}\,S_2\,\rho^3\cos\theta
-  + \tfrac{1}{2}\,S_3\,\rho^2\cos^2\theta
-  + \tfrac{1}{4}\,S_3\,\rho^2
-  + \tfrac{1}{4}\,S_4\,H^2\,\rho^2
-  + \tfrac{1}{2}\,S_5\,\rho\cos\theta
+ = \tfrac{1}{8}\,S_1\,\rho^4
+ + \tfrac{1}{2}\,S_2\,\rho^3\cos\theta
+ + \tfrac{1}{2}\,S_3\,\rho^2\cos^2\theta
+ + \tfrac{1}{4}\,S_3\,\rho^2
+ + \tfrac{1}{4}\,S_4\,H^2\,\rho^2
+ + \tfrac{1}{2}\,S_5\,\rho\cos\theta
 $$
 
 where $H = n_0\,y_c\,u_m - n_0\,y_m\,u_c$ is the Lagrange invariant

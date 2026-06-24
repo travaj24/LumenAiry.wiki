@@ -46,7 +46,7 @@ geometric distance from $(r, 0, 0)$ to $(0, 0, f)$ is
 
 $$
 L(r) = \sqrt{r^2 + f^2} = f \sqrt{1 + r^2/f^2}
-     \approx f + \frac{r^2}{2f} - \frac{r^4}{8 f^3} + \cdots
+ \approx f + \frac{r^2}{2f} - \frac{r^4}{8 f^3} + \cdots
 $$
 
 For Fermat balance the lens must add a path-length **decrement**
@@ -61,7 +61,7 @@ canonical thin-lens transmission
 
 $$
 \boxed{
-\quad T(x, y) \;=\; \exp \left(- i  k  \frac{x^2 + y^2}{2 f}\right)
+\quad T(x, y) = \exp \left(- i k \frac{x^2 + y^2}{2 f}\right)
 \quad
 }
 $$
@@ -235,10 +235,10 @@ optical-design code) uses is the **conic + even-aspheric standard
 sag**:
 
 $$
-\text{sag}(h) \;=\;
+\text{sag}(h) = 
 \underbrace{\frac{c h^2}{1 + \sqrt{1 - (1+K) c^2 h^2}}}_{\text{conic}}
-\;+\;
-\underbrace{\sum_{i \geq 2} a_{2i}  h^{2i}}_{\text{aspheric polynomial}}
+ + 
+\underbrace{\sum_{i \geq 2} a_{2i} h^{2i}}_{\text{aspheric polynomial}}
 $$
 
 where $c = 1/R$ is the curvature.  Special cases:
@@ -267,9 +267,9 @@ $(R_x, R_y)$ and conics $(K_x, K_y)$ along the two axes.  The
 standard expression sums the two axis-wise conic sags:
 
 $$
-\text{sag}(x, y) \;=\;
+\text{sag}(x, y) = 
 \frac{c_x x^2}{1 + \sqrt{1 - (1+K_x) c_x^2 x^2}}
-\;+\;
+ + 
 \frac{c_y y^2}{1 + \sqrt{1 - (1+K_y) c_y^2 y^2}}
 $$
 
@@ -403,7 +403,7 @@ $E_\text{in}(x, y)$, the prescription, and the wavelength.  Three
 different ways to evaluate it:
 
 1. **Wave-optics split-step.**  At each surface, multiply by a
-   thin-element phase screen $\exp(-i k  \text{OPD}(x, y))$ that
+   thin-element phase screen $\exp(-i k \text{OPD}(x, y))$ that
    encodes the surface's contribution; between surfaces, propagate
    with ASM in the appropriate glass index.  This is
    `la.apply_real_lens`.
@@ -411,7 +411,7 @@ different ways to evaluate it:
    grid, geometrically trace a chief ray from the entrance plane
    through every surface, accumulating exact optical-path length
    (OPL) along the way.  Replace the wave's exit phase by
-   $\exp(i k  \text{OPL}_\text{geom})$; reuse the wave-optics
+   $\exp(i k \text{OPL}_\text{geom})$; reuse the wave-optics
    amplitude envelope for diffraction / vignetting / edge ripples.
    This is `la.apply_real_lens_traced`.
 3. **Phase-space asymptotic (Maslov).**  Trace a Chebyshev-node
@@ -419,7 +419,7 @@ different ways to evaluate it:
    polynomial to the canonical map $(s_1, v_1) \mapsto (s_2, v_2, \text{OPD})$, then evaluate the Maslov integral
 
 $$
-E(s_2) \;=\; (i \lambda)^{-d/2}
+E(s_2) = (i \lambda)^{-d/2}
 \int E_\text{in}\bigl(s_1(s_2, v_2)\bigr) \,
 e^{2\pi i \, \text{OPD} / \lambda} \,
 \left\lvert \det \frac{\partial s_1}{\partial v_2} \right\rvert^{1/2}
@@ -441,14 +441,14 @@ them.  The per-surface phase screen uses the paraxial thin-element
 OPD
 
 $$
-\text{OPD}_\text{thin}(x, y) \;=\; (n_2 - n_1)  \text{sag}(x, y)
+\text{OPD}_\text{thin}(x, y) = (n_2 - n_1) \text{sag}(x, y)
 $$
 
 or, with `slant_correction=True`, the angle-dependent generalisation
 
 $$
-\text{OPD}_\text{slant}(x, y) \;=\;
-\frac{n_2  \text{sag}}{\cos \theta_t} - \frac{n_1  \text{sag}}{\cos \theta_i}
+\text{OPD}_\text{slant}(x, y) = 
+\frac{n_2 \text{sag}}{\cos \theta_t} - \frac{n_1 \text{sag}}{\cos \theta_i}
 $$
 
 (see the appendix).  The accuracy ceiling is set by what the
@@ -462,7 +462,7 @@ The per-pixel ray-traced model bypasses the thin-element approximation
 entirely by computing the *exact geometric OPL* per pixel:
 
 $$
-\text{OPL}(x, y) \;=\;
+\text{OPL}(x, y) = 
 \sum_k n_k \cdot \ell_k(\text{ray from } (x, y))
 $$
 
@@ -619,7 +619,7 @@ decentered parabolas.
 
 The `slant_correction=True` flag is available but rarely
 worthwhile: it replaces the paraxial $(n_2-n_1)\cdot\text{sag}$ OPD
-by the obliquity-corrected $n_2  \text{sag}/\cos\theta_t - n_1  \text{sag}/\cos\theta_i$, but the residual ASM physics
+by the obliquity-corrected $n_2 \text{sag}/\cos\theta_t - n_1 \text{sag}/\cos\theta_i$, but the residual ASM physics
 already encodes most of that, so on typical singlets the change is
 negligible or slightly negative.  Reach for it on asymmetric
 meniscus elements and very steep aspheres (see the appendix on
@@ -651,7 +651,7 @@ and you can afford a 3-10x runtime hit.  The hybrid construction:
 wavefront requires
 
 $$
-dx \;\leq\; \frac{\lambda f}{D}
+dx \leq \frac{\lambda f}{D}
 $$
 
 where $f$ is the back focal length and $D$ is the pupil diameter.
@@ -839,7 +839,7 @@ fibre's NA differs between fast and slow axes.
 For a thin cylindrical lens focusing in $x$ with focal length $f_x$:
 
 $$
-T_\text{cyl}(x, y) \;=\; \exp \left(- i  k  \frac{(x - x_c)^2}{2 f_x}\right)
+T_\text{cyl}(x, y) = \exp \left(- i k \frac{(x - x_c)^2}{2 f_x}\right)
 $$
 
 Independent of $y$; the field acquires a 1-D quadratic phase only
@@ -850,9 +850,9 @@ A **toroidal** surface is the natural generalisation: independent
 curvatures along the two axes,
 
 $$
-\text{sag}(x, y) \;=\;
+\text{sag}(x, y) = 
 \frac{c_x x^2}{1 + \sqrt{1 - (1+K_x) c_x^2 x^2}}
-\;+\;
+ + 
 \frac{c_y y^2}{1 + \sqrt{1 - (1+K_y) c_y^2 y^2}}
 $$
 
@@ -968,7 +968,7 @@ falls down a potential.
 The canonical GRIN profile is the **parabolic radial GRIN**,
 
 $$
-n(r) \;=\; n_0 \left(1 - \tfrac{1}{2}  g^2  r^2\right)
+n(r) = n_0 \left(1 - \tfrac{1}{2} g^2 r^2\right)
 $$
 
 where $r$ is the distance from the rod axis and $g$ is the
@@ -1006,16 +1006,16 @@ In the paraxial / eikonal limit, a ray at radius $r(z)$ with
 slope $r'(z)$ in a parabolic GRIN obeys
 
 $$
-\frac{d^2 r}{d z^2} \;=\; -\frac{n_1}{n_0}  r
+\frac{d^2 r}{d z^2} = -\frac{n_1}{n_0} r
 $$
 
 where $n_1 = g^2 n_0$ characterises the gradient.  This is the
 linear pendulum equation: the solution is
 
 $$
-r(z) \;=\; r(0) \cos(\Omega z) + \frac{r'(0)}{\Omega} \sin(\Omega z),
+r(z) = r(0) \cos(\Omega z) + \frac{r'(0)}{\Omega} \sin(\Omega z),
 \quad
-\Omega \;=\; \sqrt{n_1 / n_0} \;=\; g.
+\Omega = \sqrt{n_1 / n_0} = g.
 $$
 
 The ray oscillates with **pitch** $L = 2\pi/\Omega = 2\pi/g$.  A
@@ -1029,13 +1029,13 @@ In the thin-lens approximation (rod length $d$ much less than the
 pitch), the OPD picked up across the rod is quadratic in radius,
 
 $$
-\Delta \phi_\text{GRIN}(r) \;=\; -k  n_0  \frac{g^2}{2}  d  r^2,
+\Delta \phi_\text{GRIN}(r) = -k n_0 \frac{g^2}{2} d r^2,
 $$
 
 equivalent to a thin lens of effective focal length
 
 $$
-f_\text{eff} \;=\; \frac{1}{n_0  g^2  d}.
+f_\text{eff} = \frac{1}{n_0 g^2 d}.
 $$
 
 For longer rods the exact (still-paraxial) closed form is
@@ -1066,7 +1066,7 @@ accurate; in practice the parabolic GRIN's paraxial closed-form
 ABCD,
 
 $$
-M_\text{GRIN}(d) \;=\;
+M_\text{GRIN}(d) = 
 \begin{pmatrix}
 \cos(g d) & \frac{1}{n_0 g} \sin(g d) \\
 -n_0 g \sin(g d) & \cos(g d)
@@ -1150,13 +1150,13 @@ front, flat exit so no further refraction).  The OPD picked up
 on transmission is **linear** in $r$:
 
 $$
-\Delta \phi_\text{axicon}(r) \;=\; -k  (n - 1)  \alpha  r.
+\Delta \phi_\text{axicon}(r) = -k (n - 1) \alpha r.
 $$
 
 The transmission function
 
 $$
-T_\text{axicon}(r) \;=\; \exp(-i k (n-1) \alpha  r)
+T_\text{axicon}(r) = \exp(-i k (n-1) \alpha r)
 $$
 
 is the spatial form of a conical wave; the resulting field on
@@ -1165,14 +1165,14 @@ of a top-hat aperture multiplied by this conical phase, which to
 leading order in $\alpha$ is the Bessel beam
 
 $$
-E(r, z) \;\propto\; J_0\bigl(k (n-1) \alpha  r\bigr) \cdot \text{(axial envelope)}.
+E(r, z) \propto J_0\bigl(k (n-1) \alpha r\bigr) \cdot \text{(axial envelope)}.
 $$
 
 The **Bessel-beam length** -- the axial extent over which the
 on-axis intensity remains high -- is
 
 $$
-z_\text{max} \;\sim\; \frac{w_0}{(n-1) \alpha}
+z_\text{max} \sim \frac{w_0}{(n-1) \alpha}
 $$
 
 where $w_0$ is the input beam radius.  Typical axicon half-angles
@@ -1228,7 +1228,7 @@ wants the same hole at a range of depths.
 The paraxial thin-element OPD at a refracting surface,
 
 $$
-\text{OPD}_\text{thin}(x, y) \;=\; (n_2 - n_1)  \text{sag}(x, y),
+\text{OPD}_\text{thin}(x, y) = (n_2 - n_1) \text{sag}(x, y),
 $$
 
 assumes that the ray passing through point $(x, y, \text{sag}(x, y))$
@@ -1251,10 +1251,10 @@ path the ray really traverses.  The slant-corrected expression is
 
 $$
 \boxed{\quad
-\text{OPD}_\text{slant}(x, y) \;=\;
-\frac{n_2  \text{sag}(x, y)}{\cos\theta_t}
-\;-\;
-\frac{n_1  \text{sag}(x, y)}{\cos\theta_i}
+\text{OPD}_\text{slant}(x, y) = 
+\frac{n_2 \text{sag}(x, y)}{\cos\theta_t}
+ - 
+\frac{n_1 \text{sag}(x, y)}{\cos\theta_i}
 \quad}
 $$
 

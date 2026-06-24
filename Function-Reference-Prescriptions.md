@@ -193,7 +193,7 @@ x- and y-axis radii and conics.
 
 $$
 z(x,y) = \frac{C_x\, x^2}{1+\sqrt{1-(1+K_x)\,C_x^2\, x^2}}
-        + \frac{C_y\, y^2}{1+\sqrt{1-(1+K_y)\,C_y^2\, y^2}}
+ + \frac{C_y\, y^2}{1+\sqrt{1-(1+K_y)\,C_y^2\, y^2}}
 $$
 
 with curvature $C = 1/R$ and conic constant $K$ on each axis.

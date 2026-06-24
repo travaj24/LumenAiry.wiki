@@ -70,7 +70,7 @@ as a *hard* constraint via
 [`scipy.optimize.NonlinearConstraint`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.NonlinearConstraint.html),
 threaded through `scipy.optimize.minimize`.  This is fundamentally
 different from the merit terms' soft pattern
-$w \cdot \max(0,\; x - \mathrm{threshold})^2$: the soft penalty merely
+$w \cdot \max(0, x - \mathrm{threshold})^2$: the soft penalty merely
 adds curvature to the objective, while the hard constraint reshapes the
 *feasible set* the optimizer is allowed to explore.
 
@@ -235,9 +235,9 @@ one*:
 
 $$
 a \succ b \iff
-\big(\forall j:\; F_j(a) \le F_j(b)\big)
-\;\wedge\;
-\big(\exists j:\; F_j(a) < F_j(b)\big),
+\big(\forall j: F_j(a) \le F_j(b)\big)
+ \wedge 
+\big(\exists j: F_j(a) < F_j(b)\big),
 $$
 
 with every objective $F_j$ written as a *minimization* (negate gains).

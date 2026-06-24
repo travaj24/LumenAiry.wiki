@@ -109,11 +109,11 @@ this staircase; that is its headline advantage).
 
 Within one layer the permittivity depends only on $x$, so $\varepsilon(x)$
 has a Fourier series.  RCWA stores it as a **convolution matrix** — a
-Toeplitz matrix $\llbracket \varepsilon \rrbracket$ whose entry
+Toeplitz matrix $[\![ \varepsilon ]\!]$ whose entry
 $(m, p)$ is the Fourier coefficient $\hat{\varepsilon}_{m-p}$:
 
 $$
-\llbracket \varepsilon \rrbracket_{m,p} = \hat{\varepsilon}_{m-p},
+[\![ \varepsilon ]\!]_{m,p} = \hat{\varepsilon}_{m-p},
 \qquad
 \hat{\varepsilon}_{k} = \frac{1}{\Lambda}\int_0^{\Lambda}
 \varepsilon(x)\, e^{-i k (2\pi/\Lambda) x}\, dx.
@@ -145,22 +145,22 @@ equations in $z$** — "coupled-wave" is the C and W in RCWA:
 
 $$
 \frac{d^2 \mathbf{s}}{dz^2}
-= -\,k_0^2\,\big(\llbracket \varepsilon \rrbracket - \mathbf{K}_x^2\big)\,\mathbf{s},
+= -\,k_0^2\,\big([\![ \varepsilon ]\!] - \mathbf{K}_x^2\big)\,\mathbf{s},
 \qquad
 \mathbf{K}_x = \frac{1}{k_0}\,\mathrm{diag}(k_{x,0}, k_{x,1}, \dots).
 $$
 
 The harmonics are coupled **only** through the off-diagonal entries of
-$\llbracket \varepsilon \rrbracket$ — i.e. only because the grating mixes
-plane waves.  A uniform layer has a diagonal $\llbracket \varepsilon
-\rrbracket$ and the equations decouple into ordinary plane waves, exactly
+$[\![ \varepsilon ]\!]$ — i.e. only because the grating mixes
+plane waves.  A uniform layer has a diagonal $[\![ \varepsilon
+]\!]$ and the equations decouple into ordinary plane waves, exactly
 as they should.
 
 Because the matrix on the right is constant in $z$, this is solved by
 **diagonalizing it once**:
 
 $$
-\big(\llbracket \varepsilon \rrbracket - \mathbf{K}_x^2\big)\,\mathbf{w}_q
+\big([\![ \varepsilon ]\!] - \mathbf{K}_x^2\big)\,\mathbf{w}_q
 = \Big(\frac{k_{z,q}}{k_0}\Big)^2 \mathbf{w}_q .
 $$
 
@@ -207,14 +207,14 @@ the **same** $x$. Truncated Fourier series handle that product badly — the
 Gibbs overshoot of one lands right on the discontinuity of the other.
 
 Li's **inverse rule** (1996) is the fix: for the wall-normal component you
-must not multiply by $\llbracket \varepsilon \rrbracket$; you multiply by
+must not multiply by $[\![ \varepsilon ]\!]$; you multiply by
 the **inverse of the convolution matrix of $1/\varepsilon$**,
 
 $$
-\llbracket\, 1/\varepsilon \,\rrbracket^{-1}
+[\![\, 1/\varepsilon \,]\!]^{-1}
 \quad\text{(wall-normal, fast)}
 \qquad\text{vs.}\qquad
-\llbracket \varepsilon \rrbracket
+[\![ \varepsilon ]\!]
 \quad\text{(wall-tangential, fine)} .
 $$
 
@@ -287,7 +287,7 @@ and carry no far-field power, exactly as physics requires. What is left
 over is absorption,
 
 $$
-A = 1 - \sum_m R_m - \sum_m T_m \;\ge\; 0,
+A = 1 - \sum_m R_m - \sum_m T_m \ge 0,
 $$
 
 which is non-negative precisely because $\mathrm{Im}(\varepsilon) > 0$ is
@@ -334,8 +334,8 @@ orders, R, T = la.rcwa_efficiency_1d(
 print("zeroth-order transmission:", T[orders.tolist().index(0)])
 ```
 
-Behind that one call: build $\llbracket\varepsilon\rrbracket$ for the
-ridge/groove layer (§4); diagonalize $\llbracket\varepsilon\rrbracket -
+Behind that one call: build $[\![\varepsilon]\!]$ for the
+ridge/groove layer (§4); diagonalize $[\![\varepsilon]\!] -
 \mathbf{K}_x^2$ to get the layer modes, using the inverse rule for TM
 (§5–6); star-multiply the superstrate, grating, and substrate S-matrices
 (§7); project onto the Rayleigh orders and weight by $\mathrm{Re}(k_z)$

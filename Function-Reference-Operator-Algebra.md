@@ -78,7 +78,7 @@ multiply *right-to-left*, the same as composing functions.  In
 LumenAiry,
 
 $$
-A * B \;\equiv\; \text{"apply } B \text{ first, then } A\text{"},
+A * B \equiv \text{"apply } B \text{ first, then } A\text{"},
 \qquad (A * B).\mathtt{abcd} = A.\mathtt{abcd}\,@\,B.\mathtt{abcd},
 $$
 

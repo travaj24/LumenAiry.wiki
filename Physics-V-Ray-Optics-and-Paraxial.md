@@ -50,7 +50,7 @@ take the limit $k_0 \to \infty$ (equivalently $\lambda \to 0$).
 The leading-order real part gives the **eikonal equation**:
 
 $$
-|\nabla S(\mathbf{r})|^2 \;=\; n^2(\mathbf{r}).
+|\nabla S(\mathbf{r})|^2 = n^2(\mathbf{r}).
 $$
 
 This is a first-order PDE for the phase function.  Its
@@ -77,7 +77,7 @@ Parametrising the ray by arc length $s$ and using $d\mathbf{r}/ds = \nabla S / n
 **ray equation**
 
 $$
-\frac{d}{ds} \left(n  \frac{d\mathbf{r}}{ds}\right) \;=\; \nabla n.
+\frac{d}{ds} \left(n \frac{d\mathbf{r}}{ds}\right) = \nabla n.
 $$
 
 In a piecewise-homogeneous medium (sequence of glass slabs and air
@@ -176,7 +176,7 @@ $\cos\theta_i = -\hat{\mathbf{d}}_i \cdot \hat{\mathbf{n}} > 0$.
 The refracted direction is
 
 $$
-\hat{\mathbf{d}}_t \;=\; \mu  \hat{\mathbf{d}}_i + \bigl(\mu \cos\theta_i - \cos\theta_t\bigr)  \hat{\mathbf{n}},
+\hat{\mathbf{d}}_t = \mu \hat{\mathbf{d}}_i + \bigl(\mu \cos\theta_i - \cos\theta_t\bigr) \hat{\mathbf{n}},
 \qquad \mu = n_1 / n_2,
 \qquad \cos\theta_t = \sqrt{1 - \mu^2(1 - \cos^2\theta_i)}.
 $$
@@ -184,19 +184,19 @@ $$
 If $1 - \mu^2(1 - \cos^2\theta_i) < 0$ the ray undergoes total
 internal reflection (TIR) and is killed (LumenAiry's
 `RAY_TIR = 1`).  For a mirror replace the refraction formula by
-$\hat{\mathbf{d}}_r = \hat{\mathbf{d}}_i + 2 \cos\theta_i   \hat{\mathbf{n}}$.
+$\hat{\mathbf{d}}_r = \hat{\mathbf{d}}_i + 2 \cos\theta_i \hat{\mathbf{n}}$.
 
 **Newton intersection.**  Given a ray at $(x_0, y_0, z_0)$ with
 direction $(L, M, N)$, find the parameter $t$ such that
 
 $$
-F(t) \;=\; \bigl(z_0 + N t\bigr) \;-\; \text{sag}\bigl(x_0 + L t,\; y_0 + M t\bigr) \;=\; 0.
+F(t) = \bigl(z_0 + N t\bigr) - \text{sag}\bigl(x_0 + L t, y_0 + M t\bigr) = 0.
 $$
 
 Newton iteration $t \leftarrow t - F(t)/F'(t)$ with
 
 $$
-F'(t) \;=\; N \;-\; \frac{\partial \text{sag}}{\partial x}  L \;-\; \frac{\partial \text{sag}}{\partial y}  M
+F'(t) = N - \frac{\partial \text{sag}}{\partial x} L - \frac{\partial \text{sag}}{\partial y} M
 $$
 
 converges in ~3-8 iterations from a paraxial initial guess
@@ -529,8 +529,8 @@ of coord-breaks and optical surfaces:
 **On a coord-break** with order = 0 (decenter then tilt):
 
 $$
-\mathbf{r}_\text{new} \;=\; \mathbf{r} + R \cdot (\Delta x, \Delta y, 0)^T, \qquad
-R_\text{new} \;=\; R \cdot R_x(\theta_x)  R_y(\theta_y)  R_z(\theta_z).
+\mathbf{r}_\text{new} = \mathbf{r} + R \cdot (\Delta x, \Delta y, 0)^T, \qquad
+R_\text{new} = R \cdot R_x(\theta_x) R_y(\theta_y) R_z(\theta_z).
 $$
 
 Then advance along the new $+z$ axis by the coord-break's
@@ -656,14 +656,14 @@ from $1$, you have a bug.
 **Translation** through distance $t$ in a medium of index $n$:
 
 $$
-T(t, n) \;=\; \begin{pmatrix} 1 & t/n \\ 0 & 1 \end{pmatrix}
+T(t, n) = \begin{pmatrix} 1 & t/n \\ 0 & 1 \end{pmatrix}
 $$
 
 **Refraction** at a surface of radius $R$ between media
 $n_1 \to n_2$:
 
 $$
-L(R, n_1, n_2) \;=\; \begin{pmatrix} 1 & 0 \\ -(n_2 - n_1)/R & 1 \end{pmatrix}
+L(R, n_1, n_2) = \begin{pmatrix} 1 & 0 \\ -(n_2 - n_1)/R & 1 \end{pmatrix}
 $$
 
 Define $\Phi = (n_2 - n_1)/R$ as the surface's **power**.
@@ -671,7 +671,7 @@ Define $\Phi = (n_2 - n_1)/R$ as the surface's **power**.
 **Mirror** at a surface of radius $R$ in medium $n$:
 
 $$
-L_\text{mirror}(R, n) \;=\; \begin{pmatrix} 1 & 0 \\ -2n/R & 1 \end{pmatrix}
+L_\text{mirror}(R, n) = \begin{pmatrix} 1 & 0 \\ -2n/R & 1 \end{pmatrix}
 $$
 
 This is the **unfolded** / **straight-axis** convention used by
@@ -688,7 +688,7 @@ The **system ABCD** for a sequence of surfaces $1, 2, \ldots, K$
 separated by translations $T_1, T_2, \ldots, T_{K-1}$ is
 
 $$
-M_\text{sys} \;=\; L_K  T_{K-1}  L_{K-1}  \cdots  T_1  L_1.
+M_\text{sys} = L_K T_{K-1} L_{K-1} \cdots T_1 L_1.
 $$
 
 **GRIN.**  `system_abcd` does *not* currently include a GRIN
@@ -714,9 +714,9 @@ The **Lagrange / optical invariant** $H = y_m u_c - y_c u_m$, evaluated at any p
 producing field height $h$ on the image side), it reduces to
 
 $$
-H \;=\; y_m u_c \;=\; \frac{D}{2} \cdot \frac{h}{f}
-  \;=\; \frac{D h}{2 f}
-  \;=\; \frac{h}{2 (f/\#)}
+H = y_m u_c = \frac{D}{2} \cdot \frac{h}{f}
+ = \frac{D h}{2 f}
+ = \frac{h}{2 (f/\#)}
 $$
 
 where $f/\# = f/D$.  This is the formula `la.optical_invariant`
@@ -828,7 +828,7 @@ prepending a translation $T(z_\text{ep})$ such that the total $B$
 matrix entry vanishes gives the conjugate distance
 
 $$
-z_\text{ep} \;=\; -B_\text{pre} / A_\text{pre}
+z_\text{ep} = -B_\text{pre} / A_\text{pre}
 $$
 
 (measured from surface 0, negative = upstream).  The pupil radius
@@ -839,7 +839,7 @@ through the pre-stop sub-system.
 $M_\text{post}$:
 
 $$
-z_\text{xp} \;=\; -B_\text{post} / D_\text{post}
+z_\text{xp} = -B_\text{post} / D_\text{post}
 $$
 
 measured from the last surface (positive = downstream), with
@@ -939,18 +939,18 @@ The third-order wavefront error that the shipping `seidel_wfe`
 (see `seidel_analysis.py`) assembles is the **six-term** form
 
 $$
-W(\rho, \theta) \;=\;
-\tfrac{1}{8} S_1  \rho^4
-\;+\;
-\tfrac{1}{2} S_2  \rho^3 \cos\theta
-\;+\;
-\tfrac{1}{2} S_3  \rho^2 \cos^2\theta
-\;+\;
-\tfrac{1}{4} S_3  \rho^2
-\;+\;
-\tfrac{1}{4} S_4  H^2 \rho^2
-\;+\;
-\tfrac{1}{2} S_5  \rho \cos\theta
+W(\rho, \theta) = 
+\tfrac{1}{8} S_1 \rho^4
+ + 
+\tfrac{1}{2} S_2 \rho^3 \cos\theta
+ + 
+\tfrac{1}{2} S_3 \rho^2 \cos^2\theta
+ + 
+\tfrac{1}{4} S_3 \rho^2
+ + 
+\tfrac{1}{4} S_4 H^2 \rho^2
+ + 
+\tfrac{1}{2} S_5 \rho \cos\theta
 $$
 
 where $\rho \in [0, 1]$ is the normalised pupil radius, $\theta$ the
@@ -1138,12 +1138,12 @@ six-term expansion (identical to the one anchored in Section 6 --
 the convention is stated once there and just restated here):
 
 $$
-W \;=\; \tfrac{1}{8} S_1  \rho^4
-       + \tfrac{1}{2} S_2  \rho^3 \cos\theta
-       + \tfrac{1}{2} S_3  \rho^2 \cos^2\theta
-       + \tfrac{1}{4} S_3  \rho^2
-       + \tfrac{1}{4} S_4  H^2 \rho^2
-       + \tfrac{1}{2} S_5  \rho \cos\theta
+W = \tfrac{1}{8} S_1 \rho^4
+ + \tfrac{1}{2} S_2 \rho^3 \cos\theta
+ + \tfrac{1}{2} S_3 \rho^2 \cos^2\theta
+ + \tfrac{1}{4} S_3 \rho^2
+ + \tfrac{1}{4} S_4 H^2 \rho^2
+ + \tfrac{1}{2} S_5 \rho \cos\theta
 $$
 
 with $\rho$ the normalised pupil radius and $H$ the **Lagrange
@@ -1199,7 +1199,7 @@ LumenAiry reports $S_4$ per-surface from the standard Hopkins
 formula
 
 $$
-S_4^{(k)} \;=\; -\,\frac{c_k\,(n_2 - n_1)}{n_1 n_2}
+S_4^{(k)} = -\,\frac{c_k\,(n_2 - n_1)}{n_1 n_2}
 $$
 
 (with $c_k = 1/R_k$ the surface curvature) -- note the **leading

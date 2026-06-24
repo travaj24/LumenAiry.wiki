@@ -1034,7 +1034,7 @@ evaluates the direct Huygens-Fresnel diffraction integral with the
 
 $$
 E(s_2) = \int E(s_1)\,
-\sqrt{\left|\det\dfrac{\partial^2 \Phi}{\partial s_1\,\partial s_2}\right|}\;
+\sqrt{\left|\det\dfrac{\partial^2 \Phi}{\partial s_1\,\partial s_2}\right|} 
 \exp\!\bigl(2\pi i\,\Phi(s_1, s_2)\bigr)\,d^2 s_1,
 $$
 
@@ -1126,7 +1126,7 @@ The integral (Richards & Wolf 1959, Eq. 3.7) is
 $$
 \mathbf{E}(P) = -\,\frac{i k f}{2\pi}\,e^{+ikf}
 \int\!\!\int \mathbf{E}_{\inf}ty(\theta,\phi)\,
-e^{\,i\mathbf{k}\cdot\mathbf{r}}\,\sin\theta\;d\theta\,d\phi,
+e^{\,i\mathbf{k}\cdot\mathbf{r}}\,\sin\theta d\theta\,d\phi,
 $$
 
 evaluated here by FFT over a Cartesian pupil grid.  The change of
@@ -1137,7 +1137,7 @@ is
 
 $$
 \texttt{rw\_prefactor}
-= -\,\frac{i k}{2\pi f}\,e^{+ikf}\;dx_\mathrm{pupil}^2 ,
+= -\,\frac{i k}{2\pi f}\,e^{+ikf} dx_\mathrm{pupil}^2 ,
 $$
 
 i.e. the amplitude scales as $1/f$ (intensity as $1/f^2$) with an

@@ -138,7 +138,7 @@ to the merit terms in `lumenairy.optimize`.
 **The physical "why."** The Strehl ratio is
 
 $$
-S \;=\; \frac{\text{actual peak brightness}}{\text{peak brightness of a perfect lens of the same aperture}}.
+S = \frac{\text{actual peak brightness}}{\text{peak brightness of a perfect lens of the same aperture}}.
 $$
 
 A Strehl of $1.0$ is diffraction-limited; the engineering rule of thumb
@@ -502,8 +502,8 @@ pre-4.10.2 behavior and was removed as unphysical). Instead, for each
 knob $k$ the routine fits a per-knob quadratic coefficient
 
 $$
-a_k \;=\; \frac{S_\text{nom} - S(+1\sigma_k)}{\sigma_k^2},
-\qquad a_k \;\ge\; 0
+a_k = \frac{S_\text{nom} - S(+1\sigma_k)}{\sigma_k^2},
+\qquad a_k \ge 0
 $$
 
 (the $a_k \ge 0$ clip enforces the Maréchal invariant
@@ -514,7 +514,7 @@ trial then draws independent Gaussian knob values $\xi_k \sim N(0,\sigma_k)$
 and composes
 
 $$
-S_\text{pred} \;=\; S_\text{nom} \;-\; \sum_k a_k\,\xi_k^2 ,
+S_\text{pred} = S_\text{nom} - \sum_k a_k\,\xi_k^2 ,
 $$
 
 the variance of each independent aberration mode adding into the total

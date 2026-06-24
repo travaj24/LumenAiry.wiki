@@ -50,7 +50,7 @@ equation
 
 $$
 \nabla^2 \mathbf{E} - \frac{n^2}{c^2} \partial_t^2 \mathbf{E}
-  = \nabla(\nabla \cdot \mathbf{E}).
+ = \nabla(\nabla \cdot \mathbf{E}).
 $$
 
 The right-hand side couples the three Cartesian components of
@@ -91,12 +91,12 @@ need the full vector physics LumenAiry hands you off to
 `lumenairy.propagators.vectorial_hfpi`; everywhere else the scalar
 field $E(\mathbf{r}, t)$ is the right object.
 
-For monochromatic light, $E(\mathbf{r}, t) = \mathrm{Re}\{ E(\mathbf{r})  e^{-i \omega t} \}$.  Substituting
+For monochromatic light, $E(\mathbf{r}, t) = \mathrm{Re}\{ E(\mathbf{r}) e^{-i \omega t} \}$.  Substituting
 into the scalar wave equation collapses the time dependence and
 leaves the **Helmholtz equation**
 
 $$
-\nabla^2 E(\mathbf{r}) + k^2 n^2(\mathbf{r})  E(\mathbf{r}) = 0,
+\nabla^2 E(\mathbf{r}) + k^2 n^2(\mathbf{r}) E(\mathbf{r}) = 0,
 \qquad k = 2\pi/\lambda,
 $$
 
@@ -110,7 +110,7 @@ tractable is the **slowly-varying envelope approximation** (SVEA).
 A beam propagating mostly along $+z$ can be written as
 
 $$
-E(\mathbf{r}) = U(\mathbf{r})  e^{+i k z},
+E(\mathbf{r}) = U(\mathbf{r}) e^{+i k z},
 $$
 
 where the envelope $U(\mathbf{r})$ varies slowly compared to one
@@ -193,7 +193,7 @@ out the wrong way.
 **LumenAiry uses the physics convention** throughout:
 
 $$
-E(\mathbf{r}, t) = E(\mathbf{r})  e^{-i \omega t}.
+E(\mathbf{r}, t) = E(\mathbf{r}) e^{-i \omega t}.
 $$
 
 Three consequences follow immediately.
@@ -270,13 +270,13 @@ angle $\theta$ from the optical axis has $k_\perp = k \sin\theta$,
 i.e. a spatial frequency $f_\perp = k_\perp / 2\pi = \sin\theta / \lambda$.  Nyquist demands two samples per period:
 
 $$
-\boxed{\; dx \;\le\; \frac{\lambda}{2 \sin\theta_{\max}} \;}
+\boxed{ dx \le \frac{\lambda}{2 \sin\theta_{\max}} }
 $$
 
 The maximum angle a grid with pitch `dx` can represent is
 
 $$
-\sin\theta_{\max} = \frac{\lambda}{2  dx}.
+\sin\theta_{\max} = \frac{\lambda}{2 dx}.
 $$
 
 Keep in mind: the pixel pitch `dx` is a ruler, and you
@@ -317,8 +317,8 @@ A single dimensionless number summarises how hard the propagation is
 pushing on the grid — the **Fresnel oversampling ratio**
 
 $$
-Q \;\equiv\; \frac{\lambda z}{N\, dx^2}
-        \;=\; \frac{z}{z_\text{grid}},
+Q \equiv \frac{\lambda z}{N\, dx^2}
+ = \frac{z}{z_\text{grid}},
 \qquad z_\text{grid} = \frac{N\, dx^2}{\lambda},
 $$
 
@@ -384,8 +384,8 @@ inside that propagating cone, and writes
 
 $$
 H(k_x,k_y;z) = \begin{cases}
-  e^{\,i k_z z}, & k_z^2 > 0 \quad(\text{propagating}) \\[2pt]
-  0,             & k_z^2 \le 0 \quad(\text{evanescent})
+ e^{\,i k_z z}, & k_z^2 > 0 \quad(\text{propagating}) \\[2pt]
+ 0, & k_z^2 \le 0 \quad(\text{evanescent})
 \end{cases}
 $$
 
@@ -439,7 +439,7 @@ default to **power-normalisation** for mode-family beams (HG, LG,
 top-hat, annulus, fiber-mode) — the integrated intensity is unity:
 
 $$
-\iint I(x, y)  dx  dy = 1.
+\iint I(x, y) dx dy = 1.
 $$
 
 The bare `create_gaussian_beam` defaults to **peak-normalisation**
@@ -449,7 +449,7 @@ chaining or comparing.  On a discrete grid the integral becomes a
 sum:
 
 $$
-P = \sum_{i,j} |E_{ij}|^2 \cdot dx  dy.
+P = \sum_{i,j} |E_{ij}|^2 \cdot dx dy.
 $$
 
 That's the function `la.beam_power(E, dx)` (with optional `dy`).

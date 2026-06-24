@@ -34,7 +34,7 @@ A uniform-amplitude wave propagating at angles $(\theta_x, \theta_y)$ relative t
 ramp:
 
 $$
-E(x, y) = A  \exp \big( i  k  [\sin\theta_x  x + \sin\theta_y  y]\big),
+E(x, y) = A \exp \big( i k [\sin\theta_x x + \sin\theta_y y]\big),
 \qquad k = 2\pi/\lambda.
 $$
 
@@ -93,8 +93,8 @@ $$
 
 $$
 E(x, y) = \begin{cases}
-A\,e^{+i k r}/r, & z_0 \le 0 \;\text{(diverging: source before grid)} \\
-A\,e^{-i k r}/r, & z_0 > 0   \;\text{(converging: focus after grid)}
+A\,e^{+i k r}/r, & z_0 \le 0 \text{(diverging: source before grid)} \\
+A\,e^{-i k r}/r, & z_0 > 0 \text{(converging: focus after grid)}
 \end{cases}
 $$
 
@@ -140,7 +140,7 @@ both finite extent and analytic propagation.  At the waist
 $z = 0$ with flat phase,
 
 $$
-E(x, y) = E_0  \exp \Big(-\frac{x^2 + y^2}{w_0^2}\Big),
+E(x, y) = E_0 \exp \Big(-\frac{x^2 + y^2}{w_0^2}\Big),
 $$
 
 where $w_0$ is the **$1/e^2$ intensity radius**.  The
@@ -214,8 +214,8 @@ cylindrical symmetry respectively.
 
 $$
 \mathrm{HG}_{mn}(x, y) = H_m \left(\frac{\sqrt{2} x}{w_0}\right) 
-                        H_n \left(\frac{\sqrt{2} y}{w_0}\right) 
-                        \exp \Big(-\frac{x^2 + y^2}{w_0^2}\Big)
+ H_n \left(\frac{\sqrt{2} y}{w_0}\right) 
+ \exp \Big(-\frac{x^2 + y^2}{w_0^2}\Big)
 $$
 
 with $H_m$ the *physicist's* Hermite polynomial of order $m$.
@@ -239,10 +239,10 @@ exposed in case you want it for custom mode-decomposition work.
 
 $$
 \mathrm{LG}_{p\ell}(r, \theta) =
-  \left(\frac{r\sqrt{2}}{w_0}\right)^{|\ell|} 
-  L_p^{|\ell|} \left(\frac{2 r^2}{w_0^2}\right) 
-  \exp \Big(-\frac{r^2}{w_0^2}\Big) 
-  e^{i \ell \theta}
+ \left(\frac{r\sqrt{2}}{w_0}\right)^{|\ell|} 
+ L_p^{|\ell|} \left(\frac{2 r^2}{w_0^2}\right) 
+ \exp \Big(-\frac{r^2}{w_0^2}\Big) 
+ e^{i \ell \theta}
 $$
 
 with $L_p^{|\ell|}$ the generalised Laguerre polynomial.  LG
@@ -425,7 +425,7 @@ divergence-beam-size product to the ideal Gaussian's:
 
 $$
 M^2 = \frac{w_{0,\text{actual}} \theta_\text{actual}}{w_{0,\text{ideal}} \theta_\text{ideal}}
-     = \frac{\pi w_{0,\text{actual}} \theta_\text{actual}}{\lambda}.
+ = \frac{\pi w_{0,\text{actual}} \theta_\text{actual}}{\lambda}.
 $$
 
 Here $\theta$ is the far-field divergence *half*-angle (the ISO
@@ -505,8 +505,8 @@ distance $f$.  Nyquist demands
 
 $$
 dx \le \frac{\lambda}{2 \sin\theta_{\max}}
-   = \frac{\lambda f}{D_\text{beam}}
-   = \frac{\lambda}{2 \mathrm{NA}}.
+ = \frac{\lambda f}{D_\text{beam}}
+ = \frac{\lambda}{2 \mathrm{NA}}.
 $$
 
 At $\lambda = 1.55 \mu\mathrm{m}$, NA 0.1, you need
@@ -746,7 +746,7 @@ the standard definition of beam size that works for arbitrary
 beam profiles, not just Gaussians.  In one dimension,
 
 $$
-D_{4\sigma,x} = 4 \sigma_x = 4 \sqrt{\frac{\iint x^2  I(x, y)  dx dy}{\iint I(x, y)  dx dy}},
+D_{4\sigma,x} = 4 \sigma_x = 4 \sqrt{\frac{\iint x^2 I(x, y) dx dy}{\iint I(x, y) dx dy}},
 $$
 
 with the integral taken over the *intensity* $I = |E|^2$ around
@@ -836,7 +836,7 @@ with one field but with the **mutual coherence function** (MCF)
 
 $$
 J(\mathbf{r}_1, \mathbf{r}_2)
-   = \big\langle E(\mathbf{r}_1)\, E^{*}(\mathbf{r}_2) \big\rangle,
+ = \big\langle E(\mathbf{r}_1)\, E^{*}(\mathbf{r}_2) \big\rangle,
 $$
 
 the ensemble average of how the field at two points moves together.
@@ -846,8 +846,8 @@ share phase.  A **Schell-model** source factorises this as
 
 $$
 J(\mathbf{r}_1, \mathbf{r}_2)
-   = \sqrt{I(\mathbf{r}_1)\, I(\mathbf{r}_2)}\;
-     \mu(\mathbf{r}_1 - \mathbf{r}_2),
+ = \sqrt{I(\mathbf{r}_1)\, I(\mathbf{r}_2)} 
+ \mu(\mathbf{r}_1 - \mathbf{r}_2),
 $$
 
 an intensity envelope times a *coherence kernel* $\mu$ that depends

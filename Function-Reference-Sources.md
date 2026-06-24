@@ -679,7 +679,7 @@ create_schell_model_source(*, N, dx, wavelength, intensity_profile,
 
 Generic Schell-model source — like the Gaussian-Schell factory but
 you supply the intensity profile yourself.  The MCF factorises as
-$J(r_1, r_2) = \sqrt{I(r_1)\,I(r_2)}\;\mu(r_1 - r_2)$ with the
+$J(r_1, r_2) = \sqrt{I(r_1)\,I(r_2)} \mu(r_1 - r_2)$ with the
 Gaussian coherence kernel
 $\mu(\Delta r) = \exp\!\big(-|\Delta r|^2 / (2\,\text{coherence\_length}^2)\big)$.
 

@@ -134,12 +134,12 @@ solid-angle weight (`cone_half_angle` sets $\theta_\mathrm{max}$).
 Then at each free-space leg the weight advances by the propagation
 phase
 
-$$w \;\mathrel{*}=\; e^{\,i k\,\Delta s}, \qquad k = \frac{2\pi}{\lambda},$$
+$$w \mathrel{*}= e^{\,i k\,\Delta s}, \qquad k = \frac{2\pi}{\lambda},$$
 
 with $\Delta s = n_\mathrm{medium}\,|\Delta t|$ the optical path
 length of that leg, and at every aperture / diffractor re-emission
 
-$$w \;\mathrel{*}=\; \tfrac{1}{2}\!\left(\cos\theta_\mathrm{in} + \cos\theta_\mathrm{out}\right)\cdot\frac{1}{i\lambda}\,d\Omega.$$
+$$w \mathrel{*}= \tfrac{1}{2}\!\left(\cos\theta_\mathrm{in} + \cos\theta_\mathrm{out}\right)\cdot\frac{1}{i\lambda}\,d\Omega.$$
 
 The destination field is the coherent sum of these weights over all
 sampled paths binned into each output pixel.

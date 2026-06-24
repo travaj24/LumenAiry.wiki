@@ -150,7 +150,7 @@ scalar build and `_compute_M_b_batch` (`asymptotic_maslov.py`) for the
 batched per-pixel twin used by `propagate_modal_asymptotic`:
 
 $$
-E_0(s_2) \;=\; C\,\lvert\det J^*\rvert\,\frac{\pi}{\sqrt{\det M}}\,G_0\,
+E_0(s_2) = C\,\lvert\det J^*\rvert\,\frac{\pi}{\sqrt{\det M}}\,G_0\,
 e^{\,2\pi i\,\Phi^*}\,e^{\,b^\top M^{-1} b/4}
 $$
 
@@ -289,7 +289,7 @@ The leading-order formula is the $\epsilon \to 0$ limit of an
 asymptotic expansion in the small parameter
 
 $$
-\epsilon = \max\!\left(\frac{w_s}{D_{s_1}},\; \frac{w_p}{V_{v_2}}\right)
+\epsilon = \max\!\left(\frac{w_s}{D_{s_1}}, \frac{w_p}{V_{v_2}}\right)
 $$
 
 where $D_{s_1}$ is the back-projected pupil diameter at the source and

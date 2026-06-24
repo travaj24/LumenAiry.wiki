@@ -63,16 +63,16 @@ For a complex field $E(x, y; z)$ at a fixed propagation distance,
 the Wigner distribution along a single transverse axis (say $x$)
 is
 
-$$W(x, k_x; z) = \int E(x + \xi/2, y; z)   E^*(x - \xi/2, y; z)   e^{-i k_x \xi}   d\xi.$$
+$$W(x, k_x; z) = \int E(x + \xi/2, y; z) E^*(x - \xi/2, y; z) e^{-i k_x \xi} d\xi.$$
 
 The 2-D version takes a 2-D Wigner transform in both transverse
 coordinates; we'll write it as $W(\mathbf x, \mathbf k_\perp; z)$
 when the full notation matters.  $W$ is real-valued (not
 generally positive), and it has two satisfying marginals:
 
-$$\int W(x, k_x; z)   \frac{d k_x}{2 \pi} = |E(x, y; z)|^2,$$
+$$\int W(x, k_x; z) \frac{d k_x}{2 \pi} = |E(x, y; z)|^2,$$
 
-$$\int W(x, k_x; z)   dx = |\tilde E(k_x, y; z)|^2,$$
+$$\int W(x, k_x; z) dx = |\tilde E(k_x, y; z)|^2,$$
 
 where $\tilde E$ is the spatial Fourier transform.  The intensity
 $|E|^2$ is the marginal in real space; the angular-spectrum
@@ -105,7 +105,7 @@ For free-space propagation by distance $z$, the wave evolves under
 the parabolic equation and the Wigner distribution undergoes a
 *linear shear*:
 
-$$W(x, k_x; z) = W(x - z   k_x / k, k_x; 0)$$
+$$W(x, k_x; z) = W(x - z k_x / k, k_x; 0)$$
 
 (working in the paraxial limit where $k_x \ll k$).  This is exactly
 the same shear that geometric ray theory predicts: each ray at
@@ -282,7 +282,7 @@ The angular spectrum method does *not* break at caustics, because
 it never computes $1/\det \mathbf J_s$.  ASM is a Fourier-domain
 operation:
 
-$$E(x, y; z) = \mathcal F^{-1} \big[ \tilde E(k_x, k_y; 0)   e^{i \sqrt{k^2 - k_x^2 - k_y^2}   z} \big]$$
+$$E(x, y; z) = \mathcal F^{-1} \big[ \tilde E(k_x, k_y; 0) e^{i \sqrt{k^2 - k_x^2 - k_y^2} z} \big]$$
 
 with $\tilde E$ the spatial Fourier transform of the input.  This
 is *exact* for free-space propagation in any geometry; there is no
@@ -370,7 +370,7 @@ one branch of.  It is also the *differentiable* caustic-safe path
 phase $\Phi$ in *waves* (cycles), so the propagator phasor is
 $e^{2\pi i\,\Phi}$ with
 
-$$\Phi \;\equiv\; \frac{\mathrm{OPL}}{\lambda} \quad\text{[waves]},$$
+$$\Phi \equiv \frac{\mathrm{OPL}}{\lambda} \quad\text{[waves]},$$
 
 i.e. $\Phi$ is the optical path length divided by the wavelength.
 This matches what the library reports
@@ -389,7 +389,7 @@ output positions $\mathbf s_2$, there is one such path: the chief
 ray landing on that pixel.  The stationary-phase approximation
 gives
 
-$$E(\mathbf s_2) \approx \frac{2 \pi}{k} \frac{1}{\sqrt{|\det \mathbf J_s|}}   E_{\rm in}(\mathbf s_1^{*})   e^{2 \pi i \Phi^{*} + i m \pi/2 + i \pi/4}$$
+$$E(\mathbf s_2) \approx \frac{2 \pi}{k} \frac{1}{\sqrt{|\det \mathbf J_s|}} E_{\rm in}(\mathbf s_1^{*}) e^{2 \pi i \Phi^{*} + i m \pi/2 + i \pi/4}$$
 
 with $\mathbf s_1^{*}, \Phi^{*}$ evaluated at the stationary
 path (here $\Phi^{*} = \mathrm{OPL}^{*}/\lambda$, so
@@ -411,7 +411,7 @@ the camera-tilt move from the folded-paper picture above.  In the
 new coordinate the integral is the **Maslov integral** referenced
 throughout this chapter:
 
-$$\boxed{\,E(\mathbf s_2) = \int E_{\rm in}(\mathbf s_1(\mathbf s_2, \mathbf v_2))   \, e^{2 \pi i   \Phi(\mathbf s_2, \mathbf v_2)}   \, |\det \mathbf J_v(\mathbf v_2)|   \, d^2 \mathbf v_2\,}$$
+$$\boxed{\,E(\mathbf s_2) = \int E_{\rm in}(\mathbf s_1(\mathbf s_2, \mathbf v_2)) \, e^{2 \pi i \Phi(\mathbf s_2, \mathbf v_2)} \, |\det \mathbf J_v(\mathbf v_2)| \, d^2 \mathbf v_2\,}$$
 
 where now $\Phi$ (in waves) and $\mathbf s_1$ are both functions of
 $\mathbf s_2$ and $\mathbf v_2$.  The Maslov-coordinate Jacobian
@@ -906,7 +906,7 @@ each path's contribution, sum.
 The scalar Huygens-Fresnel integral from source plane $\mathbf s_1$
 to receiver $\mathbf s_2$ at distance $z$ is
 
-$$E(\mathbf s_2) = \frac{1}{i \lambda z} \int E_{\rm in}(\mathbf s_1)   e^{i k r}   \cos\theta   d^2 \mathbf s_1$$
+$$E(\mathbf s_2) = \frac{1}{i \lambda z} \int E_{\rm in}(\mathbf s_1) e^{i k r} \cos\theta d^2 \mathbf s_1$$
 
 with $r = |\mathbf s_2 - \mathbf s_1 - z \hat z|$ and $\cos\theta$
 the obliquity factor (the angle between the path and the source-
@@ -1046,7 +1046,7 @@ integral expansion (Van Vleck 1928, Morette 1951) — restores
 the correct amplitude weight by multiplying the integrand by
 the square root of the cross-Hessian determinant:
 
-$$|\det \partial^2 \Phi / \partial \mathbf s_1   \partial \mathbf s_2|^{1/2}.$$
+$$|\det \partial^2 \Phi / \partial \mathbf s_1 \partial \mathbf s_2|^{1/2}.$$
 
 In plain terms, the **Van Vleck factor is the energy-bookkeeping
 term that stops light from leaking when rays bunch up or fan out.**
@@ -1487,12 +1487,12 @@ field $\psi(\mathbf x, z)$ satisfies the Helmholtz equation, and
 the propagator from source plane $z = 0$ to image plane $z = z_{\rm img}$
 is the Green's function
 
-$$\psi(\mathbf s_2, z_{\rm img}) = \int G(\mathbf s_2, \mathbf s_1)   \psi(\mathbf s_1, 0)   d^2 \mathbf s_1.$$
+$$\psi(\mathbf s_2, z_{\rm img}) = \int G(\mathbf s_2, \mathbf s_1) \psi(\mathbf s_1, 0) d^2 \mathbf s_1.$$
 
 In the geometric / asymptotic limit $\lambda \to 0$, the Green's
 function admits a *ray expansion*:
 
-$$G(\mathbf s_2, \mathbf s_1) \approx \sum_{\rm rays} A_r(\mathbf s_1, \mathbf s_2)   e^{i k   \mathrm{OPL}_r(\mathbf s_1, \mathbf s_2)}$$
+$$G(\mathbf s_2, \mathbf s_1) \approx \sum_{\rm rays} A_r(\mathbf s_1, \mathbf s_2) e^{i k \mathrm{OPL}_r(\mathbf s_1, \mathbf s_2)}$$
 
 where the sum runs over geometric rays from $\mathbf s_1$ to
 $\mathbf s_2$ (multiple branches for non-paraxial systems), each
@@ -1507,7 +1507,7 @@ which $\partial \mathrm{OPL} / \partial \mathbf s_1 = 0$.  Expand
 $\mathrm{OPL}$ to second order around the stationary point and do
 the Gaussian integral:
 
-$$\psi(\mathbf s_2) \approx \frac{2 \pi}{k \sqrt{|\det M|}}   \psi_0(\mathbf s_1^{*})   A_{\rm geom}   e^{i k \mathrm{OPL}^{*}}$$
+$$\psi(\mathbf s_2) \approx \frac{2 \pi}{k \sqrt{|\det M|}} \psi_0(\mathbf s_1^{*}) A_{\rm geom} e^{i k \mathrm{OPL}^{*}}$$
 
 where $M$ is the Hessian of the OPL at the stationary point,
 $\mathbf s_1^{*}$ is the stationary source point (chief ray), and
@@ -1536,7 +1536,7 @@ but cross angularly" -- the exit direction $\mathbf v_2$ is the
 right coordinate.  Re-write the integral using
 $\mathbf s_1(\mathbf s_2, \mathbf v_2)$:
 
-$$\psi(\mathbf s_2) = \int A(\mathbf s_2, \mathbf v_2)   \psi_0(\mathbf s_1(\mathbf s_2, \mathbf v_2))   e^{i k   \Phi(\mathbf s_2, \mathbf v_2)}   d^2 \mathbf v_2$$
+$$\psi(\mathbf s_2) = \int A(\mathbf s_2, \mathbf v_2) \psi_0(\mathbf s_1(\mathbf s_2, \mathbf v_2)) e^{i k \Phi(\mathbf s_2, \mathbf v_2)} d^2 \mathbf v_2$$
 
 Here $\Phi$ is the OPL in *metres* and the phasor is $e^{ik\Phi}$;
 this is the same propagator phasor as the body's $e^{2\pi i\Phi}$
@@ -1613,9 +1613,9 @@ natural because:
 
 Expand source, pupil, and output in LG:
 
-$$\psi_0(\mathbf s_1) = \sum_n a_n   \mathrm{LG}_n(\mathbf s_1; w_s),$$
+$$\psi_0(\mathbf s_1) = \sum_n a_n \mathrm{LG}_n(\mathbf s_1; w_s),$$
 
-$$\psi(\mathbf s_2) = \sum_k c_k(\mathbf s_2)   \mathrm{LG}_k(\mathbf s_2; w_o),$$
+$$\psi(\mathbf s_2) = \sum_k c_k(\mathbf s_2) \mathrm{LG}_k(\mathbf s_2; w_o),$$
 
 with a similar expansion for the pupil amplitude.  Substitute into
 the Maslov integral, perform the integral in a stationary-phase
@@ -1624,7 +1624,7 @@ expansion around the *envelope-stationary point* $\mathbf v_2^{*}$
 and pupil amplitudes), and the result is a *Wick-contracted
 Gaussian moment* over a complex-symmetric covariance:
 
-$$c_k = \sum_{n, m} L_{k; n, m}   a_n   b_m$$
+$$c_k = \sum_{n, m} L_{k; n, m} a_n b_m$$
 
 with $L_{k; n, m}$ the *aberration tensor* computed via the
 algebraic Wick-moment identities in

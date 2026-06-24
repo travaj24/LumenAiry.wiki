@@ -64,8 +64,8 @@ $$
 At large angles the **envelope** of the Airy pattern decays as
 $\sim 1 / r^3$ (the squared Bessel function rolls off as $1/r$
 asymptotically and the prefactor adds another $1/r^2$).  Quantitatively
-at $r = 10   \lambda f / D$ the envelope is approximately
-$10^{-4}$ of the peak; at $r = 30   \lambda f / D$ it is
+at $r = 10 \lambda f / D$ the envelope is approximately
+$10^{-4}$ of the peak; at $r = 30 \lambda f / D$ it is
 $10^{-6}$.  This is the **unmodified diffraction floor** — the
 contrast you get with no coronagraph at all.
 
@@ -95,7 +95,7 @@ The inner working angle (IWA) is the smallest angular separation at
 which a planet is detectable.  Closer separations require lower
 IWAs; smaller IWAs are harder because the coronagraph's null is
 finite in extent.  Most coronagraph architectures advertise IWAs
-around $1-3   \lambda/D$, with the smallest values restricted to
+around $1-3 \lambda/D$, with the smallest values restricted to
 charge-2 vortex masks under perfect wavefront control.
 
 For comparison, the Airy-envelope intensity at $r = 3 \lambda f/D$
@@ -634,7 +634,7 @@ Given an apodisation profile $A(r) \in [0, 1]$ over the pupil, the
 PSF is
 
 $$
-I_{\text{PSF}}(\rho) = \left| \int_0^a A(r) J_0(2 \pi \rho r / \lambda f)   2 \pi r   dr \right|^2
+I_{\text{PSF}}(\rho) = \left| \int_0^a A(r) J_0(2 \pi \rho r / \lambda f) 2 \pi r dr \right|^2
 $$
 
 where the integral is the Hankel transform of $A(r)$ (the
@@ -798,7 +798,7 @@ C_{\text{planet}} > n \cdot C_{\text{std}}(r).
 $$
 
 The standard threshold for an exoplanet "detection" claim is
-$5 \sigma$, so $C_{\text{planet}}(r) > 5   C_{\text{std}}(r)$.
+$5 \sigma$, so $C_{\text{planet}}(r) > 5 C_{\text{std}}(r)$.
 
 A subtlety: the speckle distribution in a coronagraphed PSF is
 **not Gaussian**.  Aime & Soummer (2004) and Marois et al. (2008)
@@ -999,7 +999,7 @@ eigenfunction of the finite-Fourier-transform operator on a finite
 interval:
 
 $$
-\mathcal{F}_{c}[\Psi_n^c](x) = \int_{-1}^{1} e^{i c x y} \Psi_n^c(y)   dy = i^n \lambda_n^c \Psi_n^c(x).
+\mathcal{F}_{c}[\Psi_n^c](x) = \int_{-1}^{1} e^{i c x y} \Psi_n^c(y) dy = i^n \lambda_n^c \Psi_n^c(x).
 $$
 
 The parameter $c = \pi \alpha \beta$ is the **space-bandwidth
@@ -1063,7 +1063,7 @@ azimuthally-symmetric Fraunhofer integral).  Inverse-Fourier-
 transforming to the Lyot pupil $(r_p, \phi_p)$:
 
 $$
-E_{\text{Lyot}}(r_p, \phi_p) = \frac{1}{2\pi (\lambda f)^2} \iint \tilde{A}(r_f) e^{i \ell \theta_f} e^{-i (2 \pi / \lambda f) (x x_f + y y_f)}   dx_f   dy_f
+E_{\text{Lyot}}(r_p, \phi_p) = \frac{1}{2\pi (\lambda f)^2} \iint \tilde{A}(r_f) e^{i \ell \theta_f} e^{-i (2 \pi / \lambda f) (x x_f + y y_f)} dx_f dy_f
 $$
 
 In polar form $x_f = r_f \cos\theta_f$, $y_f = r_f \sin\theta_f$,
@@ -1083,13 +1083,13 @@ the inner integral over $\theta_f$ picks out a single Bessel
 harmonic:
 
 $$
-\int_0^{2\pi} e^{i \ell \theta_f} e^{-i z \cos(\theta_f - \phi_p)}   d\theta_f = 2 \pi (-i)^\ell J_\ell(z) e^{i \ell \phi_p}
+\int_0^{2\pi} e^{i \ell \theta_f} e^{-i z \cos(\theta_f - \phi_p)} d\theta_f = 2 \pi (-i)^\ell J_\ell(z) e^{i \ell \phi_p}
 $$
 
 So the Lyot field is
 
 $$
-E_{\text{Lyot}}(r_p, \phi_p) = \frac{2 \pi (-i)^\ell}{(\lambda f)^2} e^{i \ell \phi_p} \int_0^\infty \tilde{A}(r_f) J_\ell \left( \frac{2 \pi r_f r_p}{\lambda f} \right) r_f   dr_f
+E_{\text{Lyot}}(r_p, \phi_p) = \frac{2 \pi (-i)^\ell}{(\lambda f)^2} e^{i \ell \phi_p} \int_0^\infty \tilde{A}(r_f) J_\ell \left( \frac{2 \pi r_f r_p}{\lambda f} \right) r_f dr_f
 $$
 
 The radial integral is the **Hankel transform of order $\ell$** of

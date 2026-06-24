@@ -11,28 +11,28 @@ bookkeeping choice for which way the clock hand spins in the complex
 plane.  No measurable *intensity* depends on it — but every phase,
 transfer function, and Jones vector in a calculation must use the
 **same** choice, or the signs cancel the wrong way and you get a
-mirror-image answer.  LumenAiry picks `exp(-iωt)`, the physics/optics
+mirror-image answer.  LumenAiry picks $e^{-i\omega t}$, the physics/optics
 choice.  Three practical tells flow from it:
 
 - A **converging** lens *adds* a **negative** quadratic phase.
-- **Forward** propagation *multiplies* by `exp(+ikz)`.
-- If a field came from a tool that uses `exp(+iωt)` (most RF/EE
+- **Forward** propagation *multiplies* by $e^{+ikz}$.
+- If a field came from a tool that uses $e^{+i\omega t}$ (most RF/EE
   software, some scalar-diffraction packages), taking its complex
   conjugate is the one-line fix that puts it in LumenAiry's frame.
 
 Every complex field, transfer function, and phase-screen in
 LumenAiry assumes the time-harmonic dependence
 
-$$E(\mathbf{r}, t) = E(\mathbf{r})   e^{-i \omega t}$$
+$$E(\mathbf{r}, t) = E(\mathbf{r}) e^{-i \omega t}$$
 
 This is the **physics / optics** convention (as opposed to the
-electrical-engineering `exp(+iωt)`).  Practical consequences:
+electrical-engineering $e^{+i\omega t}$).  Practical consequences:
 
-- A wave propagating in `+z` carries a phase factor `exp(+i k z)`.
+- A wave propagating in `+z` carries a phase factor $e^{+ikz}$.
 - A converging lens of focal length `f` adds the phase
-  `exp(-i k r² / (2f))` (note the **negative** exponent — opposite
+  $e^{-ikr^2/(2f)}$ (note the **negative** exponent — opposite
   to the EE convention).
-- A right-handed circularly polarized field is `(1, +i)/√2`,
+- A right-handed circularly polarized field is $(1, +i)/\sqrt{2}$,
   paired with Stokes $V = -2\,\mathrm{Im}\langle E_x E_y^*\rangle > 0$
   for RHC.  This is the **physics / source-frame** convention
   (looking along $+z$ from source to receiver); the IEEE /
@@ -56,8 +56,8 @@ nm, microns, or mm shortcuts; pass `1550e-9` not `1550` or `1.55`.
 | Surface curvature `c` | 1 / metres |
 | Aperture / lens diameter | metres |
 | Time `t` | seconds |
-| Frequency `ω`, `f_optical` | rad/s, Hz |
-| Power | watts (intensity is `\|E\|²` in arbitrary units unless calibrated) |
+| Frequency $\omega$, `f_optical` | rad/s, Hz |
+| Power | watts (intensity is $|E|^2$ in arbitrary units unless calibrated) |
 
 Refractive indices are dimensionless.  Glass dispersion is
 evaluated at the wavelength you pass — do not pre-multiply.
@@ -83,9 +83,9 @@ $$E(x, y; z) = \mathcal{F}^{-1} \big\{ \tilde{E}(k_x, k_y) \cdot H(k_x, k_y; z) 
 
 with the **exact** transfer function
 
-$$H(k_x, k_y; z) = \exp \left( i   z \sqrt{k^2 - k_x^2 - k_y^2} \right)$$
+$$H(k_x, k_y; z) = \exp \left( i z \sqrt{k^2 - k_x^2 - k_y^2} \right)$$
 
-where `k = 2π n / λ` and `(k_x, k_y)` are the spatial-frequency
+where $k = 2\pi n/\lambda$ and `(k_x, k_y)` are the spatial-frequency
 coordinates conjugate to `(x, y)`.
 
 **What this means physically — and when to reach for it.**  Any field
@@ -114,7 +114,7 @@ bandlimit guard below addresses.
 
 Two important details:
 
-1. **Evanescent waves.**  When `k_x² + k_y² > k²` the square root
+1. **Evanescent waves.**  When $k_x^2 + k_y^2 > k^2$ the square root
    is imaginary and the corresponding plane-wave component decays
    exponentially.  Physically these are *plane waves tilted past 90°* —
    they cannot propagate forward and instead die off within a fraction
@@ -171,10 +171,10 @@ $\exp\!\big(-i\,k_0\,\mathrm{OPD}\big)$, i.e.
 
 $$\Delta\phi(x, y) = -(n_2 - n_1)\,\frac{2\pi}{\lambda}\,\mathrm{sag}(x, y).$$
 
-The **minus sign is load-bearing**: under `exp(-iωt)` / `exp(+ikz)`,
+The **minus sign is load-bearing**: under $e^{-i\omega t}$ / $e^{+ikz}$,
 thicker glass must *retard* the wavefront, so more sag means *more
 negative* phase.  This matches the canonical lens-phase row of `CONVENTIONS.md` §7
-(`φ = -k·n_substrate·sag`) and the `E * exp(-1j * k0 * opd)` screen in
+($\phi = -k\,n_\mathrm{substrate}\,\mathrm{sag}$) and the `E * exp(-1j * k0 * opd)` screen in
 the kernel.
 
 With `slant_correction=True` the OPD becomes the slant-corrected form
@@ -184,7 +184,7 @@ $$\mathrm{OPD}(x, y) = n_2\,\frac{\mathrm{sag}(x, y)}{\cos\theta_t} - n_1\,\frac
 where $\theta_i,\theta_t$ are the local incidence/refraction angles
 (reducing to the paraxial form at normal incidence).
 Between successive surfaces the field propagates through the glass
-with ASM at the **glass index** wavelength `λ/n`.
+with ASM at the **glass index** wavelength $\lambda/n$.
 
 This is fast and matches geometric ray-trace OPD to better than
 a few millilengths-of-wave for paraxial systems (the in-glass ASM
@@ -194,8 +194,8 @@ formula misses).
 Two opt-in physical refinements are available: `fresnel=True`
 multiplies by the s/p-averaged Fresnel transmission amplitude at each
 interface (unpolarized power coefficient), and `absorption=True`
-applies bulk attenuation `exp(-2π·κ·thickness/λ)` using the imaginary
-part of the complex glass index (the `n + iκ`, `κ > 0` = absorption
+applies bulk attenuation $e^{-2\pi\kappa\,\mathrm{thickness}/\lambda}$ using the imaginary
+part of the complex glass index (the $n + i\kappa$, $\kappa > 0$ = absorption
 convention; see §6).
 
 ### `apply_real_lens_traced` — per-pixel ray-launched OPD
@@ -271,9 +271,9 @@ n_bk7         = lm.get_glass_index('N-BK7', wavelength=1550e-9)   # built-in Sel
 n_si_complex  = lm.get_glass_index_complex('Si', wavelength=1550e-9)  # n + iκ
 ```
 
-`get_glass_index_complex` returns `n + iκ` with `κ > 0` for an
+`get_glass_index_complex` returns $n + i\kappa$ with $\kappa > 0$ for an
 absorbing (passive) medium; use the imaginary part for bulk attenuation
-as `exp(-2π·κ·thickness/λ)` (this is the convention `apply_real_lens`
+as $e^{-2\pi\kappa\,\mathrm{thickness}/\lambda}$ (this is the convention `apply_real_lens`
 uses with `absorption=True`, §5).
 
 Helpers worth knowing, all top-level:
@@ -322,8 +322,8 @@ which gives $V > 0$ for RHC.
 
 **Waveplate phase — an intentional decoupling.**  A waveplate's *slow*
 axis applies $\exp(-i\,\delta)$ for retardance $\delta$ (the slow axis
-is *delayed* under `exp(-iωt)`).  This sign is deliberately
-**decoupled** from the propagator's `exp(+i k·OPL)` and is
+is *delayed* under $e^{-i\omega t}$).  This sign is deliberately
+**decoupled** from the propagator's $e^{+ik\,\mathrm{OPL}}$ and is
 regression-pinned (CONVENTIONS.md §7, "Waveplate slow-axis phase"): the
 waveplate sign and the $S_3 = -2\,\mathrm{Im}\langle E_x E_y^*\rangle$
 definition above are *mutually consistent*, so a closed Jones pipeline
@@ -387,7 +387,7 @@ reference; downstream chapters link here.
 ## 9. Gratings, metasurfaces, and rigorous solvers — conventions
 
 Beyond scalar diffraction, LumenAiry ships *rigorous* vector solvers
-for periodic structures.  These keep the same `exp(-iωt)` / `exp(+ikz)`
+for periodic structures.  These keep the same $e^{-i\omega t}$ / $e^{+ikz}$
 sign world as the rest of the library, but they add a few conventions
 of their own.
 
@@ -420,17 +420,17 @@ polarizations* and both aliases are accepted everywhere
 
 (Enforced by `rcwa._core._normalize_pol`; CONVENTIONS.md §7 grating-alias row.)
 
-**Absorption / complex index.**  Materials use `n_complex = n + iκ`
-with **`κ > 0` for absorption** (passive media) — the same convention
+**Absorption / complex index.**  Materials use $n_\mathrm{complex} = n + i\kappa$
+with **$\kappa > 0$ for absorption** (passive media) — the same convention
 as `get_glass_index_complex` (§6).  The `Material` class is the
-higher-level carrier of `(n, κ)` for these solvers.
+higher-level carrier of $(n, \kappa)$ for these solvers.
 
 **Internal-field reconstruction & `Ez`.**  RCWA and PMM can reconstruct
 the *field inside* the structure (not just far-field efficiencies),
 returning the full vector triple including the longitudinal `Ez`.  The
 1-D and 2-D out-of-plane reconstructions use deliberately *different*
-`Ez` sign conventions (oracle-pinned: 1-D uses `H = +i·u`, 2-D uses
-`−i·u`); do not assume they match without consulting
+`Ez` sign conventions (oracle-pinned: 1-D uses $H = +i\,u$, 2-D uses
+$-i\,u$); do not assume they match without consulting
 [[Internal-Field-Reconstruction]].
 
 For partially coherent / extended sources feeding these solvers, see

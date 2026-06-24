@@ -129,7 +129,7 @@ A linear, dispersionless, lossless optical element transforms a
 Jones vector by a $2 \times 2$ complex matrix:
 
 $$
-\mathbf{J}_\mathrm{out}(x, y) = \mathbf{J}_\mathrm{matrix}(x, y)  \mathbf{J}_\mathrm{in}(x, y).
+\mathbf{J}_\mathrm{out}(x, y) = \mathbf{J}_\mathrm{matrix}(x, y) \mathbf{J}_\mathrm{in}(x, y).
 $$
 
 When the element is spatially uniform (e.g. a free-space waveplate),
@@ -458,7 +458,7 @@ Jones matrix per order.  No external escalation is required.
 The scalar Rayleigh–Sommerfeld I integral
 
 $$
-E(\mathbf{r}) = \frac{1}{i\lambda} \iint_\Sigma E(\mathbf{r}') \frac{e^{i k s}}{s} \cos\chi  dS'
+E(\mathbf{r}) = \frac{1}{i\lambda} \iint_\Sigma E(\mathbf{r}') \frac{e^{i k s}}{s} \cos\chi dS'
 $$
 
 (with $s = |\mathbf{r} - \mathbf{r}'|$ and $\chi$ the angle from
@@ -607,7 +607,7 @@ electric field at focal coordinate $\mathbf{r}_f = (x_f, y_f, z_f)$
 is
 
 $$
-\mathbf{E}(\mathbf{r}_f) = \frac{-i k}{2\pi f} e^{+i k f} \iint_{\Omega} P(\rho_p, \phi_p) \sqrt{\cos\theta}  \hat{\mathbf{e}}(\theta, \phi_p; \hat{\mathbf{p}})  e^{i k(\sin\theta (\cos\phi_p x_f + \sin\phi_p y_f) + \cos\theta z_f)}  d\Omega,
+\mathbf{E}(\mathbf{r}_f) = \frac{-i k}{2\pi f} e^{+i k f} \iint_{\Omega} P(\rho_p, \phi_p) \sqrt{\cos\theta} \hat{\mathbf{e}}(\theta, \phi_p; \hat{\mathbf{p}}) e^{i k(\sin\theta (\cos\phi_p x_f + \sin\phi_p y_f) + \cos\theta z_f)} d\Omega,
 $$
 
 where $d\Omega = \sin\theta d\theta d\phi_p$ is the
@@ -1234,7 +1234,7 @@ $\mathbf{E}$ satisfies the scalar Helmholtz equation, so each can
 be decomposed into plane waves:
 
 $$
-E_j(\mathbf{r}) = \iint \tilde{E}_j(k_x, k_y)  e^{i(k_x x + k_y y + k_z z)}  dk_x  dk_y,\quad k_z = \sqrt{k^2 - k_x^2 - k_y^2}.
+E_j(\mathbf{r}) = \iint \tilde{E}_j(k_x, k_y) e^{i(k_x x + k_y y + k_z z)} dk_x dk_y,\quad k_z = \sqrt{k^2 - k_x^2 - k_y^2}.
 $$
 
 The component amplitudes $(\tilde{E}_x, \tilde{E}_y, \tilde{E}_z)$

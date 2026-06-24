@@ -93,7 +93,7 @@ envelope times a *shift-invariant* complex coherence kernel that depends
 only on the separation $\mathbf{r}_1 - \mathbf{r}_2$:
 
 $$
-J(\mathbf{r}_1, \mathbf{r}_2) = \sqrt{I(\mathbf{r}_1)\,I(\mathbf{r}_2)}\;
+J(\mathbf{r}_1, \mathbf{r}_2) = \sqrt{I(\mathbf{r}_1)\,I(\mathbf{r}_2)} 
 \mu(\mathbf{r}_1 - \mathbf{r}_2),
 \qquad
 \mu(\Delta\mathbf{r}) = \exp\!\left(-\frac{|\Delta\mathbf{r}|^2}{2\,\sigma_g^2}\right).
@@ -330,7 +330,7 @@ partially-coherent field can be written as an *incoherent* sum of a
 discrete set of mutually-orthogonal *coherent* modes,
 
 $$
-J(\mathbf{r}_1, \mathbf{r}_2) \;\approx\; \sum_{k} \lambda_k\,\psi_k(\mathbf{r}_1)\,\psi_k^*(\mathbf{r}_2),
+J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_{k} \lambda_k\,\psi_k(\mathbf{r}_1)\,\psi_k^*(\mathbf{r}_2),
 $$
 
 where the $\psi_k$ are orthonormal modes and the $\lambda_k \ge 0$ are

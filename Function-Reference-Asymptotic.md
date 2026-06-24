@@ -315,11 +315,11 @@ The per-pixel field is a **leading-order amplitude** times a sum of
 Wick-contracted mode moments.  The amplitude is
 
 $$
-A_{\text{lead}} \;=\;
-\det J \;\cdot\; \frac{\pi}{\sqrt{\det M}}
-\;\cdot\; G_0
-\;\cdot\; e^{\,2\pi i\,\Phi^\star}
-\;\cdot\; e^{\,\frac14\, b^{\mathsf T} M^{-1} b} ,
+A_{\text{lead}} = 
+\det J \cdot \frac{\pi}{\sqrt{\det M}}
+ \cdot G_0
+ \cdot e^{\,2\pi i\,\Phi^\star}
+ \cdot e^{\,\frac14\, b^{\mathsf T} M^{-1} b} ,
 $$
 
 where the quantities are evaluated at the envelope-stationary
@@ -453,9 +453,9 @@ output-mode index naming a classical aberration channel and
 The merit summed over `field_points` is
 
 $$
-\mathcal{M} \;=\; \texttt{weight}\;\sum_{\text{field}}\;
-\sum_{\text{targets}}\;
-\texttt{target\_weight}\;\bigl|L_{(p,\,\ell),\,0}\bigr|^2 ,
+\mathcal{M} = \texttt{weight} \sum_{\text{field}} 
+\sum_{\text{targets}} 
+\texttt{target\_weight} \bigl|L_{(p,\,\ell),\,0}\bigr|^2 ,
 $$
 
 where `target_weight` is the per-channel entry in `targets` and the
@@ -549,10 +549,10 @@ Direct 2-D HF quadrature using the [`HFPolyFit`](#hfpolyfit).  For
 each output point $s_2$ it evaluates
 
 $$
-E_{\mathrm{HF}}(s_2) \;=\;
+E_{\mathrm{HF}}(s_2) = 
 \sum_{s_1}\, E_{\mathrm{in}}(s_1)\,
-\sqrt{\bigl\lvert \det \tfrac{\partial^2 \Phi}{\partial s_1\,\partial s_2} \bigr\rvert}\;
-e^{\,2\pi i\,\Phi(s_1, s_2)}\; \mathrm{d}x\,\mathrm{d}y ,
+\sqrt{\bigl\lvert \det \tfrac{\partial^2 \Phi}{\partial s_1\,\partial s_2} \bigr\rvert} 
+e^{\,2\pi i\,\Phi(s_1, s_2)} \mathrm{d}x\,\mathrm{d}y ,
 $$
 
 with the analytic Phi and Van Vleck factor read straight off the

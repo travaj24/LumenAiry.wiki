@@ -452,7 +452,7 @@ $$
 \qquad
 \begin{cases}
 w(x) = x\,(1 - x) & \text{(Q-bfs, shifted Jacobi } P_m^{(1,1)}) \\[2pt]
-w(x) = x^2        & \text{(Q-con, shifted Jacobi } P_m^{(0,2)})
+w(x) = x^2 & \text{(Q-con, shifted Jacobi } P_m^{(0,2)})
 \end{cases}
 $$
 

@@ -547,7 +547,7 @@ convolution with the free-space Green's function (Goodman,
 
 $$
 h(x, y, z) = \frac{1}{2\pi}\,\frac{z}{r^{2}}
-             \left(\frac{1}{r} - ik\right) e^{ikr},
+ \left(\frac{1}{r} - ik\right) e^{ikr},
 \qquad r = \sqrt{x^{2}+y^{2}+z^{2}}
 $$
 

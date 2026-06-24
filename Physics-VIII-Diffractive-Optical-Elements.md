@@ -67,7 +67,7 @@ phase: light incident with complex amplitude
 $E_\mathrm{before}(x, y; z=0^-)$ leaves with amplitude
 
 $$
-E_\mathrm{after}(x, y; z = 0^+) = T(x, y)  E_\mathrm{before}(x, y; z = 0^-),
+E_\mathrm{after}(x, y; z = 0^+) = T(x, y) E_\mathrm{before}(x, y; z = 0^-),
 \qquad T(x, y) = e^{i \phi(x, y)}.
 $$
 
@@ -115,8 +115,8 @@ $$
 Because $T(x)$ is periodic, it admits a Fourier-series expansion
 
 $$
-T(x) = \sum_{m = -\infty}^{\infty} c_m  e^{i   (2\pi m / \Lambda)  x},
-\qquad c_m = \frac{1}{\Lambda} \int_0^{\Lambda} T(x)  e^{-i (2\pi m/\Lambda) x}  dx.
+T(x) = \sum_{m = -\infty}^{\infty} c_m e^{i (2\pi m / \Lambda) x},
+\qquad c_m = \frac{1}{\Lambda} \int_0^{\Lambda} T(x) e^{-i (2\pi m/\Lambda) x} dx.
 $$
 
 When the incident field is a plane wave arriving at angle $\theta_0$,
@@ -126,7 +126,7 @@ The DOE adds the periodic phase $\phi(x)$, and the field immediately
 after is the sum
 
 $$
-E_\mathrm{after}(x) = \sum_m c_m   e^{i (k_{x0} + 2\pi m/\Lambda) x}.
+E_\mathrm{after}(x) = \sum_m c_m e^{i (k_{x0} + 2\pi m/\Lambda) x}.
 $$
 
 Each term is a plane wave with transverse wavenumber shifted by
@@ -145,7 +145,7 @@ In two dimensions the generalisation is direct.  For a doubly
 periodic phase $\phi(x, y)$ with periods $\Lambda_x, \Lambda_y$,
 
 $$
-T(x, y) = \sum_{m, n} c_{mn}  \exp \Big[i 2\pi\big(m x/\Lambda_x + n y/\Lambda_y\big)\Big],
+T(x, y) = \sum_{m, n} c_{mn} \exp \Big[i 2\pi\big(m x/\Lambda_x + n y/\Lambda_y\big)\Big],
 $$
 
 and each $(m, n)$ index labels a diffraction order with its own
@@ -158,7 +158,7 @@ no absorption or reflection in the TEA), Parseval's theorem gives
 
 $$
 \sum_{m, n} |c_{mn}|^2 = \frac{1}{\Lambda_x \Lambda_y}
-  \int_0^{\Lambda_x}  \int_0^{\Lambda_y} |T(x, y)|^2  dx  dy = 1.
+ \int_0^{\Lambda_x} \int_0^{\Lambda_y} |T(x, y)|^2 dx dy = 1.
 $$
 
 Every photon entering the DOE leaves it; the distribution across
@@ -193,7 +193,7 @@ $\phi_g$, and duty cycle $f$ (fraction of the period occupied by
 the ridge), the integrals close in form:
 
 $$
-c_0 = f  e^{i \phi_r} + (1 - f)  e^{i \phi_g},\qquad
+c_0 = f e^{i \phi_r} + (1 - f) e^{i \phi_g},\qquad
 c_{m \ne 0} = \frac{(e^{i\phi_r} - e^{i\phi_g}) (e^{-i 2\pi m f} - 1)}{-i 2\pi m}.
 $$
 
@@ -258,7 +258,7 @@ In the paraxial limit $n\lambda \ll f$, this reduces to the
 textbook
 
 $$
-\boxed{\; r_n = \sqrt{n \lambda f}\;}
+\boxed{ r_n = \sqrt{n \lambda f} }
 $$
 
 i.e. the zone areas $\pi(r_n^2 - r_{n-1}^2) = \pi\lambda f$ are
@@ -365,7 +365,7 @@ $$
 The first-diffraction-order efficiency of this quantised lens is
 
 $$
-\boxed{\;\eta_1 = \mathrm{sinc}^2 \left(\frac{1}{n_\mathrm{levels}}\right),\;}
+\boxed{ \eta_1 = \mathrm{sinc}^2 \left(\frac{1}{n_\mathrm{levels}}\right), }
 $$
 
 where $\mathrm{sinc}(x) = \sin(\pi x)/(\pi x)$ is the normalised
@@ -1209,7 +1209,7 @@ is *always* preserved:
 
 $$
 \hat{T}_n^{ \prime}(m_x, m_y) = \begin{cases}
-a_\mathrm{target}  e^{i \arg \hat{T}_n}, & (m_x, m_y) \in \mathcal{T}, \\
+a_\mathrm{target} e^{i \arg \hat{T}_n}, & (m_x, m_y) \in \mathcal{T}, \\
 \hat{T}_n(m_x, m_y), & \text{otherwise}.
 \end{cases}
 $$
