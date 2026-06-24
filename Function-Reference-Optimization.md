@@ -148,10 +148,10 @@ print(f'RMS wavefront     : {result.context_final.rms_wavefront_waves():.4f} wav
 > The Marechal approximation links Strehl ratio $S$ to RMS
 > wavefront error $\sigma$ (in **waves**):
 >
-> $S \approx \exp\!\left(-(2\pi\sigma)^2\right)$.
+> $S \approx \exp\left(-(2\pi\sigma)^2\right)$.
 >
 > Inverting at $S = 0.95$ gives
-> $\sigma = \sqrt{-\ln 0.95}\,/\,(2\pi) \approx 0.036$ waves
+> $\sigma = \sqrt{-\ln 0.95} / (2\pi) \approx 0.036$ waves
 > ($36$ m-waves) — below the $0.05$-wave bound the RMS term
 > enforces.  So once the Strehl target is met, the RMS term is
 > already satisfied and contributes zero; this is why the two terms
@@ -437,7 +437,7 @@ populate the per-wavelength EFL list.
 StrehlMerit(min_strehl=0.8, weight=1.0)
 ```
 
-$\mathrm{weight}\times\max(0,\ \mathrm{min\_strehl}-\mathrm{best\_strehl})^2$.
+$\mathrm{weight}\times\max(0,\ S_\mathrm{min}-S_\mathrm{best})^2$.
 Asymmetric — once Strehl exceeds the target, this term contributes
 zero (so it won't fight other terms).  Strehl is the most
 intuitive image-quality figure of merit: it is the fraction of the
@@ -453,7 +453,7 @@ RMSWavefrontMerit(max_rms_waves=0.07, n_modes=21,
                   exclude_low_order=4, weight=1.0)
 ```
 
-$\mathrm{weight}\times\max(0,\ \mathrm{rms\_waves}-\mathrm{target})^2$.
+$\mathrm{weight}\times\max(0,\ \mathrm{RMS}_\lambda-\mathrm{target})^2$.
 Decomposes the exit-pupil OPD onto the first `n_modes` Zernikes in
 the **OSA / ANSI** single-index convention and computes the RMS of
 all modes from index `exclude_low_order` onwards.  In OSA/ANSI
@@ -502,7 +502,7 @@ keeping everything from that index on.  So:
 SpotSizeMerit(max_rms_radius, weight=1.0)
 ```
 
-$\mathrm{weight}\times\max(0,\ \mathrm{rms\_radius\_best}-\mathrm{target})^2$
+$\mathrm{weight}\times\max(0,\ r_\mathrm{rms}-\mathrm{target})^2$
 where `rms_radius_best` comes from the through-focus scan at best
 Strehl.
 
@@ -584,7 +584,7 @@ the current prescription from the parameterization (the
 does it mean for the real field to match the ideal one?"
 
 - `'field_overlap'` (**default**) — coupling efficiency
-  $|\langle E_\mathrm{ideal}|E_\mathrm{real}\rangle|^2 / (\lVert E_\mathrm{ideal}\rVert^2\,\lVert E_\mathrm{real}\rVert^2)$.
+  $|\langle E_\mathrm{ideal}|E_\mathrm{real}\rangle|^2 / (\lVert E_\mathrm{ideal}\rVert^2 \lVert E_\mathrm{real}\rVert^2)$.
   Bounded $[0, 1]$, invariant to global phase and overall
   amplitude.  Merit $= \mathrm{weight}\times(1 - \text{overlap})$.
   Physically this is *"how well would this field couple into the
@@ -765,7 +765,7 @@ performance across that budget.
 > Quantitatively, the Monte-Carlo gradient variance scales as
 > $1/n_\mathrm{trials}$; with only 5 trials per evaluation the
 > gradient estimator has stdev roughly
-> $\sigma_\mathrm{true}/\sqrt{5} \approx 45\%$ of the true
+> $\sigma_\mathrm{true}/\sqrt{5} \approx 45$% of the true
 > gradient — enough noise to confuse L-BFGS-B's curvature
 > estimation and slow convergence dramatically.  For meaningful
 > tolerance-aware optimisation use `n_trials=20`-`50` (cost scales

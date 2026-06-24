@@ -420,10 +420,10 @@ different ways to evaluate it:
 
 $$
 E(s_2) = (i \lambda)^{-d/2}
-\int E_\text{in}\bigl(s_1(s_2, v_2)\bigr) \,
-e^{2\pi i \, \text{OPD} / \lambda} \,
+\int E_\text{in}\bigl(s_1(s_2, v_2)\bigr) 
+e^{2\pi i \text{OPD} / \lambda} 
 \left\lvert \det \frac{\partial s_1}{\partial v_2} \right\rvert^{1/2}
-\, d^d v_2
+ d^d v_2
 $$
 
    at every output pixel ($d = 2$ for a 2-D simulation; the
@@ -595,7 +595,7 @@ The `fresnel=True` and `absorption=True` flags add physical
 throughput losses: `fresnel` multiplies by the s/p-averaged Fresnel
 amplitude transmission at each surface (~4% loss per uncoated
 air-glass interface), and `absorption` applies bulk attenuation
-$\exp(-2\pi\kappa\, d / \lambda)$ between surfaces from the imaginary
+$\exp(-2\pi\kappa d / \lambda)$ between surfaces from the imaginary
 part of the in-medium index (`get_glass_index_complex`).  Both are
 off by default so the bare call models a perfectly transmissive,
 lossless lens.

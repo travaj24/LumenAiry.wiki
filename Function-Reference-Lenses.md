@@ -78,18 +78,18 @@ diverge at the rim.
   optics.
 - **`use_gpu`** *(bool)* — dispatch to CuPy if available.
 - **`lens_model`** *(str)* — phase model.  One of:
-  - `'paraxial'` — quadratic $\phi = -\tfrac{k}{2f}\, r^2$.  Valid for
+  - `'paraxial'` — quadratic $\phi = -\tfrac{k}{2f} r^2$.  Valid for
     $r/f < {\sim}0.1$ (half-angle $< {\sim}6^\circ$).  The textbook lens:
     reach for it on slow optics (f-number $\gg 1$) and on-axis sanity
     checks.
   - `'nonparaxial'` — exact spherical wavefront
-    $\phi = k\,(f - \sqrt{f^2 + r^2})$.  Accurate to $r/f \sim 0.5$
+    $\phi = k (f - \sqrt{f^2 + r^2})$.  Accurate to $r/f \sim 0.5$
     ($\sim 30^\circ$).  Use it for fast lenses where the cone half-angle
     exceeds $\sim 6^\circ$, so the quadratic underestimates the edge delay
     and would smear the focus.
   - `'aplanatic'` — satisfies the Abbe sine condition
     ($\sin\theta = r/f$), giving
-    $\phi = -k f\,(1 - \sqrt{1 - r^2/f^2})$ for $r < |f|$.  Eliminates
+    $\phi = -k f (1 - \sqrt{1 - r^2/f^2})$ for $r < |f|$.  Eliminates
     coma; reach for it when you image a *finite field* (not just the
     axis) and want off-axis points to stay sharp.
   - `'local_only'` — pure local focus around `(xc, yc)` with the
@@ -134,8 +134,8 @@ but you don't yet need a full prescription.
   bounds the surface).
 
 OPD relative to the centre is
-$\Delta\phi = -k\,(n - 1)\,(\mathrm{sag}_1 - \mathrm{sag}_2)$, which
-reduces to $-\tfrac{k}{2f}\, h^2$ in the paraxial limit with
+$\Delta\phi = -k (n - 1) (\mathrm{sag}_1 - \mathrm{sag}_2)$, which
+reduces to $-\tfrac{k}{2f} h^2$ in the paraxial limit with
 $\tfrac{1}{f} = (n-1)\left(\tfrac{1}{R_1} - \tfrac{1}{R_2}\right)$
 (lensmaker's equation).  Because the full signed sag is used (not its
 quadratic approximation), the phase carries the lens's *real*
@@ -159,7 +159,7 @@ apply_aspheric_lens(E_in, *, R1, R2, d, n_lens, wavelength, dx,
 Thick singlet with conic + even-polynomial aspheric surfaces.
 Each surface follows the standard sag equation
 
-$$\mathrm{sag}(h) = \frac{h^2}{R\left(1 + \sqrt{1 - (1+k)\,h^2/R^2}\right)} + A_4 h^4 + A_6 h^6 + A_8 h^8 + A_{10} h^{10}$$
+$$\mathrm{sag}(h) = \frac{h^2}{R\left(1 + \sqrt{1 - (1+k) h^2/R^2}\right)} + A_4 h^4 + A_6 h^6 + A_8 h^8 + A_{10} h^{10}$$
 
 **Aspheric-specific parameters**
 
@@ -168,7 +168,7 @@ $$\mathrm{sag}(h) = \frac{h^2}{R\left(1 + \sqrt{1 - (1+k)\,h^2/R^2}\right)} + A_
   `-1 < k < 0` = prolate ellipse, `> 0` = oblate ellipse.
 - **`A1`, `A2`** *(dict or None)* — even polynomial coefficients,
   keyed by power.  `{4: 1.2e-7, 6: -3.4e-12}` adds
-  $1.2\times10^{-7}\,h^4 - 3.4\times10^{-12}\,h^6$ to that surface's
+  $1.2\times10^{-7} h^4 - 3.4\times10^{-12} h^6$ to that surface's
   sag.
 
 **Tip:** a plano-convex lens with the **curved side facing the
@@ -280,15 +280,15 @@ you only pay for what your analysis actually needs.
   budgets.  *Costs you:* nothing in accuracy of wavefront *shape*, so
   leave it off when you only care about phase / aberration.
 - **`slant_correction=True`** — replace the paraxial OPD
-  $(n_2 - n_1)\,\mathrm{sag}$ with the generalised
-  $n_2\,\mathrm{sag}/\cos\theta_t - n_1\,\mathrm{sag}/\cos\theta_i$
+  $(n_2 - n_1) \mathrm{sag}$ with the generalised
+  $n_2 \mathrm{sag}/\cos\theta_t - n_1 \mathrm{sag}/\cos\theta_i$
   (a more honest path length through tilted glass at steep angles).
   Off by default because the in-glass ASM already encodes most
   obliquity physics, so this is a niche tweak — not a free win.  Turn
   it on for fast or off-axis systems (asymmetric meniscus, very steep
   asphere) where the empirical RMS measurably improves.
 - **`absorption=True`** — apply bulk attenuation
-  $\exp(-2\pi \kappa\, d / \lambda)$ between surfaces using the
+  $\exp(-2\pi \kappa d / \lambda)$ between surfaces using the
   imaginary part $\kappa$ of the in-medium index from
   `get_glass_index_complex`.  *Buys you:* the dimming through lossy
   glass; *costs you:* nothing if the glass is transparent
@@ -359,10 +359,10 @@ things, and `surface_frame` picks between them:
   surface's sag is evaluated in its own rigid-body-rotated local frame
   (Optiland / Zemax style): the field grid is mapped through the
   inverse transform — translate by `-decenter`, then apply the inverse
-  rotation $R^{\mathsf{T}} = R_y(-t_y)\,R_x(-t_x)$ using the **full**
+  rotation $R^{\mathsf{T}} = R_y(-t_y) R_x(-t_x)$ using the **full**
   rotation matrix (no small-angle linearisation) — and the sag is read
   at the resulting $(x_s, y_s)$.  The phase contribution is the same
-  $-k_0\,(n_2 - n_1)\,\mathrm{sag}$; only *where* the sag is sampled
+  $-k_0 (n_2 - n_1) \mathrm{sag}$; only *where* the sag is sampled
   changes.
 
 Reach for `surface_frame=True` when the surface's curvature must
@@ -445,7 +445,7 @@ ray trace per pixel (~3-10x slowdown vs. `apply_real_lens`).
 
 ### Critical sampling rule
 
-$$dx \le \frac{\lambda\, f}{\text{aperture}}$$
+$$dx \le \frac{\lambda f}{\text{aperture}}$$
 
 where $f$ is the back focal length and `aperture` is the pupil
 diameter.  Physically this just says the pixel pitch must resolve the
@@ -587,7 +587,7 @@ Maslov integral
 > and apply the wave-domain phase mask separately.  See
 > [[Diffractive Optical Elements]].
 
-$$E(s_2) = \int E_\mathrm{in}\big(s_1(s_2, v_2)\big)\, e^{2\pi i\, \mathrm{OPD}(s_2, v_2)}\, \left|\det\frac{\partial s_1}{\partial v_2}\right| \, d^2 v_2$$
+$$E(s_2) = \int E_\mathrm{in}\big(s_1(s_2, v_2)\big) e^{2\pi i \mathrm{OPD}(s_2, v_2)} \left|\det\frac{\partial s_1}{\partial v_2}\right| d^2 v_2$$
 
 at each output pixel.  Niche but indispensable when you propagate
 **through a caustic** (e.g. a sharp focus inside the system) where
@@ -664,7 +664,7 @@ produces a line focus orthogonal to `axis`.  Think of a glass rod
 lying on the bench: it bends light that hits it across its width but
 does nothing along its length, squeezing a round beam into a line.
 
-- **`axis`** — `'x'` applies $\phi = -\tfrac{k}{2f}\,(x - x_c)^2$
+- **`axis`** — `'x'` applies $\phi = -\tfrac{k}{2f} (x - x_c)^2$
   (focuses in x), `'y'` is the transpose.
 
 ---
@@ -680,7 +680,7 @@ apply_grin_lens(E_in, *, n0, g, d, wavelength, dx, dy=None,
 > v4.13.2**.
 
 Gradient-index (GRIN) rod with parabolic profile
-$n(r) = n_0\,(1 - \tfrac{g^2}{2}\, r^2)$ — thin approximation.  Unlike
+$n(r) = n_0 (1 - \tfrac{g^2}{2} r^2)$ — thin approximation.  Unlike
 an ordinary lens, a GRIN rod is flat-faced: it focuses not by its
 shape but because its glass is *denser on the axis than at the edge*,
 so on-axis light is slowed more and the wavefront curves inward as it
@@ -711,7 +711,7 @@ apply_axicon(E_in, alpha, n_axicon, wavelength, dx, dy=None,
 > v4.13.2.
 
 Conical lens that imparts a phase **linear in radius**:
-$\phi(r) = -k\,(n - 1)\,\alpha\, r$.  Generates a Bessel-like
+$\phi(r) = -k (n - 1) \alpha r$.  Generates a Bessel-like
 non-diffracting beam over a region of length
 $z_\mathrm{max} \sim w_0 / ((n-1)\alpha)$.  Because every annulus of
 the cone deflects light inward by the same fixed angle, rays from all
@@ -743,7 +743,7 @@ Compute a single surface's signed sag at squared radial distance
   coefficients.
 
 > ⚠️ **Points outside the conic domain return `NaN` (since v4.10).**
-> Where $(1+k)\,h^2/R^2 \ge 0.9999$ the conic surface is geometrically
+> Where $(1+k) h^2/R^2 \ge 0.9999$ the conic surface is geometrically
 > undefined (the sphere/conic has no real sag there), so the function
 > returns `NaN` rather than a misleading flat-ring 0-sag value.  You
 > must mask those pixels with an aperture before using the sag — an
@@ -853,7 +853,7 @@ must the grid be, and **how fine** the pixel pitch — and returns a
 `semi_diameter` in the prescription, optionally extended for DOE
 diffraction-order spread: a corner order $m$ leaves the DOE at angle
 $\theta = m\lambda/\Lambda$ and lands $m\lambda z/\Lambda$ off-axis at
-the destination plane, so it must still fit inside $N\,dx/2$.
+the destination plane, so it must still fit inside $N dx/2$.
 
 **How fine.**  The pixel pitch is bounded above by the wavelength's
 effective Nyquist ($\lambda /$ `samples_per_wavelength`) and, if you
@@ -863,7 +863,7 @@ constraint sets `dx`.
 
 Together these pin `N` (rounded up to a power of two for FFT
 efficiency by default) and `dx` so that
-$N\,dx/2 \ge$ `margin_ratio` $\times$ required-extent.
+$N dx/2 \ge$ `margin_ratio` $\times$ required-extent.
 
 **Parameters**
 

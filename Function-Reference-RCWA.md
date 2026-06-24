@@ -86,15 +86,15 @@ waves).**  Because the structure repeats with period $\Lambda$, any
 field in it is a sum of plane waves whose transverse wavenumbers are
 locked to a discrete comb,
 
-$$k_{x,m} = k_{x0} + m\,\frac{2\pi}{\Lambda},\qquad m = -M,\dots,+M,$$
+$$k_{x,m} = k_{x0} + m \frac{2\pi}{\Lambda},\qquad m = -M,\dots,+M,$$
 
-with $k_{x0} = k_0\,n_\text{sup}\sin\theta_0$.  We keep a finite window
+with $k_{x0} = k_0 n_\text{sup}\sin\theta_0$.  We keep a finite window
 of $2M+1$ harmonics; `n_orders` $= M$ is the **master accuracy knob**.
 More harmonics resolve the walls more finely in real space.
 
 **Step 2 — eigenmodes in the layer (find the structure's natural
 modes).**  Inside a patterned layer the harmonics couple through the
-permittivity's Fourier (Toeplitz) matrix $[\![\varepsilon]\!]$.
+permittivity's Fourier (Toeplitz) matrix $[\varepsilon]$.
 Diagonalising the resulting $\Omega^2$ coupling operator yields the
 layer's natural modes and their propagation constants $\lambda_q$ — a
 dense, non-Hermitian eigenproblem of size $\sim 2N$ ($N = 2M+1$ in 1-D).
@@ -122,15 +122,15 @@ At a vertical dielectric wall, the field component
 *normal* to the wall ($E_x$ for a wall running along $y$) jumps
 discontinuously, while the displacement $D_x = \varepsilon E_x$ stays
 continuous.  If you Fourier-multiply $\varepsilon\cdot E_x$ naively —
-the **Laurent / direct rule**, $[\![\varepsilon]\!]\,E$ — you are
+the **Laurent / direct rule**, $[\varepsilon] E$ — you are
 multiplying two functions that are *both* discontinuous at the same
 point, and the truncated series converges painfully slowly (Gibbs
 ringing right where the physics lives).  This bites hardest for **TM
 polarization and metals**, where $E_x$ is large at the wall.
 
 **Li's inverse rule** fixes it by factorizing the *continuous* product:
-form $[\![1/\varepsilon]\!]$ and invert it,
-$\big([\![1/\varepsilon]\!]\big)^{-1}$, so the discontinuity is handled
+form $[1/\varepsilon]$ and invert it,
+$\big([1/\varepsilon]\big)^{-1}$, so the discontinuity is handled
 analytically.  Same physics, but the series now converges fast.  For
 **TE** (E along the grooves, tangential everywhere) the wall-normal
 operator never enters, so Laurent and Li are *identical* and Laurent is
@@ -155,7 +155,7 @@ In 2-D, `'li'`/`'fff'` is the **Li-1997 sequential rule** for
 axis-aligned crossed gratings: each in-plane $E$-component takes the
 inverse rule along its own (wall-normal) axis and the direct rule along
 the other, and the $E_z$ elimination uses the **direct-rule**
-$[\![\varepsilon]\!]$ because $E_z$ is tangential to every vertical
+$[\varepsilon]$ because $E_z$ is tangential to every vertical
 wall.
 
 > **v5.14.1 z-rule fix (audit F1).**  Pre-v5.14.1, the 2-D `'li'` path
@@ -177,9 +177,9 @@ factorization generalised to *curved* walls.
 > projection (the dominant convergence win) is validated for
 > **axis-aligned / separable** features and genuinely beats `'li'` /
 > `'laurent'` on a metal stripe.  The off-diagonal cross term
-> $C_{xy} = -\Delta\,[\![N_x N_y]\!]$ (nonzero only on **curved**
+> $C_{xy} = -\Delta [N_x N_y]$ (nonzero only on **curved**
 > boundaries — disks, ellipses) is **NOT validated**: on a lossy metal
-> disk it mis-splits the absorptance by $\sim 50\%$ (a lossless-trap
+> disk it mis-splits the absorptance by $\sim 50$% (a lossless-trap
 > failure — $R+T+A$ still closes but the per-channel split is wrong).  A
 > non-separable geometry therefore **raises** `ValueError`; use `'li'`
 > or `'laurent'` for curved walls (both rigorous there).  An expert who
@@ -190,7 +190,7 @@ factorization generalised to *curved* walls.
 ### ASR — Granet adaptive spatial resolution (a low-order accelerator)
 
 The 1-D solvers also offer `asr_eta` (Granet 1999): a matched
-coordinate stretch $f(u) = 1 - \texttt{asr\_eta}\cos(\cdots)$ that
+coordinate stretch $f(u) = 1 - \eta_\mathrm{asr}\cos(\cdots)$ that
 clusters the Fourier harmonics at the grating walls.
 
 - **When it helps:** slowly-convergent cases — lossy-metal / high-
@@ -247,12 +247,12 @@ transmission half-space.
   or `'tm'` (= `'p'`).  Case-insensitive; aliases per
   [[Theory-and-Conventions]].
 - **`n_orders`** *(int, default 11)* — retained orders per side; total
-  harmonics $2\,\texttt{n\_orders}+1$.
+  harmonics $2 n_\mathrm{orders}+1$.
 - **`formulation`** *(str, default `'auto'`)* — see §3.
 - **`stabilize`** *(bool, default False)* — see §7.
 
 **Returns** — `(orders, R_eff, T_eff)`: `orders` is the ascending
-$(2\,\texttt{n\_orders}+1,)$ integer index array; `R_eff`, `T_eff` are
+$(2 n_\mathrm{orders}+1,)$ integer index array; `R_eff`, `T_eff` are
 the per-order reflected / transmitted efficiencies (evanescent orders
 are 0).
 
@@ -324,7 +324,7 @@ the fast path; out-of-plane (full $3\times3$) tensors route through the
 v5.11.0 general solver.
 
 **Returns** — `(orders, R_eff, T_eff, jones_reflection)`: `R_eff`,
-`T_eff` are $(2, 2\,\texttt{n\_orders}+1)$ (row 0 = response to incident
+`T_eff` are $(2, 2 n_\mathrm{orders}+1)$ (row 0 = response to incident
 $E_x$, row 1 to incident $E_y$); `jones_reflection` is the $(2,2)$
 zeroth-order Jones reflection (columns = responses to incident
 $E_x$/$E_y$, rows = $[E_x; E_y]$ reflected) in the public
@@ -379,8 +379,8 @@ The rotated uniaxial $(3,3)$ permittivity tensor (a liquid-crystal /
 birefringent layer).  The director starts along $+z$
 ($\varepsilon = \mathrm{diag}(n_o^2, n_o^2, n_e^2)$), is tilted by polar
 angle `theta` from $+z$ toward $+x$, then rotated azimuthally by `phi`
-about $+z$ ($R = R_z(\phi)\,R_y(\theta)$, so
-$\varepsilon = R\,\varepsilon_\text{diag}\,R^{\mathsf T}$).  Setting
+about $+z$ ($R = R_z(\phi) R_y(\theta)$, so
+$\varepsilon = R \varepsilon_\text{diag} R^{\mathsf T}$).  Setting
 `theta` $= \pi/2$ puts the director in the $x$–$y$ plane (the
 in-plane-rotating LC), giving a full in-plane block with
 $\varepsilon_{zz} = n_o^2$.  `n_o`, `n_e` are the ordinary /
@@ -484,7 +484,7 @@ rcwa_efficiency_2d(period_x, period_y, eps_cell, n_substrate, n_superstrate,
 
 A single patterned layer of permittivity `eps_cell` — a $(S_x, S_y)$
 array sampled over one unit cell (public $\mathrm{Im}(\varepsilon) > 0$;
-$S_x$/$S_y$ must comfortably exceed $4\,\texttt{n\_orders}_{x,y}$ to
+$S_x$/$S_y$ must comfortably exceed $4 n_{\mathrm{orders},x,y}$ to
 avoid Fourier aliasing).
 
 **Key parameters**
@@ -558,8 +558,8 @@ aliasing, so the permittivity spectrum is exact and convergence is clean.
 ```
 
 (all geometry in metres).  The in-plane operator uses the analytic
-$[\![\varepsilon]\!]$; the $E_z$ elimination uses the direct rule
-$\big([\![\varepsilon]\!]\big)^{-1}$ (the v5.14.1 z-rule fix, §3).
+$[\varepsilon]$; the $E_z$ elimination uses the direct rule
+$\big([\varepsilon]\big)^{-1}$ (the v5.14.1 z-rule fix, §3).
 Returns the same `Efficiency2D` as `rcwa_efficiency_2d`.  NumPy / CuPy
 only (the Bessel form factors are host `scipy.special`); no JAX path.
 
@@ -769,7 +769,7 @@ most power is in non-zero orders, so use `to_multiorder_field`:
 $E(x,y) = \sum_m A_m \exp(i(k_{x,m}x + k_{y,m}y))$ over the propagating
 orders (default: all with $\mathrm{Re}(k_z) > 0$).  `filter='lanczos'`
 multiplies each order by the Lanczos sigma factor
-$\mathrm{sinc}(m/(M_x{+}1))\,\mathrm{sinc}(n/(M_y{+}1))$ to suppress the
+$\mathrm{sinc}(m/(M_x{+}1)) \mathrm{sinc}(n/(M_y{+}1))$ to suppress the
 Gibbs ringing of a truncated reconstruction (a visualisation aid, not
 energy-exact).
 
@@ -799,7 +799,7 @@ for a 1-D stack), plus the `'z'`, `'x'`, `'y'` axes, in the public
 $e^{-i\omega t}$ convention.  `layer_absorption` attributes the total
 absorptance to each layer (integrating the local loss density
 $\mathrm{Im}(\varepsilon)|E|^2$ for scalar layers, the full quadratic
-form $\mathrm{Im}(E^*\!\cdot\varepsilon\cdot E)$ for tensor layers),
+form $\mathrm{Im}(E^*\cdot\varepsilon\cdot E)$ for tensor layers),
 returning a $(2, n_\text{layers})$ array whose rows sum to
 `absorptance()`.  (Raises for analytic-shape layers.)
 
@@ -850,7 +850,7 @@ rcwa_extrapolate(values, *, n_orders=None, method='richardson')
 ```
 
 Extrapolate a slowly-converging quantity toward its
-$\texttt{n\_orders}\to\infty$ limit from $\ge 3$ finite-`n_orders`
+$n_\mathrm{orders}\to\infty$ limit from $\ge 3$ finite-`n_orders`
 samples.  `'richardson'` (default) assumes the **algebraic** tail
 $s(N) = L + C N^{-p}$ typical of Fourier-truncated RCWA (sharp
 permittivity steps give $p \sim 1$); it solves $p$ from the last three

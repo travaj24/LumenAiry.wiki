@@ -46,15 +46,15 @@ then **Bloch–Floquet's theorem** says the field can only be the incident
 phase ramp times something *with the same period*:
 
 $$
-E(x, z) = e^{i k_{x0} x}\, u(x, z), \qquad u(x + \Lambda, z) = u(x, z),
+E(x, z) = e^{i k_{x0} x} u(x, z), \qquad u(x + \Lambda, z) = u(x, z),
 $$
 
-where $k_{x0} = k_0\, n_\mathrm{sup} \sin\theta_0$ is the incident
+where $k_{x0} = k_0 n_\mathrm{sup} \sin\theta_0$ is the incident
 transverse wavenumber.  Fourier-expanding the periodic part $u$ turns
 that into a **comb of plane waves**, one per integer order $m$:
 
 $$
-k_{x,m} = k_{x0} + m\,\frac{2\pi}{\Lambda}, \qquad m = 0, \pm 1, \pm 2, \dots
+k_{x,m} = k_{x0} + m \frac{2\pi}{\Lambda}, \qquad m = 0, \pm 1, \pm 2, \dots
 $$
 
 That is the whole origin of diffraction orders.  Each $k_{x,m}$ that is
@@ -62,7 +62,7 @@ small enough to be a real propagating direction leaves at the angle set
 by the **grating equation**,
 
 $$
-n_t \sin\theta_m = n_i \sin\theta_0 + m\,\frac{\lambda}{\Lambda},
+n_t \sin\theta_m = n_i \sin\theta_0 + m \frac{\lambda}{\Lambda},
 $$
 
 and the ones too large to propagate ($|k_{x,m}| > k_0 n$) are
@@ -71,7 +71,7 @@ tracks them because they store energy and shape the near field.
 
 **The intuition.**  Periodicity *quantizes* the exit directions the way a
 guitar string's fixed ends quantize its allowed notes.  Pick how many
-teeth of the comb to keep — `n_orders` per side, so $2\,n_\mathrm{orders}+1$
+teeth of the comb to keep — `n_orders` per side, so $2 n_\mathrm{orders}+1$
 harmonics total — and you have chosen your numerical resolution. More
 orders resolve sharper features of the structure; fewer is faster.
 
@@ -109,14 +109,14 @@ this staircase; that is its headline advantage).
 
 Within one layer the permittivity depends only on $x$, so $\varepsilon(x)$
 has a Fourier series.  RCWA stores it as a **convolution matrix** — a
-Toeplitz matrix $[\![ \varepsilon ]\!]$ whose entry
+Toeplitz matrix $[ \varepsilon ]$ whose entry
 $(m, p)$ is the Fourier coefficient $\hat{\varepsilon}_{m-p}$:
 
 $$
-[\![ \varepsilon ]\!]_{m,p} = \hat{\varepsilon}_{m-p},
+[ \varepsilon ]_{m,p} = \hat{\varepsilon}_{m-p},
 \qquad
 \hat{\varepsilon}_{k} = \frac{1}{\Lambda}\int_0^{\Lambda}
-\varepsilon(x)\, e^{-i k (2\pi/\Lambda) x}\, dx.
+\varepsilon(x) e^{-i k (2\pi/\Lambda) x} dx.
 $$
 
 Multiplying by this matrix is exactly "multiply the field by
@@ -133,11 +133,11 @@ grooves).  Start from the scalar Helmholtz equation inside the layer,
 
 $$
 \frac{\partial^2 E_y}{\partial x^2} + \frac{\partial^2 E_y}{\partial z^2}
-+ k_0^2\, \varepsilon(x)\, E_y = 0,
++ k_0^2 \varepsilon(x) E_y = 0,
 $$
 
 and substitute the Bloch comb
-$E_y = \sum_m S_m(z)\, e^{i k_{x,m} x}$.  The $x$-derivative pulls down a
+$E_y = \sum_m S_m(z) e^{i k_{x,m} x}$.  The $x$-derivative pulls down a
 factor $-k_{x,m}^2$ on each harmonic, and $\varepsilon(x) E_y$ becomes the
 convolution-matrix product.  Collecting the coefficient of each
 $e^{i k_{x,m} x}$ leaves a set of **coupled ordinary differential
@@ -145,13 +145,13 @@ equations in $z$** — "coupled-wave" is the C and W in RCWA:
 
 $$
 \frac{d^2 \mathbf{s}}{dz^2}
-= -\,k_0^2\,\big([\![ \varepsilon ]\!] - \mathbf{K}_x^2\big)\,\mathbf{s},
+= - k_0^2 \big([ \varepsilon ] - \mathbf{K}_x^2\big) \mathbf{s},
 \qquad
-\mathbf{K}_x = \frac{1}{k_0}\,\mathrm{diag}(k_{x,0}, k_{x,1}, \dots).
+\mathbf{K}_x = \frac{1}{k_0} \mathrm{diag}(k_{x,0}, k_{x,1}, \dots).
 $$
 
 The harmonics are coupled **only** through the off-diagonal entries of
-$[\![ \varepsilon ]\!]$ — i.e. only because the grating mixes
+$[ \varepsilon ]$ — i.e. only because the grating mixes
 plane waves.  A uniform layer has a diagonal $[\![ \varepsilon
 ]\!]$ and the equations decouple into ordinary plane waves, exactly
 as they should.
@@ -160,7 +160,7 @@ Because the matrix on the right is constant in $z$, this is solved by
 **diagonalizing it once**:
 
 $$
-\big([\![ \varepsilon ]\!] - \mathbf{K}_x^2\big)\,\mathbf{w}_q
+\big([ \varepsilon ] - \mathbf{K}_x^2\big) \mathbf{w}_q
 = \Big(\frac{k_{z,q}}{k_0}\Big)^2 \mathbf{w}_q .
 $$
 
@@ -178,8 +178,8 @@ Inside the layer the full field is just a weighted sum of these modes,
 each marching with its own $e^{\pm i k_{z,q} z}$:
 
 $$
-\mathbf{s}(z) = \sum_q \mathbf{w}_q \Big( c_q^{+}\, e^{+i k_{z,q} z}
-+ c_q^{-}\, e^{-i k_{z,q} z}\Big).
+\mathbf{s}(z) = \sum_q \mathbf{w}_q \Big( c_q^{+} e^{+i k_{z,q} z}
++ c_q^{-} e^{-i k_{z,q} z}\Big).
 $$
 
 **The intuition.**  Free space has one obvious "natural wave" in a given
@@ -207,14 +207,14 @@ the **same** $x$. Truncated Fourier series handle that product badly — the
 Gibbs overshoot of one lands right on the discontinuity of the other.
 
 Li's **inverse rule** (1996) is the fix: for the wall-normal component you
-must not multiply by $[\![ \varepsilon ]\!]$; you multiply by
+must not multiply by $[ \varepsilon ]$; you multiply by
 the **inverse of the convolution matrix of $1/\varepsilon$**,
 
 $$
-[\![\, 1/\varepsilon \,]\!]^{-1}
+[ 1/\varepsilon ]^{-1}
 \quad\text{(wall-normal, fast)}
 \qquad\text{vs.}\qquad
-[\![ \varepsilon ]\!]
+[ \varepsilon ]
 \quad\text{(wall-tangential, fine)} .
 $$
 
@@ -276,9 +276,9 @@ $0$, in the input medium) to the up-going amplitudes in the superstrate
 media, so each carries a power set by its real vertical wavenumber:
 
 $$
-R_m = \frac{\mathrm{Re}(k_{z,m}^\mathrm{sup})}{k_{z,0}^\mathrm{inc}}\,|r_m|^2,
+R_m = \frac{\mathrm{Re}(k_{z,m}^\mathrm{sup})}{k_{z,0}^\mathrm{inc}} |r_m|^2,
 \qquad
-T_m = \frac{\mathrm{Re}(k_{z,m}^\mathrm{sub})}{k_{z,0}^\mathrm{inc}}\,|t_m|^2 .
+T_m = \frac{\mathrm{Re}(k_{z,m}^\mathrm{sub})}{k_{z,0}^\mathrm{inc}} |t_m|^2 .
 $$
 
 The factor $\mathrm{Re}(k_{z,m})$ is the cosine-of-angle that projects the
@@ -300,7 +300,7 @@ also reconstruct the field *inside* the stack (see
 
 ## 9. What controls accuracy and cost
 
-Everything traces back to one knob: **the order count $N = 2\,n_\mathrm{orders}+1$.**
+Everything traces back to one knob: **the order count $N = 2 n_\mathrm{orders}+1$.**
 
 - **Accuracy.** More orders = finer real-space resolution of the walls.
   Smooth, low-contrast structures converge in a handful of orders; sharp
@@ -334,7 +334,7 @@ orders, R, T = la.rcwa_efficiency_1d(
 print("zeroth-order transmission:", T[orders.tolist().index(0)])
 ```
 
-Behind that one call: build $[\![\varepsilon]\!]$ for the
+Behind that one call: build $[\varepsilon]$ for the
 ridge/groove layer (§4); diagonalize $[\![\varepsilon]\!] -
 \mathbf{K}_x^2$ to get the layer modes, using the inverse rule for TM
 (§5–6); star-multiply the superstrate, grating, and substrate S-matrices

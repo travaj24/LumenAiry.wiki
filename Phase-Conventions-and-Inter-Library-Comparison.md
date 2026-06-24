@@ -45,7 +45,7 @@ decomposition, the standard quantities you compare against a flat
 reference sphere.  The two outputs differ by exactly a Fresnel
 quadratic phase
 
-$$\exp\!\left(i\,\frac{k\,r^2}{2R}\right)$$
+$$\exp\left(i \frac{k r^2}{2R}\right)$$
 
 with $R = v - f$ for a thin-lens imager (predictable from
 Gaussian-beam ABCD theory).  Each form is excellent for what it is
@@ -64,7 +64,7 @@ combining results across libraries.
 
 Lumenairy's `angular_spectrum_propagate` uses the **exact ASM kernel**
 
-$$H(k_x, k_y) = e^{\,i k_z z}, \qquad k_z = \sqrt{k^2 - k_x^2 - k_y^2}$$
+$$H(k_x, k_y) = e^{ i k_z z}, \qquad k_z = \sqrt{k^2 - k_x^2 - k_y^2}$$
 
 This is the textbook angular-spectrum transfer function for the
 Helmholtz equation; it accumulates the full physical phase
@@ -94,7 +94,7 @@ They store
 $$\mathrm{OPD}(\mathrm{ray}) = \mathrm{OPL}(\mathrm{ray}) - \mathrm{OPL}(\mathrm{chief\ ray})$$
 
 and build the diffractive field at the image plane via FFT of
-$\exp(2\pi i\,\mathrm{OPD}/\lambda)$.  The chief OPL is a large constant that gets
+$\exp(2\pi i \mathrm{OPD}/\lambda)$.  The chief OPL is a large constant that gets
 subtracted; the residual is the wavefront aberration you'd compare
 against a perfect reference sphere.  This is the natural and
 physically-meaningful quantity for Strehl ratio, RMS WFE, and Zernike
@@ -127,7 +127,7 @@ geometry, not on the input beam.
 > equation).  For a Gaussian beam with input parameter
 > $q_\mathrm{in} = i z_R$ (waist at the front focal plane),
 > ABCD propagation gives
-> $1/q_3 = (C + D/q_\mathrm{in}) / (A + B/q_\mathrm{in}) = C/A + D/(A\,q_\mathrm{in})$
+> $1/q_3 = (C + D/q_\mathrm{in}) / (A + B/q_\mathrm{in}) = C/A + D/(A q_\mathrm{in})$
 > at $B = 0$.  For the standard imaging matrix
 > $M = T(v) \cdot L(f) \cdot T(u)$ with the lens equation
 > $B = u + v - uv/f = 0$, the ratio $C/A = 1/(v - f)$, so
@@ -233,7 +233,7 @@ only difference is the chief-OPL-subtraction convention, not physics.
 The LightPipes correlation lands at **0.996, not 1.000**, because of a
 *sub-pixel grid-origin* difference — not a physics disagreement.  Lumenairy
 places the centre pixel of every array at coordinate $(0, 0)$ using the
-convention $x = (\text{arange}(N) - N/2)\,\Delta x$ — i.e. **no** $+0.5$
+convention $x = (\text{arange}(N) - N/2) \Delta x$ — i.e. **no** $+0.5$
 offset.  This same origin is shared by `angular_spectrum_propagate`, the MFT
 family, and `apply_fresnel_curvature` (the last of which was explicitly
 fixed in v4.10 to drop a spurious $+0.5$ that had produced a half-pixel
@@ -345,8 +345,8 @@ at the image plane.  The correct formula is
 $$R = \frac{1}{\mathrm{Re}(1/q)} = \frac{|q|^2}{\mathrm{Re}(q)},$$
 
 **not** `Re(q)` directly.  Under the standard convention
-$q(z) = (z - z_0) + i\,z_R$, the wavefront radius and waist size
-relate to $q$ via $1/q = 1/R - i\,\lambda/(\pi w^2)$, so $R$ comes
+$q(z) = (z - z_0) + i z_R$, the wavefront radius and waist size
+relate to $q$ via $1/q = 1/R - i \lambda/(\pi w^2)$, so $R$ comes
 from inverting $\mathrm{Re}(1/q)$.  The shortcut $R \approx \mathrm{Re}(q)$ coincides with the correct formula only at the
 waist itself (where $\mathrm{Im}(q) = 0$ and $R \to \infty$), so
 it degrades exactly where this conversion is used.  For a
@@ -370,10 +370,10 @@ and [[Physics-IX-Polarization-and-Vector#sign-conventions]] for
 the narrative-form discussion.
 
 Quick summary: LumenAiry uses RHCP = $(1, +i)/\sqrt{2}$ paired
-with Stokes $V = -2\,\mathrm{Im}\langle E_x E_y^*\rangle$ (the
+with Stokes $V = -2 \mathrm{Im}\langle E_x E_y^*\rangle$ (the
 Zemax / optical-design convention).  Born-Wolf, IEEE, POPPy,
 HCIPy, and prysm use the opposite-handedness Jones label
-$(1, -i)/\sqrt{2}$ with $V = +2\,\mathrm{Im}\langle E_x E_y^*\rangle$.
+$(1, -i)/\sqrt{2}$ with $V = +2 \mathrm{Im}\langle E_x E_y^*\rangle$.
 Both rows describe the same physical handedness — conjugate the
 imported Jones vector ($E_y \to -E_y$, or flip $V \to -V$) to
 move between them.
@@ -410,7 +410,7 @@ plus an optional `centre_out`:
 
 In **all three**, `centre_out` is the **physical $(x, y)$ centre of the
 output grid, in metres** — not a focal-pixel count.  The output coordinates
-are $x_\text{out} = (j - N_\text{out}/2)\,\Delta x_\text{out} + x_c$, so to
+are $x_\text{out} = (j - N_\text{out}/2) \Delta x_\text{out} + x_c$, so to
 sample an off-axis region (an exoplanet / dark-hole location relative to the
 stellar chief image) you pass the metric offset, e.g. `centre_out=(n*dx_out, 0.0)`
 for an $n$-pixel shift.  All MFT outputs carry the same **absolute physical

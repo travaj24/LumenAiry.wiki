@@ -190,8 +190,8 @@ external-field-only tests could never reach:
 | Component | Reference | Tolerance | Test file |
 |---|---|---|---|
 | PMM internal field == RCWA mirror, uniform film | RCWA reconstruction on the same grid | rel $< 10^{-10}$ (1-D + 2-D conical) | `test_v5_14_3_pmm_internal_field.py` |
-| Patterned-interior convergence | RCWA → PMM as $M$ grows | $E_x\,2\%$, $E_z\,3\%$, $H_y\,1\%$ | `test_v5_14_3_pmm_internal_field.py` |
-| Volumetric vs flux absorptance | $\int \tfrac{\omega}{2}\,\mathrm{Im}(\varepsilon)\lvert E\rvert^2$ vs $1-R-T$ | TE $0.5\%$, TM $2\%$ | `test_v5_14_3_pmm_internal_field.py` |
+| Patterned-interior convergence | RCWA → PMM as $M$ grows | $E_x 2$%, $E_z 3$%, $H_y 1$% | `test_v5_14_3_pmm_internal_field.py` |
+| Volumetric vs flux absorptance | $\int \tfrac{\omega}{2} \mathrm{Im}(\varepsilon)\lvert E\rvert^2$ vs $1-R-T$ | TE $0.5$%, TM $2$% | `test_v5_14_3_pmm_internal_field.py` |
 
 The volumetric-vs-flux absorptance row is a particularly strong check:
 it computes the absorbed power two physically independent ways — once
@@ -252,7 +252,7 @@ expectations across the package:
 | JAX single-precision `1e-5 - 1e-3` rel error | any ``jax.grad`` test | Don't expect double-precision tolerances unless you set `jax.config.update('jax_enable_x64', True)` |
 | `np.unwrap` cycle-loss past dx > λf/aperture | `apply_real_lens_traced` OPD extraction | Pass `check_opd_sampling` first or use `apply_real_lens` for coarse grids |
 | Chebyshev-fit residual `~few * 1e-7 waves` for `poly_order=6` on a moderate refractive system | canonical-poly fits | Bump `poly_order` to 8-10 for the rare cases this matters |
-| FFT-based ASM angular bandlimit | propagation past $z \approx N\,dx^2/\lambda$, equivalently Fresnel $F \approx N/4$ (with $F = a^2/(\lambda z)$, $a = N\,dx/2$) | Use `bandlimit=True`; consider GBD for steeply-tilted geometries |
+| FFT-based ASM angular bandlimit | propagation past $z \approx N dx^2/\lambda$, equivalently Fresnel $F \approx N/4$ (with $F = a^2/(\lambda z)$, $a = N dx/2$) | Use `bandlimit=True`; consider GBD for steeply-tilted geometries |
 | Chebyshev cross-product fit max coef-amplification ~ 1e-6 in lstsq backward | `jax.grad` of `fit_canonical_polynomials_jax` | rel < 5e-3 expected |
 
 **What each floor physically is:**
@@ -277,9 +277,9 @@ expectations across the package:
   floor. Raising `poly_order` adds basis functions and pushes the
   remainder down, at the cost of conditioning.
 * **FFT-based ASM angular bandlimit.** A grid of pitch $dx$ can only
-  hold spatial frequencies up to $1/(2\,dx)$. Those frequencies
+  hold spatial frequencies up to $1/(2 dx)$. Those frequencies
   correspond to rays at some maximum tilt. Propagate far enough
-  (past $z \approx N\,dx^2/\lambda$) and the steepest rays the grid is
+  (past $z \approx N dx^2/\lambda$) and the steepest rays the grid is
   carrying would have to travel *off the edge* of the array — but the
   FFT is periodic, so instead of leaving they **wrap around and alias**
   back in as spurious energy. `bandlimit=True` simply discards those

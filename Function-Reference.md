@@ -203,7 +203,7 @@ analysis.
 
 | Function | What it does |
 |---|---|
-| `surface_sag_xy_polynomial(X, Y, R=inf, conic=0.0, xy_coeffs=…, ...)` | Base conic plus polynomial freeform departure $\sum C_{ij}\,x^i y^j$. |
+| `surface_sag_xy_polynomial(X, Y, R=inf, conic=0.0, xy_coeffs=…, ...)` | Base conic plus polynomial freeform departure $\sum C_{ij} x^i y^j$. |
 | `surface_sag_zernike_freeform(X, Y, R=inf, conic=0.0, zernike_coeffs=…, ...)` | Base conic plus a Zernike-coefficient sum applied as additive sag. |
 | `surface_sag_chebyshev(X, Y, R=inf, conic=0.0, cheb_coeffs=…, ...)` | Base conic plus Chebyshev-tensor freeform departure. |
 | `surface_sag_q_bfs(X, Y, *, radius, coefficients, r_max, dx, dy=None, ...)` | Forbes **Q-bfs** (best-fit-sphere-subtracted) asphere, $z(r)=z_\text{bfs}(r)+u^2(1-u^2)\sum_m a_m Q_m^\text{bfs}(u^2)$ with $u=r/r_\text{max}$.  The Forbes basis describes the *departure from the best-fit sphere*, which keeps the coefficients small and physically meaningful (slope-bounded), making it the numerically robust way to specify steep aspheres. |
@@ -265,7 +265,7 @@ rigour and cost.  Reach for them in this order:
 
 | Function | What it does |
 |---|---|
-| `thin_grating_efficiency_1d(period, n_ridge, n_groove, n_substrate, n_superstrate, depth, duty_cycle, wavelength, angle=0.0, polarization='te', n_orders=11)` | **Scalar thin-grating approximation** of per-order diffraction efficiency.  Treats the grating as a pure phase object $t(x)=\exp\!\big(i k_0 (n-n_\mathrm{sub})\,\text{depth}\big)$ that flips between the ridge and groove value across one period, then takes Fourier coefficients.  Returns `(orders, R_eff, T_eff)` — `R_eff` is **always zero** (no interface matching), and `T_eff` sums to ~1 by energy conservation only while every retained order propagates.  `polarization` is validated but ignored by the scalar model.  Exact only in the shallow, low-contrast limit — escalate to `rcwa_efficiency_1d` for anything deep/high-contrast/metallic. |
+| `thin_grating_efficiency_1d(period, n_ridge, n_groove, n_substrate, n_superstrate, depth, duty_cycle, wavelength, angle=0.0, polarization='te', n_orders=11)` | **Scalar thin-grating approximation** of per-order diffraction efficiency.  Treats the grating as a pure phase object $t(x)=\exp\big(i k_0 (n-n_\mathrm{sub}) \text{depth}\big)$ that flips between the ridge and groove value across one period, then takes Fourier coefficients.  Returns `(orders, R_eff, T_eff)` — `R_eff` is **always zero** (no interface matching), and `T_eff` sums to ~1 by energy conservation only while every retained order propagates.  `polarization` is validated but ignored by the scalar model.  Exact only in the shallow, low-contrast limit — escalate to `rcwa_efficiency_1d` for anything deep/high-contrast/metallic. |
 | `grating_efficiency_vs_wavelength(period, n_ridge, n_groove, n_substrate, n_superstrate, depth, duty_cycle, wavelengths, order=1, polarization='te', n_orders=11)` | Sweep `thin_grating_efficiency_1d`'s transmitted efficiency for a **single** diffraction `order` across a wavelength array; returns a 1-D efficiency array (one value per wavelength).  Raises if `|order| > n_orders`. |
 
 ### RCWA — Fourier Modal Method (`lumenairy.elements.rcwa`)

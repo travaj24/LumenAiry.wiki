@@ -20,7 +20,7 @@ The two enabling ideas are:
    second-order correlation function $\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t) E^*(\mathbf{r}_2, t + \tau)\rangle$ that describes how
    correlated the field is between two space–time points.  For a
    fully coherent monochromatic field, $\Gamma$ factorises:
-   $\Gamma = E(\mathbf{r}_1) E^*(\mathbf{r}_2)\, e^{+i\omega\tau}$.
+   $\Gamma = E(\mathbf{r}_1) E^*(\mathbf{r}_2) e^{+i\omega\tau}$.
    (The $+i\omega\tau$ sign follows directly from the definition
    $\Gamma(\tau)=\langle E(t) E^*(t+\tau)\rangle$ and the library's
    $\exp(-i\omega t)$ time convention: a monochromatic field
@@ -316,7 +316,7 @@ treats $h$ as the on-axis paraxial PSF for every source angle; this
 is the **isoplanatic** assumption.  `koehler_image` implements the
 Hopkins / isoplanatic form: a single on-axis $h$ is reused for
 every source point.  This is exact for a small condenser cone
-($\sigma \lesssim 0.7$) on a slow ($f/\# > 4$) system and a
+($\sigma \lesssim 0.7$) on a slow ($f/D > 4$) system and a
 near-axial field, and degrades smoothly outside that regime.
 
 **What $\sigma$ physically means.**  The **coherence ratio**
@@ -333,12 +333,12 @@ In terms of $\sigma$:
 
 - $\sigma \to 0$: a single on-axis plane wave, fully coherent
   imaging.  Edges show ringing.  The coherent two-point cutoff is
-  $\lambda/(2\,\mathrm{NA}_\mathrm{obj})$ (the coherent transfer
+  $\lambda/(2 \mathrm{NA}_\mathrm{obj})$ (the coherent transfer
   function passes spatial frequencies only up to $\mathrm{NA}/\lambda$).
 - $\sigma \to \infty$: an isotropic source, fully incoherent
   imaging.  No ringing.  The incoherent cutoff is finer,
-  $\lambda/(4\,\mathrm{NA}_\mathrm{obj})$ (the incoherent OTF passes
-  spatial frequencies up to $2\,\mathrm{NA}/\lambda$ — twice the
+  $\lambda/(4 \mathrm{NA}_\mathrm{obj})$ (the incoherent OTF passes
+  spatial frequencies up to $2 \mathrm{NA}/\lambda$ — twice the
   coherent cutoff, because intensity is the *autocorrelation* of the
   pupil).  Equivalently, the Rayleigh two-point resolution is
   $0.61\lambda/\mathrm{NA}_\mathrm{obj}$ for incoherent imaging
@@ -598,7 +598,7 @@ on your own ensemble) and then `.coherent_modes()` returns
 modes $\phi_k(\mathbf{r})$ and weights $\lambda_k$ such that
 
 $$
-J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_k \lambda_k\, \phi_k(\mathbf{r}_1)\, \phi_k^*(\mathbf{r}_2),
+J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_k \lambda_k \phi_k(\mathbf{r}_1) \phi_k^*(\mathbf{r}_2),
 $$
 
 truncated to the smallest $K$ whose cumulative eigenvalue mass
@@ -640,7 +640,7 @@ $$
 I_\mathrm{poly}(x, y) = \sum_i w_i |E_i(x, y; z_\mathrm{image})|^2,
 $$
 
-where $\{(\lambda_i, w_i)\}$ is the wavelength weighting (e.g. a
+where $\lbrace(\lambda_i, w_i)\rbrace$ is the wavelength weighting (e.g. a
 blackbody spectrum, an LED emission curve, AM1.5 solar), and
 $E_i(x, y; z_\mathrm{image})$ is the field at the **same** image
 plane $z_\mathrm{image}$ for every wavelength.  The crucial
@@ -912,7 +912,7 @@ foci have drifted past the detector plane.
 
 Achromatic correction (replace the singlet with a cemented BK7 /
 SF2 doublet) brings the chromatic shift down by ~10×, and the
-polychromatic $D_{4\sigma}$ recovers to within $\sim 10\%$ of the
+polychromatic $D_{4\sigma}$ recovers to within $\sim 10$% of the
 monochromatic limit.
 
 ### Numerical recipe: choosing $n_\mathrm{wavelengths}$
@@ -937,7 +937,7 @@ n_\lambda \gtrsim \frac{\Delta z}{z_\mathrm{Rayleigh}}.
 $$
 
 For the O-band singlet above, $\Delta z \approx 150 \mu$m,
-$z_\mathrm{Rayleigh} = \lambda/(\pi\,\mathrm{NA}^2) \approx 42 \mu$m
+$z_\mathrm{Rayleigh} = \lambda/(\pi \mathrm{NA}^2) \approx 42 \mu$m
 at NA $\approx 0.1$, so $n_\lambda \gtrsim 4$.  Nine samples is
 comfortably converged.
 
@@ -1008,7 +1008,7 @@ the time integral), so their *intensities* add.
 ### A.2 Discretisation
 
 A continuous spectrum is replaced by a finite sample:
-$\{(\lambda_i, w_i)\}_{i = 1}^{N_\lambda}$ with
+$\lbrace(\lambda_i, w_i)\rbrace_{i = 1}^{N_\lambda}$ with
 $w_i = S(\omega_i) \Delta\omega_i$, where $\Delta\omega_i$ is the
 spectral bin width.  The discrete polychromatic PSF is
 
@@ -1119,7 +1119,7 @@ The polychromatic optical transfer function is the Fourier
 transform of the polychromatic PSF:
 
 $$
-\mathrm{OTF}_\mathrm{poly}(f_x, f_y) = \mathcal{F}\{I_\mathrm{poly}\}(f_x, f_y).
+\mathrm{OTF}_\mathrm{poly}(f_x, f_y) = \mathcal{F}\lbrace I_\mathrm{poly}\rbrace(f_x, f_y).
 $$
 
 This is **not** the spectrally-weighted sum of per-wavelength

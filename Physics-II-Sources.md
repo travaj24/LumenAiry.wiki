@@ -93,8 +93,8 @@ $$
 
 $$
 E(x, y) = \begin{cases}
-A\,e^{+i k r}/r, & z_0 \le 0 \text{(diverging: source before grid)} \\
-A\,e^{-i k r}/r, & z_0 > 0 \text{(converging: focus after grid)}
+A e^{+i k r}/r, & z_0 \le 0 \text{(diverging: source before grid)} \\
+A e^{-i k r}/r, & z_0 > 0 \text{(converging: focus after grid)}
 \end{cases}
 $$
 
@@ -431,7 +431,7 @@ $$
 Here $\theta$ is the far-field divergence *half*-angle (the ISO
 11146 convention).  The two expressions above are identical *by
 construction*: the ideal diffraction-limited beam has beam-parameter
-product $w_{0,\text{ideal}}\,\theta_\text{ideal} = \lambda/\pi$, so
+product $w_{0,\text{ideal}} \theta_\text{ideal} = \lambda/\pi$, so
 dividing by it is the same as multiplying by $\pi/\lambda$.  In
 words, $M^2$ just measures how many times worse your beam's
 size$\times$divergence is than the best a wave of that wavelength
@@ -688,7 +688,7 @@ microscope condensers, source modelling for compact luminaires.
 **Sampling convention.**  `create_led_source` returns the angle
 samples on a uniform grid *over the divergence cone* — concentric
 rings at $\theta = \theta_\text{div}\cdot \text{ring}/3$ for
-`ring = 1, 2, 3`, with $6\,\text{ring}$ azimuthal points per ring
+`ring = 1, 2, 3`, with $6 \text{ring}$ azimuthal points per ring
 (1 axial + 6 + 12 + 18 = **37 samples** total).  Each
 $(\theta_x, \theta_y)$ pair is given *unit* weight by the
 downstream integrators (`koehler_image`,
@@ -696,9 +696,9 @@ downstream integrators (`koehler_image`,
 **uniform-radiance disk in angle, not a true Lambertian
 ($I \propto \cos\theta$) emitter**.  If you need a genuine
 Lambertian profile you must weight each returned angle by
-$\cos\!\big(\sqrt{\theta_x^2 + \theta_y^2}\big)$ in your own
+$\cos\big(\sqrt{\theta_x^2 + \theta_y^2}\big)$ in your own
 intensity sum — the factory does *not* fold the
-$\cos\theta\,d\Omega$ Jacobian in for you.
+$\cos\theta d\Omega$ Jacobian in for you.
 
 ### `create_bessel_beam` — Ideal $J_0$ profile
 
@@ -710,7 +710,7 @@ E, x, y = la.create_bessel_beam(
 ```
 
 The closed-form $E \propto J_0(k_r r)$ with
-$k_r = k \sin(\text{cone\_angle})$.  A mathematically ideal
+$k_r = k \sin(\theta_c)$.  A mathematically ideal
 Bessel beam has infinite extent and infinite energy — what you
 get on a finite grid is the analytic profile truncated by the
 grid.  In the lab a Bessel-Gauss beam is produced by passing a
@@ -805,8 +805,8 @@ correction:
 
 - $\mathrm{HG}_{mn}$: $D_{4\sigma,x} = 2 w_0 \sqrt{2m + 1}$ and
   $D_{4\sigma,y} = 2 w_0 \sqrt{2n + 1}$ — the two axes scale
-  independently.  ($\mathrm{HG}_{11}$: $D_{4\sigma} = 2\sqrt{3}\,w_0$
-  on each axis, **not** $2\sqrt{5}\,w_0$ as a $2 w_0\sqrt{2(m+n)+1}$
+  independently.  ($\mathrm{HG}_{11}$: $D_{4\sigma} = 2\sqrt{3} w_0$
+  on each axis, **not** $2\sqrt{5} w_0$ as a $2 w_0\sqrt{2(m+n)+1}$
   scalar formula would predict.)
 - $\mathrm{LG}_{p\ell}$: the radial second moment is
   $\langle r^2\rangle = (w_0^2 / 2)(2p + |\ell| + 1)$, so the
@@ -836,7 +836,7 @@ with one field but with the **mutual coherence function** (MCF)
 
 $$
 J(\mathbf{r}_1, \mathbf{r}_2)
- = \big\langle E(\mathbf{r}_1)\, E^{*}(\mathbf{r}_2) \big\rangle,
+ = \big\langle E(\mathbf{r}_1) E^{*}(\mathbf{r}_2) \big\rangle,
 $$
 
 the ensemble average of how the field at two points moves together.
@@ -846,14 +846,14 @@ share phase.  A **Schell-model** source factorises this as
 
 $$
 J(\mathbf{r}_1, \mathbf{r}_2)
- = \sqrt{I(\mathbf{r}_1)\, I(\mathbf{r}_2)} 
+ = \sqrt{I(\mathbf{r}_1) I(\mathbf{r}_2)} 
  \mu(\mathbf{r}_1 - \mathbf{r}_2),
 $$
 
 an intensity envelope times a *coherence kernel* $\mu$ that depends
 only on the separation.  For a Gaussian-Schell beam both are
 Gaussians:
-$\mu(\Delta\mathbf{r}) = \exp\!\big(-|\Delta\mathbf{r}|^2 / (2\sigma_g^2)\big)$,
+$\mu(\Delta\mathbf{r}) = \exp\big(-|\Delta\mathbf{r}|^2 / (2\sigma_g^2)\big)$,
 with $\sigma_g$ the transverse coherence length.
 
 Picture the beam as a bundle of independent

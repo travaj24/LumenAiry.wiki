@@ -197,7 +197,7 @@ straight from the system's paraxial first-order data.  Call
 `la.first_order_data(prescription, wavelength).xp_z`; by the
 `PupilInfo` sign convention a **positive** `xp_z` means the XP sits
 on the image side of the last surface, so the exit-pupil sphere
-radius is $R = d_{\rm img} - \mathtt{xp\_z}$.  (`first_order_data`
+radius is $R = d_{\rm img} - z_\mathrm{xp}$.  (`first_order_data`
 also hands back `ep_z`, `ep_radius`, `efl`, `bfl`, `fnum`, and the
 full ABCD matrix, so you can reproduce every reference-sphere
 quantity in this section by hand.)
@@ -292,9 +292,9 @@ in the residual.
   peak-to-valley of $W$.  No closed form exists for arbitrary
   aberration content, so LumenAiry runs a one-dimensional Brent
   search over a depth-of-focus window
-  $\pm 40 (f/\#)^2 \lambda$ (i.e. 10x the Rayleigh quarter-wave DOF
-  $\pm 4 (f/\#)^2 \lambda$, with the 10x as an empirically-safe
-  bracket).  That $\pm 4 (f/\#)^2 \lambda$ half-window is exactly
+  $\pm 40 (f/D)^2 \lambda$ (i.e. 10x the Rayleigh quarter-wave DOF
+  $\pm 4 (f/D)^2 \lambda$, with the 10x as an empirically-safe
+  bracket).  That $\pm 4 (f/D)^2 \lambda$ half-window is exactly
   `la.depth_of_focus(wavelength, f_number)` (the default
   `formula='rayleigh'`), so the search bracket is literally
   `10 * depth_of_focus(...)`.  Best-PV focus matters when the spec
@@ -351,7 +351,7 @@ for image_plane, sphere_tangent in choices:
 ### Worked example: same WFE, five reference choices
 
 Run the snippet above on a fast N-BK7 singlet ($f = 50$ mm,
-$f/\# = 5$, aperture 10 mm) at 588 nm.  Representative numbers
+$f/D = 5$, aperture 10 mm) at 588 nm.  Representative numbers
 (your prescription will differ at the percent level depending on
 glass catalog conventions):
 
@@ -533,7 +533,7 @@ built-in conveniences on top of the fit:
 * `mag, theta = la.astigmatism_mag_angle(coeffs)` reduces the two
   astigmatism coefficients ($c_3$ oblique, $c_5$ vertical) to a single
   magnitude $\sqrt{c_3^2 + c_5^2}$ and a principal-axis angle
-  $\tfrac{1}{2}\,\mathrm{atan2}(c_3, c_5)$ -- the form a lab actually
+  $\tfrac{1}{2} \mathrm{atan2}(c_3, c_5)$ -- the form a lab actually
   reports astigmatism in.
 
 ### Fitting on annular or non-circular apertures

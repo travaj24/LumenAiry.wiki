@@ -160,7 +160,7 @@ M2(E, dx, wavelength, dy=None) -> (M2_x, M2_y)
 ISO 11146 beam-quality factor `M²` along each axis, from a
 **single** plane.  The second-moment definition is
 
-$$M^2 = 2\sqrt{\sigma_x^2\,\sigma_{k_x}^2 - \sigma_{x,k_x}^2},$$
+$$M^2 = 2\sqrt{\sigma_x^2 \sigma_{k_x}^2 - \sigma_{x,k_x}^2},$$
 
 where $\sigma_x$ is the real-space intensity-weighted width,
 $\sigma_{k_x}$ the angular-spectrum width, and $\sigma_{x,k_x}$
@@ -218,7 +218,7 @@ strehl_marechal(rms_waves) -> float
 
 Closed-form Mahajan / extended-Maréchal Strehl
 
-$$S = \exp\!\bigl(-(2\pi\,\sigma)^2\bigr)$$
+$$S = \exp\bigl(-(2\pi \sigma)^2\bigr)$$
 
 from a single OPD-RMS number, where **`σ` is the RMS wavefront
 error in *waves* (not radians)** — the `2π` is exactly the factor
@@ -236,7 +236,7 @@ strehl_phase_integral(pupil_complex) -> float
 
 Born & Wolf 9.1.10 phase-integral Strehl
 
-$$S = \left\lvert\frac{\langle A\,e^{i\varphi}\rangle}{\langle A\rangle}\right\rvert^2$$
+$$S = \left\lvert\frac{\langle A e^{i\varphi}\rangle}{\langle A\rangle}\right\rvert^2$$
 
 evaluated directly on the complex pupil (`A = |pupil|`,
 `φ = arg(pupil)`).  Exact for the on-axis peak in the
@@ -248,7 +248,7 @@ peak-finding bias matters (strong coma, off-axis fields).
 > **The physical picture.**  The Strehl ratio is literally "how
 > much of the wavefront still adds up *in phase* at the focal
 > point."  Each patch of the pupil contributes a little complex
-> phasor $A\,e^{i\varphi}$; the focal-point amplitude is their sum.
+> phasor $A e^{i\varphi}$; the focal-point amplitude is their sum.
 > If every patch arrives in phase (a flat wavefront, all `φ` equal)
 > the phasors line up and add coherently, giving `S = 1`.
 > Aberrations tilt some phasors out of phase so they partially
@@ -541,7 +541,7 @@ conditions pass).  Print a human-readable summary when
 
 When you pass `NA`, the Nyquist test is **relaxed** from the strict
 $dx < \lambda/2$ (which resolves the full angular spectrum,
-evanescents and all) to $dx < \lambda/(2\,\text{NA})$ — the looser
+evanescents and all) to $dx < \lambda/(2 \text{NA})$ — the looser
 bound you actually need to capture only the propagating cone inside
 your beam's numerical aperture.  In practice this lets you use a
 much coarser, faster grid for a low-NA beam without aliasing.
@@ -1108,7 +1108,7 @@ positional argument is the lens `prescription`; `condenser_NA`
 (default `0.1`), `n_source_points`, and `focal_length` are
 ordinary positional/keyword parameters (not keyword-only).  Iterates
 over an
-$n_{\text{source\_points}} \times n_{\text{source\_points}}$
+$n_\mathrm{sp} \times n_\mathrm{sp}$
 uniformly-sampled condenser source (cone half-angle set by
 `condenser_NA`, with a Lambertian `cos θ` weight) and sums the
 intensity contributions to give the partially-coherent image.
@@ -1251,8 +1251,8 @@ test/reference field pair).  Models a Twyman-Green / Fizeau
 interferometer in which the test wavefront — encoded in `opd_map`
 [m] — beats against a flat reference tilted by `(tilt_x, tilt_y)`
 fringes/metre, producing the classic Michelson fringe
-$I = \text{background}\,(1 + \text{visibility}\cdot\cos\phi)$, where
-$\phi = 2\pi\,\mathrm{OPD}/\lambda + \text{tilt}$.  `visibility`
+$I = \text{background} (1 + \text{visibility}\cdot\cos\phi)$, where
+$\phi = 2\pi \mathrm{OPD}/\lambda + \text{tilt}$.  `visibility`
 (default `1.0`) is the fringe contrast and `background` (default
 `0.5`) the DC level; `dx` is required only when a tilt is non-zero.
 `NaN` pixels render as zero intensity.

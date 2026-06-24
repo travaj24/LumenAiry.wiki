@@ -218,11 +218,11 @@ about.
 
 ### Mathematical model
 
-Let $\tilde E(f_x, f_y) = \mathcal F\{E(x, y; 0)\}$ be the Fourier
+Let $\tilde E(f_x, f_y) = \mathcal F\lbrace E(x, y; 0)\rbrace$ be the Fourier
 transform of the input field, and define the transfer function
 $$\boxed{ H(f_x, f_y; z) = \exp \left(i z \sqrt{k^2 - (2\pi f_x)^2 - (2\pi f_y)^2}\right) }$$
 The propagated field is
-$$E(x, y; z) = \mathcal F^{-1} \left\{ \tilde E(f_x, f_y) \cdot H(f_x, f_y; z) \right\}.$$
+$$E(x, y; z) = \mathcal F^{-1} \left\lbrace \tilde E(f_x, f_y) \cdot H(f_x, f_y; z) \right\rbrace.$$
 
 Two practical details:
 
@@ -381,7 +381,7 @@ returns the input grid.
 *Intuition - why does the grid grow, and why forward-only?*  Fresnel
 trades a *fixed grid* for *fixed angular content*.  Because the
 single FFT samples the field at output pixel pitch
-$\lambda z/(N\,dx)$, the window automatically zooms out as you
+$\lambda z/(N dx)$, the window automatically zooms out as you
 propagate - like stepping back from a wall so a widening flashlight
 beam still fits in frame.  ASM, by contrast, keeps the same window
 and eventually lets the beam walk off the edge.  So: reach for
@@ -389,7 +389,7 @@ Fresnel precisely when your beam has diverged past the input window
 and you do not mind resampling; reach for ASM when you must stay on a
 fixed grid (e.g. multiplying by a fixed pupil mask at every plane).
 One practical gotcha that the algebra hides: because the output pitch
-$\lambda z/(N\,dx)$ is only meaningful for $z > 0$, `fresnel_propagate`
+$\lambda z/(N dx)$ is only meaningful for $z > 0$, `fresnel_propagate`
 (like `fraunhofer_propagate`, `scalable_angular_spectrum_propagate`,
 and `rayleigh_sommerfeld_propagate`) is **forward-only** and raises
 `ValueError` on $z \le 0$.  Back-propagation must go through ASM,
@@ -454,7 +454,7 @@ across the input aperture.  This holds when
 $$\frac{k a^2}{2 z} \ll 2\pi \quad\Leftrightarrow\quad \frac{a^2}{\lambda z} = F \ll 1.$$
 In that limit the input chirp drops out and we land at the
 remarkably clean identity:
-$$\boxed{ E(x_2, y_2; z) = \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)} \mathcal F\{E(x_1, y_1; 0)\}\Big|_{f_x = x_2/(\lambda z), f_y = y_2/(\lambda z)} }$$
+$$\boxed{ E(x_2, y_2; z) = \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)} \mathcal F\lbrace E(x_1, y_1; 0)\rbrace\Big|_{f_x = x_2/(\lambda z), f_y = y_2/(\lambda z)} }$$
 **The far field is the Fourier transform of the aperture, with an
 output-plane quadratic phase wrapper and a $1/(i\lambda z)$
 amplitude prefactor.**  This is the single most-cited result of
@@ -548,7 +548,7 @@ $$E(x_2, y_2; z) = \iint E(x_1, y_1; 0) h(x_2 - x_1, y_2 - y_1; z) dx_1 dy_1$$
 with the impulse response
 $$\boxed{ h(x, y; z) = \frac{z}{2\pi r^2} \left(\frac{1}{r} - i k\right) e^{i k r},\qquad r = \sqrt{x^2 + y^2 + z^2} }$$
 This is the gradient of the free-space Green's function,
-$h = -\tfrac{1}{2\pi}\,\partial_z\!\left[e^{i k r}/r\right]$, and it
+$h = -\tfrac{1}{2\pi} \partial_z\left[e^{i k r}/r\right]$, and it
 matches the kernel built in `rs.py` verbatim (Goodman, *Introduction
 to Fourier Optics*, 3rd ed., eq. 3-43).  The $(1/r - ik)$ ordering
 is load-bearing: the pre-v4.10 form $(ik - 1/r)$ is $-h$, so a field
@@ -754,14 +754,14 @@ gracefully to plain Fresnel as $z$ grows further).
 ### Mathematical model
 
 The kernel is
-$$E(x_2, y_2; z) = \frac{1}{i\lambda z} e^{i k (x_2^2 + y_2^2)/(2z)} \mathcal F \left\{e^{i k (x_1^2 + y_1^2)/(2z)} \mathcal F^{-1}\{\tilde E(f_x, f_y) \Delta H(f_x, f_y; z)\}\right\}$$
+$$E(x_2, y_2; z) = \frac{1}{i\lambda z} e^{i k (x_2^2 + y_2^2)/(2z)} \mathcal F \left\lbrace e^{i k (x_1^2 + y_1^2)/(2z)} \mathcal F^{-1}\lbrace\tilde E(f_x, f_y) \Delta H(f_x, f_y; z)\rbrace\right\rbrace$$
 with the precompensation
 $$\Delta H(f_x, f_y; z) = W(f_x, f_y; z) \exp \left(i k z \left[\sqrt{1 - (\lambda f_x)^2 - (\lambda f_y)^2} - \left(1 - \tfrac{1}{2}(\lambda f_x)^2 - \tfrac{1}{2}(\lambda f_y)^2\right)\right]\right).$$
 The bracketed term is exactly $k_z(f_x, f_y) - k_{z,\text{paraxial}}(f_x, f_y)$
 divided by $k$ - the residual the paraxial expansion misses.
 
 *Intuition - $\Delta H$ is the phase screen Fresnel forgot.*  Fresnel
-keeps only the first two terms of the $\sqrt{\,\cdot\,}$; SAS computes
+keeps only the first two terms of the $\sqrt{ \cdot }$; SAS computes
 the **full** square root, subtracts the Fresnel two-term version, and
 stamps the leftover phase ($\Delta H$) onto the spectrum *before*
 running the cheap single-FFT Fresnel step.  So you pay Fresnel's
@@ -773,7 +773,7 @@ SAS quietly degrades back to plain Fresnel.
 
 The mask $W$ is the region where the Matsushima-Shimobaba-style
 sampling inequalities hold for *both* the ASM and Fresnel pieces:
-$$W = \left\{ (f_x, f_y) : \frac{(\lambda f_x)^2 \left(1 + t_x^2\right)}{t_x^2} + (\lambda f_y)^2 \le 1 \text{and the } x \leftrightarrow y \text{ analogue}\right\},$$
+$$W = \left\lbrace (f_x, f_y) : \frac{(\lambda f_x)^2 \left(1 + t_x^2\right)}{t_x^2} + (\lambda f_y)^2 \le 1 \text{and the } x \leftrightarrow y \text{ analogue}\right\rbrace,$$
 with $t_x = L_{\text{pad}}/(2z) + |\lambda f_x|$ and $L_{\text{pad}} = pad \cdot N \cdot dx$ the padded grid extent.  The output grid pitch
 is
 $$\boxed{ dx_{\text{out}} = \frac{\lambda z}{pad \cdot N \cdot dx} }$$
@@ -964,7 +964,7 @@ This is a useful unit test before relying on a focal-zoom result.
 The MFT variants change the *output* pitch inside the propagation, but
 sometimes you have a field on one grid and need it on another grid
 *before* the next step - e.g. feeding a Fresnel output (pitch
-$\lambda z/(N\,dx)$) into an ASM step that expects a particular pitch,
+$\lambda z/(N dx)$) into an ASM step that expects a particular pitch,
 or vice versa.  `la.resample_field(E_in, dx_in, dx_out, N_out=None,
 order=3)` is the grid-bridge helper: it interpolates both amplitude
 and phase (via `scipy.ndimage.map_coordinates`) onto a new pitch and
@@ -1164,7 +1164,7 @@ directly on your requested grid:
 | `'asm'` | `angular_spectrum_propagate_mft` (forward or back) |
 | `'fresnel'` | `fresnel_propagate_mft` (forward-only) |
 | `'fraunhofer'` | `fraunhofer_propagate_mft` (forward-only) |
-| `'sas'` | raises `ValueError` - output pitch is fixed at $\lambda z/(pad\,N\,dx)$ |
+| `'sas'` | raises `ValueError` - output pitch is fixed at $\lambda z/(pad N dx)$ |
 | `'rs'` | raises `ValueError` - no MFT variant; use `'asm'` |
 
 ```python
@@ -1267,7 +1267,7 @@ $$h_{\text{Fresnel}}(x, y; z) = \frac{e^{i k z}}{i \lambda z} e^{i k (x^2 + y^2)
 Convolving the input field with $h_{\text{Fresnel}}$ and expanding
 the $(x_2 - x_1)^2$ binomial gives the single-FFT Fresnel formula in
 Section 3:
-$$E(x_2, y_2; z) = \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)} \mathcal F \left\{E(x_1, y_1) e^{i k (x_1^2 + y_1^2)/(2z)}\right\} \Big|_{f_{x,y} = (x_2, y_2)/(\lambda z)}.$$
+$$E(x_2, y_2; z) = \frac{e^{i k z}}{i \lambda z} e^{i k (x_2^2 + y_2^2)/(2z)} \mathcal F \left\lbrace E(x_1, y_1) e^{i k (x_1^2 + y_1^2)/(2z)}\right\rbrace \Big|_{f_{x,y} = (x_2, y_2)/(\lambda z)}.$$
 Dropping the input-plane chirp (valid when $k a^2 / (2z) \ll 2\pi$)
 gives Fraunhofer.
 

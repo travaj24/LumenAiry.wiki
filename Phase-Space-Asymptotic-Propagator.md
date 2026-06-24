@@ -150,8 +150,8 @@ scalar build and `_compute_M_b_batch` (`asymptotic_maslov.py`) for the
 batched per-pixel twin used by `propagate_modal_asymptotic`:
 
 $$
-E_0(s_2) = C\,\lvert\det J^*\rvert\,\frac{\pi}{\sqrt{\det M}}\,G_0\,
-e^{\,2\pi i\,\Phi^*}\,e^{\,b^\top M^{-1} b/4}
+E_0(s_2) = C \lvert\det J^*\rvert \frac{\pi}{\sqrt{\det M}} G_0 
+e^{ 2\pi i \Phi^*} e^{ b^\top M^{-1} b/4}
 $$
 
 where
@@ -159,11 +159,11 @@ where
 - $J^* = \partial s_1 / \partial v_2$ is the Jacobian of the back-map
   at the envelope-stationary $v_2^*$,
 - $M$ is the complex-symmetric **beam matrix**
-  $$M = \tfrac{1}{w_s^2}\,J^{*\top} J^* + \tfrac{1}{w_p^2}\,I - i\pi H^*,$$
+  $$M = \tfrac{1}{w_s^2} J^{*\top} J^* + \tfrac{1}{w_p^2} I - i\pi H^*,$$
 - $b$ is the linear-coupling term
-  $$b = 2\pi i\,g - \tfrac{2}{w_s^2}\,J^{*\top} r^* - \tfrac{2}{w_p^2}\,(v_2^* - v_{2c}),$$
-- $G_0 = \exp\!\big(-|r^*|^2/w_s^2 - |v_2^* - v_{2c}|^2/w_p^2\big)$,
-- $\Phi^*,\, g,\, H^*$ are the OPD value, gradient, and Hessian at $v_2^*$,
+  $$b = 2\pi i g - \tfrac{2}{w_s^2} J^{*\top} r^* - \tfrac{2}{w_p^2} (v_2^* - v_{2c}),$$
+- $G_0 = \exp\big(-|r^*|^2/w_s^2 - |v_2^* - v_{2c}|^2/w_p^2\big)$,
+- $\Phi^*, g, H^*$ are the OPD value, gradient, and Hessian at $v_2^*$,
 - $r^* = s_1^* - s_\mathrm{src}$, $\delta v^* = v_2^* - v_{2c}$ are the
   source and pupil offsets at the stationary point,
 - $w_s, w_p$ are the source-plane and pupil-plane Gaussian waist
@@ -186,7 +186,7 @@ that is all the formula above is doing.
 
 Higher-order corrections (paper 2 §6, §9) are captured by the LG
 expansion of source and pupil:  the integrand becomes
-$(\text{polynomial in }\eta)\cdot\exp(-\eta^\top M\,\eta + b^\top\eta)$
+$(\text{polynomial in }\eta)\cdot\exp(-\eta^\top M \eta + b^\top\eta)$
 and the integral collapses to a closed-form Wick moment over $M$.  The
 aberration tensor (paper 2 §7) projects this onto an output LG basis,
 yielding $L_{k, n}(s_2^\mathrm{img})$ whose indices $k = (p, \ell)$
@@ -289,7 +289,7 @@ The leading-order formula is the $\epsilon \to 0$ limit of an
 asymptotic expansion in the small parameter
 
 $$
-\epsilon = \max\!\left(\frac{w_s}{D_{s_1}}, \frac{w_p}{V_{v_2}}\right)
+\epsilon = \max\left(\frac{w_s}{D_{s_1}}, \frac{w_p}{V_{v_2}}\right)
 $$
 
 where $D_{s_1}$ is the back-projected pupil diameter at the source and

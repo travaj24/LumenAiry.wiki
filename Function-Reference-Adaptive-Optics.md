@@ -172,7 +172,7 @@ $\mathrm{fit}$ is the DM's least-squares projection
 
 $$
 \mathrm{cmd}_{k+1}
-= (1 - \mathrm{leak})\,\mathrm{cmd}_k
+= (1 - \mathrm{leak}) \mathrm{cmd}_k
 + g\cdot\mathrm{fit}\bigl(\mathrm{wfs}(\mathrm{residual}_k)\bigr)
 $$
 
@@ -276,7 +276,7 @@ per-actuator Gaussian bumps:
 
 $$
 \phi(x, y)
-= \sum_{ij} a_{ij}\,\exp\!\left(-\frac{(x - x_{ij})^2 + (y - y_{ij})^2}{2\,\sigma_{IF}^2}\right)
+= \sum_{ij} a_{ij} \exp\left(-\frac{(x - x_{ij})^2 + (y - y_{ij})^2}{2 \sigma_{IF}^2}\right)
 $$
 
 where $a_{ij}$ is the command vector, $(x_{ij}, y_{ij})$ is the
@@ -474,7 +474,7 @@ First-order leaky integrator -- the canonical single-conjugate AO
 control law:
 
 $$
-c[t] = (1 - \mathrm{leak})\,c[t-1] + \mathrm{gain}\cdot e[t]
+c[t] = (1 - \mathrm{leak}) c[t-1] + \mathrm{gain}\cdot e[t]
 $$
 
 where $c$ is the DM command and $e$ is the modal-error estimate from
@@ -507,7 +507,7 @@ integ.reset()         # zero the command vector
 ```
 
 Steady state for constant unit error: $c_{\inf}ty = \mathrm{gain}/\mathrm{leak}$
-(the fixed point of $c = (1-\mathrm{leak})\,c + \mathrm{gain}\cdot e$ at
+(the fixed point of $c = (1-\mathrm{leak}) c + \mathrm{gain}\cdot e$ at
 $e = 1$).  This is the "ceiling" the leak imposes: a constant error can
 push the command no further than $\mathrm{gain}/\mathrm{leak}$, no matter
 how many frames run.  For ``leak = 0`` (pure integrator) that ceiling is

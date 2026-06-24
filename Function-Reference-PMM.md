@@ -300,7 +300,7 @@ A Fourier method (RCWA) cannot represent a slanted wall directly, so it
 converges only in the slice count — slow and Gibbs-limited.
 
 The PMM instead **shears its grid to follow the slant**: in the inclined
-coordinate $u = x - \tan(\text{slant\_angle})\,z$, the diagonal wall
+coordinate $u = x - \tan(\alpha) z$, the diagonal wall
 becomes a *vertical* coordinate surface, and the hard problem reduces to
 the easy one — solved **exactly in a single tilted layer**, no z-staircase.
 
@@ -322,7 +322,7 @@ tilt from the vertical (radians); `0` reduces **bit-identically** to
 `pmm_efficiency_1d`.
 
 - **Validated range:** $0 \le$ `slant_angle` $\le \sim$75°.  Conditioning
-  grows as $\sec^2(\text{slant\_angle})$ at steep tilt, so very steep
+  grows as $\sec^2(\alpha)$ at steep tilt, so very steep
   slants are harder.
 - **Cost win:** reaches converged efficiencies at ~30–70× fewer
   DOF·slices than an RCWA z-staircase in the validated dielectric cases.
@@ -376,7 +376,7 @@ The `factorization` kwarg picks the slant treatment:
   accuracy.  Handles diagonal, coupled ($\varepsilon_{xy}$), and full
   out-of-plane tensors.
 - **`'convection'`** — carries the tilt as an exact first-order convection
-  ($\tan\cdot\,d/dx$) on the lab-Cartesian metric generator: robust at all
+  ($\tan\cdot d/dx$) on the lab-Cartesian metric generator: robust at all
   slants and tensors, but TM/p-pol converges **algebraically** (~`1e-4` at
   practical degree).  Pass it explicitly for byte-stable cross-checks.
 

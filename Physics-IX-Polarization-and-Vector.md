@@ -75,8 +75,8 @@ scalar field.  A monochromatic plane wave propagating along $+z$
 has transverse electric-field components
 
 $$
-\mathbf{E}(\mathbf{r}, t) = \mathrm{Re} \left\{
-\begin{pmatrix} E_x \\ E_y \end{pmatrix} e^{i(k z - \omega t)} \right\},
+\mathbf{E}(\mathbf{r}, t) = \mathrm{Re} \left\lbrace
+\begin{pmatrix} E_x \\ E_y \end{pmatrix} e^{i(k z - \omega t)} \right\rbrace,
 $$
 
 where $(E_x, E_y)$ are complex.  The two-component column
@@ -242,9 +242,9 @@ calculus:
 - Right-handed circular polarisation, in the source frame
   (looking *along* the $+z$ propagation direction), is the Jones
   vector $(1, +i)/\sqrt{2}$.  Stokes-V uses the convention
-  $V = -2\,\mathrm{Im}\langle E_x E_y^*\rangle$ so that $V > 0$
+  $V = -2 \mathrm{Im}\langle E_x E_y^*\rangle$ so that $V > 0$
   for RHC.  *IEEE convention* (used in RF / antenna engineering)
-  uses the opposite-sign optical Stokes $V = +2\,\mathrm{Im}\langle E_x E_y^*\rangle$ together with RCP = $(1, -i)/\sqrt{2}$ — both
+  uses the opposite-sign optical Stokes $V = +2 \mathrm{Im}\langle E_x E_y^*\rangle$ together with RCP = $(1, -i)/\sqrt{2}$ — both
   conventions then agree on physical handedness.  If you import
   IEEE-convention Jones vectors, conjugate them ($E_y \to -E_y$),
   or equivalently flip $V \to -V$ in the Stokes vector.  See
@@ -258,7 +258,7 @@ calculus:
 - A quarter-wave plate at 45° converts $\mathbf{J} = (1, 0)$ into
   RHCP $(1, +i)/\sqrt{2}$ after global-phase normalisation, as
   expected from the textbook chain
-  $R(45^\circ)\,\mathrm{diag}(1, e^{-i\pi/2})\,R(-45^\circ) \cdot (1,0)^T = e^{-i\pi/4}\,(1, +i)/\sqrt{2}$.
+  $R(45^\circ) \mathrm{diag}(1, e^{-i\pi/2}) R(-45^\circ) \cdot (1,0)^T = e^{-i\pi/4} (1, +i)/\sqrt{2}$.
 
 If you import Jones vectors from a tool using the EE convention
 $e^{+i\omega t}$, complex-conjugate them.
@@ -581,7 +581,7 @@ reference sphere, so its *intensity* is diluted by $\cos\theta$ and
 its *amplitude* — what the integral carries — by the square root of
 that, $\sqrt{\cos\theta}$.  One subtlety for anyone comparing this
 formula to the source: the implementation samples the pupil on a
-Cartesian FFT grid, where the implicit area element is $dx_p\,dy_p$
+Cartesian FFT grid, where the implicit area element is $dx_p dy_p$
 rather than the solid angle $d\Omega$.  Folding in the Cartesian-to-
 angular Jacobian ($\propto 1/\cos\theta$) flips the *effective* pupil
 weight to $1/\sqrt{\cos\theta}$ (`vector_diffraction.py:152-163`), so
@@ -633,7 +633,7 @@ unchanged (no $E_z$).  For $\mathrm{NA} \to 1$, $\theta_\mathrm{max} \to \pi/2$,
 $E_z$ becomes comparable in magnitude to the transverse
 components.
 
-The scalar prefactor $\frac{-ik}{2\pi f}\,e^{+ikf}$ deserves two
+The scalar prefactor $\frac{-ik}{2\pi f} e^{+ikf}$ deserves two
 notes, because both pieces were corrected in v4.11.2 and the new form
 is what the code (`vector_diffraction.py:266`) actually applies.  The
 **amplitude scales as $1/f$** (so intensity as $1/f^2$): a tighter
@@ -1007,7 +1007,7 @@ components $E_x, E_y$ are accumulated from a finite number of
 paths, and the intensity $|E_x|^2 + |E_y|^2$ has Poisson-like
 relative variance $\sim 1/\sqrt{n_\mathrm{paths per pixel}}$.
 At $10^6$ paths on a $512 \times 512$ grid, you have $\sim 4$
-paths per pixel and a relative intensity noise of $\sim 50\%$ —
+paths per pixel and a relative intensity noise of $\sim 50$% —
 acceptable for qualitative diffraction patterns, useless for
 photometric work.  Push to $10^8$ paths for 5% noise on the same
 grid, or coarsen the output grid (`output_grid=(128, 128)`) for
@@ -1146,7 +1146,7 @@ dop    = stokes_to_dop(stokes)                  # {'DOP','DOLP','DOCP'}
 `jones_pupil_to_stokes_unpolarized(J)` returns the output Stokes maps
 for an *unpolarised* input (the Mueller-matrix first column — the
 intensity average of the x-input and y-input output Stokes), under the
-library's $S_3 = -2\,\mathrm{Im}(E_x E_y^*)$ sign.  `stokes_to_dop`
+library's $S_3 = -2 \mathrm{Im}(E_x E_y^*)$ sign.  `stokes_to_dop`
 then turns that Stokes dict into degree-of-polarisation (`DOP`),
 degree-of-*linear*-polarisation (`DOLP`), and degree-of-*circular*-
 polarisation (`DOCP`) maps.  Because both are plain NumPy, they run
@@ -1265,17 +1265,17 @@ $\phi$ is preserved: $\phi_\mathrm{pupil} = \phi_\mathrm{focal}$.
 The Abbe sine condition is more than a coordinate change.  It
 encodes the **energy bookkeeping** between the pupil and the
 Gaussian reference sphere.  Differentiating $\rho_p = f \sin\theta$
-gives $d\rho_p = f\cos\theta\, d\theta$, so the pupil-plane area
+gives $d\rho_p = f\cos\theta d\theta$, so the pupil-plane area
 element is
 
 $$
-dA_\mathrm{pupil} = \rho_p \,d\rho_p\, d\phi = f^2 \sin\theta \cos\theta \,d\theta\, d\phi.
+dA_\mathrm{pupil} = \rho_p d\rho_p d\phi = f^2 \sin\theta \cos\theta d\theta d\phi.
 $$
 
 The area element on the reference sphere of radius $f$ is
 
 $$
-dA_\mathrm{sphere} = f^2 \sin\theta \,d\theta\, d\phi.
+dA_\mathrm{sphere} = f^2 \sin\theta d\theta d\phi.
 $$
 
 The ratio is $dA_\mathrm{pupil}/dA_\mathrm{sphere} = \cos\theta$ —
@@ -1333,7 +1333,7 @@ $$
 \mathbf{E}(\mathbf{r}_f) = \frac{-i k}{2\pi f} e^{+i k f} \iint_{\Omega} P(\rho_p, \phi_p)\sqrt{\cos\theta} \hat{\mathbf{e}} e^{i k(\sin\theta (\cos\phi_p x_f + \sin\phi_p y_f) + \cos\theta z_f)} d\Omega.
 $$
 
-The leading $-i k / (2\pi f)\, e^{+i k f}$ prefactor is the Fraunhofer
+The leading $-i k / (2\pi f) e^{+i k f}$ prefactor is the Fraunhofer
 constant from the objective's far-field transform, with $e^{+i k f}$
 the on-axis propagation phase to the focal point (matching the
 library's $\exp(-i\omega t)/\exp(+ikz)$ convention; CONVENTIONS.md §7).
@@ -1345,7 +1345,7 @@ v4.11.2 (`vector_diffraction.py:238-269`):
   integral is evaluated by FFT over a Cartesian pupil grid, the change
   of variables $(\theta,\phi) \to (k_x, k_y)$ contributes a Jacobian
   $\propto 1/(k^2\cos\theta)$, and the pupil mapping $x_p = f\sin\theta$
-  gives $dk_x = (k/f)\,dx_p$; the two net to the $1/f$ prefactor (times
+  gives $dk_x = (k/f) dx_p$; the two net to the $1/f$ prefactor (times
   $dx_p^2$ for the discrete FFT).  The pre-4.11.2 $\propto f$ form had a
   1 m vs 1 cm focal length disagreeing by $10^4$ in Airy-peak intensity
   *in the wrong direction*.

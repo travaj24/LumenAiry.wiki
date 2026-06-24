@@ -368,15 +368,15 @@ one branch of.  It is also the *differentiable* caustic-safe path
 
 **Phase convention (fixed once for this chapter).** We measure the
 phase $\Phi$ in *waves* (cycles), so the propagator phasor is
-$e^{2\pi i\,\Phi}$ with
+$e^{2\pi i \Phi}$ with
 
 $$\Phi \equiv \frac{\mathrm{OPL}}{\lambda} \quad\text{[waves]},$$
 
 i.e. $\Phi$ is the optical path length divided by the wavelength.
 This matches what the library reports
 (`CanonicalPolyFit.res_phi_rms_waves` is in waves).  The equivalent
-metres-valued form $e^{ik\,\mathrm{OPL}}$ (used in the Appendix) is
-the same phasor since $2\pi\Phi = k\,\mathrm{OPL}$ with
+metres-valued form $e^{ik \mathrm{OPL}}$ (used in the Appendix) is
+the same phasor since $2\pi\Phi = k \mathrm{OPL}$ with
 $k = 2\pi/\lambda$.
 
 ### Semiclassical justification
@@ -393,7 +393,7 @@ $$E(\mathbf s_2) \approx \frac{2 \pi}{k} \frac{1}{\sqrt{|\det \mathbf J_s|}} E_{
 
 with $\mathbf s_1^{*}, \Phi^{*}$ evaluated at the stationary
 path (here $\Phi^{*} = \mathrm{OPL}^{*}/\lambda$, so
-$2\pi\Phi^{*} = k\,\mathrm{OPL}^{*}$), and $m$ the *Maslov index*
+$2\pi\Phi^{*} = k \mathrm{OPL}^{*}$), and $m$ the *Maslov index*
 (number of caustic crossings between source and image, each
 contributing $-\pi/2$ in phase).
 
@@ -404,14 +404,14 @@ $\det \mathbf J_s = 0$.  It is *not* what you compute near a caustic.
 ### The fix: change coordinates
 
 Maslov's insight (1965, see Maslov 1972 for the canonical exposition):
-near a caustic, the Lagrangian submanifold $L = \{(\mathbf s_2, \mathbf v_2) : \mathbf s_2 = \mathbf s_2(\mathbf s_1, \mathbf v_1)\}$ is still a
+near a caustic, the Lagrangian submanifold $L = \lbrace(\mathbf s_2, \mathbf v_2) : \mathbf s_2 = \mathbf s_2(\mathbf s_1, \mathbf v_1)\rbrace$ is still a
 smooth surface; only its projection onto $\mathbf s_2$-space is
 singular.  Change coordinates: project onto $\mathbf v_2$ instead --
 the camera-tilt move from the folded-paper picture above.  In the
 new coordinate the integral is the **Maslov integral** referenced
 throughout this chapter:
 
-$$\boxed{\,E(\mathbf s_2) = \int E_{\rm in}(\mathbf s_1(\mathbf s_2, \mathbf v_2)) \, e^{2 \pi i \Phi(\mathbf s_2, \mathbf v_2)} \, |\det \mathbf J_v(\mathbf v_2)| \, d^2 \mathbf v_2\,}$$
+$$\boxed{ E(\mathbf s_2) = \int E_{\rm in}(\mathbf s_1(\mathbf s_2, \mathbf v_2)) e^{2 \pi i \Phi(\mathbf s_2, \mathbf v_2)} |\det \mathbf J_v(\mathbf v_2)| d^2 \mathbf v_2 }$$
 
 where now $\Phi$ (in waves) and $\mathbf s_1$ are both functions of
 $\mathbf s_2$ and $\mathbf v_2$.  The Maslov-coordinate Jacobian
@@ -983,7 +983,7 @@ Each path has:
 * A complex weight $w_i = E_{\rm in}(\mathbf r_i) \cdot \cos\theta_i \cdot dx^2$ corresponding to uniform sampling at pixel area
   $dx^2$.  This is **not** an importance-sampled Monte-Carlo
   estimator; the per-path weight matches the area element of the
-  underlying Huygens integral, so summing $w_i \,e^{ikr_i}$ over
+  underlying Huygens integral, so summing $w_i e^{ikr_i}$ over
   paths recovers the integral discretisation directly.  If you
   want true importance sampling ($p(r) \propto |E_{\rm in}(r)|^2$),
   the unbiased weight becomes $w_i = (Z/|E_{\rm in}(r_i)|) e^{i\phi_i} \cos\theta_i$
@@ -1148,9 +1148,9 @@ Companion entry points: `la.init_vector_paths_from_field` (build a
 (sum a vector path bundle onto an output grid), and the vector
 quality metrics `la.strehl_vector(Ex, Ey, Ez=None, reference=...)`
 and `la.coupling_efficiency_vector(...)`.  Note the Richards-Wolf
-scalar prefactor is $-\,i\,k/(2\pi f)\,e^{+ikf}$ (so the on-axis
+scalar prefactor is $- i k/(2\pi f) e^{+ikf}$ (so the on-axis
 amplitude scales as $1/f$ and carries phase $+ikf$), and the focal
-pitch is FFT-fixed at $\lambda f / (N_\text{focal}\,dx_\text{pupil})$
+pitch is FFT-fixed at $\lambda f / (N_\text{focal} dx_\text{pupil})$
 regardless of any `dx_focal` you pass (that argument only relabels
 the axes).  These live in `lumenairy.propagators.vector_diffraction`
 and `lumenairy.propagators.vectorial_hfpi`; see
@@ -1524,7 +1524,7 @@ expansion (Airy function in 1-D, Pearcey function in 2-D, etc.).
 ### Maslov's resolution: project onto $\mathbf v_2$
 
 The Lagrangian submanifold of phase space
-$L = \{(\mathbf s_2(\mathbf s_1, \mathbf v_1), \mathbf v_2(\mathbf s_1, \mathbf v_1))\}$
+$L = \lbrace(\mathbf s_2(\mathbf s_1, \mathbf v_1), \mathbf v_2(\mathbf s_1, \mathbf v_1))\rbrace$
 is *globally smooth*; the divergence at the caustic is a *projection*
 artefact -- the surface, viewed in its natural coordinates, has no
 singularity there.

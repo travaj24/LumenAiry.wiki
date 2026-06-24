@@ -275,7 +275,7 @@ conjugated back, so a **public** incident Jones $(e_{x0}, e_{y0})$ must
 enter the reconstruction **conjugated**:
 
 $$
-\mathrm{conj}\!\big(S(\mathrm{conj}(\mathrm{inc}))\big) = e_{x0}\,F^{\mathrm{pub}}_x + e_{y0}\,F^{\mathrm{pub}}_y,
+\mathrm{conj}\big(S(\mathrm{conj}(\mathrm{inc}))\big) = e_{x0} F^{\mathrm{pub}}_x + e_{y0} F^{\mathrm{pub}}_y,
 $$
 
 the public-linear superposition.  Real incidents are unchanged, but a
@@ -289,17 +289,17 @@ gauge handling under the hood.
 
 **(2) The magnetic field $H$ carries a specific scale — and the 1-D PMM partner has the OPPOSITE sign.**
 RCWA and 2-D PMM build $H$ from the modal partner $u$ with the
-co-registered $-i\,\eta_0$ scale:
+co-registered $-i \eta_0$ scale:
 
 $$
-H_x = -i\,u_x, \qquad H_y = -i\,u_y \quad\text{(RCWA, \texttt{PMM2DStack})}.
+H_x = -i u_x, \qquad H_y = -i u_y \quad\text{(RCWA, \texttt{PMM2DStack})}.
 $$
 
 The **1-D `PMMStack` modal $V$-partner is built with the opposite sign
 convention** ($+i$, not $-i$):
 
 $$
-H_x = +i\,u_x, \qquad H_y = +i\,u_y \quad\text{(\texttt{PMMStack})}.
+H_x = +i u_x, \qquad H_y = +i u_y \quad\text{(\texttt{PMMStack})}.
 $$
 
 This is **not a typo** — it is oracle-pinned.  The 1-D PMM $V$-partner is
@@ -308,7 +308,7 @@ makes the reconstruction co-register with RCWA on a uniform film (the
 forward vacuum wave satisfies $H_y = +E_x$).  Both choices yield the
 *same physical $H$*; they differ only because the two solvers' internal
 $u$ has opposite sign.  (As of v5.14.3 the 1-D PMM `internal_field`
-returns $H$ in this RCWA-co-registered $-i\,\eta_0$ scale — changed from
+returns $H$ in this RCWA-co-registered $-i \eta_0$ scale — changed from
 the raw modal-convention envelope the day-one v5.14.2 method returned.)
 
 **(3) Internal fields INCLUDE evanescent orders; the far field does not.**
@@ -364,9 +364,9 @@ This is the trust paragraph.  A naive reconstruction is a correctness
 **The trap.**  Inside a layer the field is the sum of a forward-decaying
 mode set with amplitude $c^+$ and a backward-decaying set with amplitude
 $c^-$.  A naive implementation references **both** amplitudes to the
-layer's **TOP** and writes the backward wave as $c^-\,e^{+\lambda k_0 z}$.
+layer's **TOP** and writes the backward wave as $c^- e^{+\lambda k_0 z}$.
 For a lossy layer $\mathrm{Re}(\lambda) > 0$, so that exponential *grows*
-with depth — like $e^{+\,\mathrm{loss}\cdot\mathrm{depth}}$.  In a thick
+with depth — like $e^{+ \mathrm{loss}\cdot\mathrm{depth}}$.  In a thick
 metal film it overflows to `inf`/`NaN`, and the poisoned field silently
 **zeroes the absorption** (`layer_absorption` returns nothing useful with
 no error).
@@ -376,15 +376,15 @@ depth $z$) and the **backward** wave to the layer **BOTTOM** (distance
 $L - z$ from the bottom):
 
 $$
-\text{forward} = c^+\,e^{-\lambda k_0 z}, \qquad
-\text{backward} = c^-_{\mathrm{bot}}\,e^{-\lambda k_0 (L - z)}.
+\text{forward} = c^+ e^{-\lambda k_0 z}, \qquad
+\text{backward} = c^-_{\mathrm{bot}} e^{-\lambda k_0 (L - z)}.
 $$
 
 Now **both** exponents are $\le 0$ on the forward branch
 ($\mathrm{Re}(\lambda) \ge 0$), so every exponential only **decays** — no
 overflow, ever.  This is the *same field* as the old top-referenced
 form, evaluated in a numerically-stable order: with $X = e^{-\lambda k_0 L}$
-one has the algebraic identity $c^- = X\,c^-_{\mathrm{bot}}$.
+one has the algebraic identity $c^- = X c^-_{\mathrm{bot}}$.
 
 The amplitudes themselves come from **gap-free partial S-matrices**:
 `solve(retain_internal=True)` keeps the cumulative S-matrices that
@@ -393,8 +393,8 @@ $c^+$ at the top / $c^-_{\mathrm{bot}}$ at the bottom are recovered from a
 single $2N \times 2N$ solve per layer:
 
 $$
-c^+ = \big(I - S^{\mathrm{above}}_{22} S^{\mathrm{below}}_{11}\big)^{-1} S^{\mathrm{above}}_{21}\,c_{\mathrm{inc}}, \qquad
-c^-_{\mathrm{bot}} = S^{\mathrm{below,bot}}_{11}\,(X\,c^+).
+c^+ = \big(I - S^{\mathrm{above}}_{22} S^{\mathrm{below}}_{11}\big)^{-1} S^{\mathrm{above}}_{21} c_{\mathrm{inc}}, \qquad
+c^-_{\mathrm{bot}} = S^{\mathrm{below,bot}}_{11} (X c^+).
 $$
 
 This recovery uses the *same* gap-free interface / propagation /
@@ -425,10 +425,10 @@ Returns the absorbed fraction in each layer; **row 0 for incident
 $E_x$, row 1 for incident $E_y$**, with `row.sum() == absorptance()[row]`
 by construction.  The local loss density it integrates is
 
-- **scalar (uniform / isotropic-cell) layer:** $\mathrm{Im}(\varepsilon)\,|E|^2$;
+- **scalar (uniform / isotropic-cell) layer:** $\mathrm{Im}(\varepsilon) |E|^2$;
 - **anisotropic (tensor) layer:** the full quadratic form
-  $\mathrm{Im}\big(E^{*}\!\cdot\varepsilon\cdot E\big)$ — the rigorous
-  power-loss operator, which reduces to $\mathrm{Im}(\varepsilon)\,|E|^2$
+  $\mathrm{Im}\big(E^{*}\cdot\varepsilon\cdot E\big)$ — the rigorous
+  power-loss operator, which reduces to $\mathrm{Im}(\varepsilon) |E|^2$
   for a diagonal medium.  The reconstructed $(E_x, E_y, E_z)$ is
   contracted against the local $\mathrm{Im}(\varepsilon_{\text{tensor}})$.
 
@@ -462,7 +462,7 @@ The device-engineer feature: **`by_material=True` splits a layer's loss
 *by material***.  This answers "how much of this loss is in the Cu vs in
 the Ta liner?" directly.  It returns `(A, out)` where `out` maps each
 distinct material to its `(2,)` absorbed fraction, attributed by the
-per-element lossy volume integral $\mathrm{Im}\big(E^{*}\!\cdot\varepsilon\cdot E\big)$
+per-element lossy volume integral $\mathrm{Im}\big(E^{*}\cdot\varepsilon\cdot E\big)$
 within each layer (GLL quadrature in x, closed-form in z).  When the
 stack was built via `SegmentStackGeometry.to_pmm_stack`, the split is
 keyed by **material name** (`"Cu"`, `"Ta"`) — so two twin keys with the

@@ -84,7 +84,7 @@ duplicate wavelengths, and stores `self.wl`, `self.n`, `self.k`,
 **Calling it: `material(wl) -> complex`.**  The `__call__` returns the
 **permittivity** at a scalar wavelength:
 
-$$\varepsilon(\lambda) = \bigl(n(\lambda) + i\,k(\lambda)\bigr)^2 .$$
+$$\varepsilon(\lambda) = \bigl(n(\lambda) + i k(\lambda)\bigr)^2 .$$
 
 Interpolation is **linear in $n$ and in $k$ separately** (not in
 $\varepsilon$), matching the convention every solver sweep in the
@@ -210,7 +210,7 @@ resonance pole; far from the poles the curve is gentle, which is why one
 3-term fit covers the whole visible-to-near-IR band of a typical glass:
 
 $$
-n^2(\lambda) - 1 = \sum_{i=1}^{3} \frac{B_i\,\lambda^2}{\lambda^2 - C_i},
+n^2(\lambda) - 1 = \sum_{i=1}^{3} \frac{B_i \lambda^2}{\lambda^2 - C_i},
 \qquad \lambda \text{ in } \mu\mathrm{m},\ C_i \text{ in } \mu\mathrm{m}^2 .
 $$
 
@@ -218,7 +218,7 @@ $$
 `((B1, B2, B3), (C1, C2, C3))` with the $C_i$ pre-squared into
 $\mu\mathrm{m}^2$.  The formula-3 polynomial variant (used by the
 Hikari / Sumita / some CDGM catalogues) instead fits
-$n^2 = c_0 + \sum_i c_i\,\lambda^{p_i}$ with mixed exponents.
+$n^2 = c_0 + \sum_i c_i \lambda^{p_i}$ with mixed exponents.
 
 **Validity ranges.**  Each glass's documented fit band lives in
 `GLASS_VALIDITY[name]` as `(lambda_min, lambda_max)` in metres.  Asking
@@ -276,9 +276,9 @@ two wrinkles:
 path length $d$:
 
 $$
-\frac{I(d)}{I(0)} = \exp\!\left(-\frac{4\pi\kappa\,d}{\lambda}\right)
+\frac{I(d)}{I(0)} = \exp\left(-\frac{4\pi\kappa d}{\lambda}\right)
 \quad\Longleftrightarrow\quad
-\frac{|E(d)|}{|E(0)|} = \exp\!\left(-\frac{2\pi\kappa\,d}{\lambda}\right).
+\frac{|E(d)|}{|E(0)|} = \exp\left(-\frac{2\pi\kappa d}{\lambda}\right).
 $$
 
 ```python
@@ -340,7 +340,7 @@ SELLMEIER_COEFFICIENTS['MY_CROWN'] = ((1.03, 0.23, 1.01),
 
 ## Thin-film coatings
 
-A bare glass-air interface reflects roughly $\bigl(\tfrac{n-1}{n+1}\bigr)^2 \approx 4\%$
+A bare glass-air interface reflects roughly $\bigl(\tfrac{n-1}{n+1}\bigr)^2 \approx 4$%
 of the light — and a multi-element lens with a dozen such interfaces can
 throw away a third of its throughput in surface reflections alone. A
 **thin-film coating** kills those reflections (an *AR* coat) or boosts
@@ -391,11 +391,11 @@ matrix
 $$
 M_j =
 \begin{bmatrix}
-\cos\delta_j & -\,i\,\sin\delta_j / \eta_j \\[2pt]
--\,i\,\eta_j \sin\delta_j & \cos\delta_j
+\cos\delta_j & - i \sin\delta_j / \eta_j \\[2pt]
+- i \eta_j \sin\delta_j & \cos\delta_j
 \end{bmatrix},
 \qquad
-\delta_j = \frac{2\pi\,n_j\,d_j\,\cos\theta_j}{\lambda},
+\delta_j = \frac{2\pi n_j d_j \cos\theta_j}{\lambda},
 $$
 
 with the phase thickness $\delta_j$ and the polarization-dependent
@@ -440,7 +440,7 @@ quarter_wave_ar(n_substrate, wavelength_center) -> [(n_layer, d)]
 Designs the canonical **single-layer quarter-wave AR**: one film of the
 ideal mean index $n_\mathrm{layer} = \sqrt{n_\mathrm{substrate}}$ at a
 quarter-wave optical thickness
-$d = \lambda_\mathrm{center} / (4\,n_\mathrm{layer})$. Returns a one-element
+$d = \lambda_\mathrm{center} / (4 n_\mathrm{layer})$. Returns a one-element
 `[(n_layer, d)]` list in `coating_reflectance` order (ambient-side first
 — unobservable for a single layer, but stated so multilayer callers
 agree). This is the textbook MgF₂-like AR; it nulls the reflection at

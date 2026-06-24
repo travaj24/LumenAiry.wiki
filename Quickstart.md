@@ -49,7 +49,7 @@ decomposes the field into a fan of plane waves (a spatial Fourier
 transform), advances each one by its own phase over the distance $z$,
 then sums them back up — it is the wave-optics analogue of letting
 every plane-wave component travel in a straight line. The aliasing
-threshold $z \lesssim N\,dx^2/\lambda$ is the distance at which the
+threshold $z \lesssim N dx^2/\lambda$ is the distance at which the
 steepest plane waves have tilted so far that, in a single pixel, their
 phase winds more than half a cycle — past that the grid can no longer
 represent them, and the bandlimit mask (`bandlimit=True`) quietly drops
@@ -195,7 +195,7 @@ With `normalize='peak'` the field has $|E|_{\max} = 1$, so
 $|E|^2 = \exp(-r^2/\sigma^2)$ and the integrated intensity is
 
 $$
-\int |E|^2 \, dA = \pi \sigma^2 = \tfrac{1}{2}\pi w_0^2
+\int |E|^2 dA = \pi \sigma^2 = \tfrac{1}{2}\pi w_0^2
  \quad (\text{since } w_0 = \sigma\sqrt2),
 $$
 

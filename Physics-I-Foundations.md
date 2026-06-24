@@ -56,7 +56,7 @@ $$
 The right-hand side couples the three Cartesian components of
 $\mathbf{E}$.  Using $\nabla\cdot\mathbf{D} = 0$ with
 $\mathbf{D} = \epsilon_0 n^2 \mathbf{E}$ gives the identity
-$\nabla\cdot\mathbf{E} = -2\,\mathbf{E}\cdot\nabla\ln n$, so
+$\nabla\cdot\mathbf{E} = -2 \mathbf{E}\cdot\nabla\ln n$, so
 $\nabla(\nabla\cdot\mathbf{E}) \propto |\mathbf{E}|\cdot|\nabla\ln n|$.
 
 Physically, that vector-coupling term $\nabla(\nabla\cdot\mathbf{E})$
@@ -91,7 +91,7 @@ need the full vector physics LumenAiry hands you off to
 `lumenairy.propagators.vectorial_hfpi`; everywhere else the scalar
 field $E(\mathbf{r}, t)$ is the right object.
 
-For monochromatic light, $E(\mathbf{r}, t) = \mathrm{Re}\{ E(\mathbf{r}) e^{-i \omega t} \}$.  Substituting
+For monochromatic light, $E(\mathbf{r}, t) = \mathrm{Re}\lbrace E(\mathbf{r}) e^{-i \omega t} \rbrace$.  Substituting
 into the scalar wave equation collapses the time dependence and
 leaves the **Helmholtz equation**
 
@@ -171,7 +171,7 @@ records each fit's wavelength range.
 `get_glass_index_complex` returns $n + i\kappa$ following the library's
 loss convention (CONVENTIONS.md §6–7): under the $e^{-i\omega t}$ time
 factor, **$\kappa > 0$ means absorption**, and a slab of thickness $t$
-attenuates the field amplitude by $\exp(-2\pi\,\kappa\,t / \lambda)$.
+attenuates the field amplitude by $\exp(-2\pi \kappa t / \lambda)$.
 For a custom dispersion law beyond the registry, build a `Material`
 and hand it to the propagator chain.
 
@@ -317,12 +317,12 @@ A single dimensionless number summarises how hard the propagation is
 pushing on the grid — the **Fresnel oversampling ratio**
 
 $$
-Q \equiv \frac{\lambda z}{N\, dx^2}
+Q \equiv \frac{\lambda z}{N dx^2}
  = \frac{z}{z_\text{grid}},
-\qquad z_\text{grid} = \frac{N\, dx^2}{\lambda},
+\qquad z_\text{grid} = \frac{N dx^2}{\lambda},
 $$
 
-where $z_\text{grid} = L\,dx/\lambda$ is the distance at which a
+where $z_\text{grid} = L dx/\lambda$ is the distance at which a
 beam filling the grid diffracts by one full pixel.  $Q \lesssim 1$ is
 the comfortable band-limited-ASM regime: diffraction has not yet
 outgrown the array.  As $Q$ climbs past $1$ the angular spectrum
@@ -384,7 +384,7 @@ inside that propagating cone, and writes
 
 $$
 H(k_x,k_y;z) = \begin{cases}
- e^{\,i k_z z}, & k_z^2 > 0 \quad(\text{propagating}) \\[2pt]
+ e^{ i k_z z}, & k_z^2 > 0 \quad(\text{propagating}) \\[2pt]
  0, & k_z^2 \le 0 \quad(\text{evanescent})
 \end{cases}
 $$

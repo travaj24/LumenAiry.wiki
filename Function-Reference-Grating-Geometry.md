@@ -75,7 +75,7 @@ top to bottom.  Each band has a thickness and is cut into labelled
 $x$-intervals spanning exactly **one period** $\Lambda$.  Internally a
 band is
 
-$$\big(\, \text{thickness},\ [(x_\mathrm{lo},\ x_\mathrm{hi},\ \texttt{material\_key}),\ \dots]\,\big)$$
+$$\big( \text{thickness},\ [(x_\mathrm{lo},\ x_\mathrm{hi},\ \text{material key}),\ \dots] \big)$$
 
 with $x$ in absolute metres over $[0, \Lambda)$.  Every operation —
 splitting a band at a new interface depth, growing a film, carving a
@@ -156,7 +156,7 @@ continuous taper is staircased — more slices, smoother walls.  Within a
 slice at fractional depth $\zeta = (k + \tfrac{1}{2})/n$ for slice $k$,
 the local width is the linear blend
 
-$$w(\zeta) = w_\mathrm{top} + (w_\mathrm{bottom} - w_\mathrm{top})\,\zeta ,$$
+$$w(\zeta) = w_\mathrm{top} + (w_\mathrm{bottom} - w_\mathrm{top}) \zeta ,$$
 
 and the interval is centred on `center` (wrap-aware across the period
 seam).  The remainder of every slice is left as `BACKGROUND`, so you fill
@@ -326,14 +326,14 @@ Build a 1-D [`RCWAStack`](Function-Reference-RCWA) by **exact-boundary
 pixelation** at `n_x` samples per period.  Unlike the PMM path, RCWA
 layers hold *values*, not keys, so **`materials` must resolve every key**
 (it has no default).  Sample points sit at cell centres,
-$x_i = (i + \tfrac{1}{2})\,\Lambda / n_x$, and each is assigned the
+$x_i = (i + \tfrac{1}{2}) \Lambda / n_x$, and each is assigned the
 permittivity of the interval it lands in — so a boundary always falls
 between two samples, never on one (the "exact-boundary" part: the cut is
 honoured at the half-pixel, no straddling).
 
 It is **anisotropic-tensor aware**: a band containing *any* $(3,3)$ tensor
 material is pixelated into an `eps_tensor_cell` (scalar materials in that
-band are promoted to $\varepsilon\,\mathbf{I}_3$); scalar-only bands keep
+band are promoted to $\varepsilon \mathbf{I}_3$); scalar-only bands keep
 the lighter `eps_cell` path.  Each material must be a scalar or a $(3,3)$
 tensor — anything else raises `ValueError`.  A leftover `BACKGROUND` also
 raises (fill first).
@@ -448,10 +448,10 @@ Both families are shifted-Jacobi polynomials in $x = u^2$ over $[0, 1]$,
 differing only in the orthogonality weight:
 
 $$
-\int_0^1 Q_m(x)\, Q_n(x)\, w(x)\, dx = \delta_{mn},
+\int_0^1 Q_m(x) Q_n(x) w(x) dx = \delta_{mn},
 \qquad
 \begin{cases}
-w(x) = x\,(1 - x) & \text{(Q-bfs, shifted Jacobi } P_m^{(1,1)}) \\[2pt]
+w(x) = x (1 - x) & \text{(Q-bfs, shifted Jacobi } P_m^{(1,1)}) \\[2pt]
 w(x) = x^2 & \text{(Q-con, shifted Jacobi } P_m^{(0,2)})
 \end{cases}
 $$
@@ -473,17 +473,17 @@ slow surface whose departure from the best-fit sphere you want to dial in
 orthogonally):
 
 $$
-z(r) = z_\mathrm{bfs}(r) + u^2\,(1 - u^2)\sum_{m=0}^{M} a_m\, Q_m^\mathrm{bfs}(u^2),
+z(r) = z_\mathrm{bfs}(r) + u^2 (1 - u^2)\sum_{m=0}^{M} a_m Q_m^\mathrm{bfs}(u^2),
 \qquad u = \frac{r}{r_\mathrm{max}},
 $$
 
 where the best-fit sphere is
-$z_\mathrm{bfs}(r) = \dfrac{c\,r^2}{1 + \sqrt{1 - c^2 r^2}}$ with curvature
+$z_\mathrm{bfs}(r) = \dfrac{c r^2}{1 + \sqrt{1 - c^2 r^2}}$ with curvature
 $c = 1/\texttt{radius}$, and the $Q_m^\mathrm{bfs}$ are evaluated by the
 shifted-Jacobi $(\alpha, \beta) = (1, 1)$ three-term recurrence (Forbes
 2010 §3.2).  The orthonormality convention is
 
-$$\int_0^1 Q_m^\mathrm{bfs}(u^2)\, Q_n^\mathrm{bfs}(u^2)\, u^2\,(1 - u^2)\, d(u^2) = \delta_{mn}.$$
+$$\int_0^1 Q_m^\mathrm{bfs}(u^2) Q_n^\mathrm{bfs}(u^2) u^2 (1 - u^2) d(u^2) = \delta_{mn}.$$
 
 **Parameters**
 
@@ -511,7 +511,7 @@ $$\int_0^1 Q_m^\mathrm{bfs}(u^2)\, Q_n^\mathrm{bfs}(u^2)\, u^2\,(1 - u^2)\, d(u^
 > pixels with $r > r_\mathrm{max}$ have their freeform departure zeroed.
 > The `norm_x` / `norm_y` box is a *secondary* rectangular clip; a pixel
 > must lie inside **both** $r \le r_\mathrm{max}$ **and**
-> $|x| \le \texttt{norm\_x}$ *and* $|y| \le \texttt{norm\_y}$ to receive a
+> $|x| \le \mathrm{norm}_x$ *and* $|y| \le \mathrm{norm}_y$ to receive a
 > non-zero departure.  The default `1.0 m` box is deliberately
 > non-restrictive so the radial clip dominates when you care only about
 > the Forbes domain.  A negative or zero `norm_x` / `norm_y` raises
@@ -544,17 +544,17 @@ already carries a meaningful conic constant and you want the departure
 *from that conic* to be the orthogonal dials:
 
 $$
-z(r) = z_\mathrm{conic}(r) + u^4 \sum_{m=0}^{M} a_m\, Q_m^\mathrm{con}(u^2),
+z(r) = z_\mathrm{conic}(r) + u^4 \sum_{m=0}^{M} a_m Q_m^\mathrm{con}(u^2),
 \qquad u = \frac{r}{r_\mathrm{max}},
 $$
 
 where the base conic is
-$z_\mathrm{conic}(r) = \dfrac{c\,r^2}{1 + \sqrt{1 - (1 + k)\,c^2 r^2}}$
+$z_\mathrm{conic}(r) = \dfrac{c r^2}{1 + \sqrt{1 - (1 + k) c^2 r^2}}$
 with $c = 1/\texttt{radius}$ and conic constant $k = \texttt{conic}$, and the
 $Q_m^\mathrm{con}$ use the shifted-Jacobi $(\alpha, \beta) = (0, 2)$
 recurrence (Forbes 2010 §3.1).  The orthonormality convention is
 
-$$\int_0^1 Q_m^\mathrm{con}(u^2)\, Q_n^\mathrm{con}(u^2)\, u^4\, d(u^2) = \delta_{mn}.$$
+$$\int_0^1 Q_m^\mathrm{con}(u^2) Q_n^\mathrm{con}(u^2) u^4 d(u^2) = \delta_{mn}.$$
 
 The two differences from Q-bfs: a **non-zero conic** enters the base sag,
 and the series prefactor is $u^4$ (not $u^2(1 - u^2)$).

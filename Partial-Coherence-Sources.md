@@ -59,7 +59,7 @@ physically observable quantity — the time-averaged intensity — is the
 *ensemble average of the per-realisation intensities*:
 
 $$
-I_\mathrm{partial}(\mathbf{r}) = \big\langle\,|E_k(\mathbf{r})|^2\,\big\rangle_k .
+I_\mathrm{partial}(\mathbf{r}) = \big\langle |E_k(\mathbf{r})|^2 \big\rangle_k .
 $$
 
 This is the canonical Wolf result for a Schell-model source (Goodman,
@@ -93,10 +93,10 @@ envelope times a *shift-invariant* complex coherence kernel that depends
 only on the separation $\mathbf{r}_1 - \mathbf{r}_2$:
 
 $$
-J(\mathbf{r}_1, \mathbf{r}_2) = \sqrt{I(\mathbf{r}_1)\,I(\mathbf{r}_2)} 
+J(\mathbf{r}_1, \mathbf{r}_2) = \sqrt{I(\mathbf{r}_1) I(\mathbf{r}_2)} 
 \mu(\mathbf{r}_1 - \mathbf{r}_2),
 \qquad
-\mu(\Delta\mathbf{r}) = \exp\!\left(-\frac{|\Delta\mathbf{r}|^2}{2\,\sigma_g^2}\right).
+\mu(\Delta\mathbf{r}) = \exp\left(-\frac{|\Delta\mathbf{r}|^2}{2 \sigma_g^2}\right).
 $$
 
 The three factories below all synthesise an ensemble whose empirical
@@ -268,7 +268,7 @@ predictable, everywhere"; for thermal light it falls off as the two
 points separate beyond the coherence length.  Formally,
 
 $$
-J(\mathbf{r}_1, \mathbf{r}_2) = \big\langle E(\mathbf{r}_1)\,E^*(\mathbf{r}_2)\big\rangle ,
+J(\mathbf{r}_1, \mathbf{r}_2) = \big\langle E(\mathbf{r}_1) E^*(\mathbf{r}_2)\big\rangle ,
 $$
 
 a Hermitian, positive-semidefinite two-point correlation.  Its diagonal
@@ -276,7 +276,7 @@ is the intensity, $I(\mathbf{r}) = J(\mathbf{r}, \mathbf{r})$, and its
 normalised form is the **complex coherence factor**
 
 $$
-\mu(\mathbf{r}_1, \mathbf{r}_2) = \frac{J(\mathbf{r}_1, \mathbf{r}_2)}{\sqrt{I(\mathbf{r}_1)\,I(\mathbf{r}_2)}},
+\mu(\mathbf{r}_1, \mathbf{r}_2) = \frac{J(\mathbf{r}_1, \mathbf{r}_2)}{\sqrt{I(\mathbf{r}_1) I(\mathbf{r}_2)}},
 \qquad 0 \le |\mu| \le 1,
 $$
 
@@ -302,7 +302,7 @@ MCF is an $(N_\mathrm{pix} \times N_\mathrm{pix})$ matrix and grows as the
 - **Dense (`J_full`)** — used when $N_y N_x \le$ `max_full_N`²
   (default `max_full_N=64`, i.e. up to $64\times64$ grids).  Stores the
   full $(N_\mathrm{pix} \times N_\mathrm{pix})$ matrix
-  $J = \tfrac{1}{n_r}\,E_\mathrm{mat}^{\mathsf H} E_\mathrm{mat}$
+  $J = \tfrac{1}{n_r} E_\mathrm{mat}^{\mathsf H} E_\mathrm{mat}$
   (Hermitian, positive-semidefinite).  Exact — every two-point query
   reads the matrix directly.
 - **Modal (coherent-mode / Karhunen–Loève)** — used above that size.
@@ -330,7 +330,7 @@ partially-coherent field can be written as an *incoherent* sum of a
 discrete set of mutually-orthogonal *coherent* modes,
 
 $$
-J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_{k} \lambda_k\,\psi_k(\mathbf{r}_1)\,\psi_k^*(\mathbf{r}_2),
+J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_{k} \lambda_k \psi_k(\mathbf{r}_1) \psi_k^*(\mathbf{r}_2),
 $$
 
 where the $\psi_k$ are orthonormal modes and the $\lambda_k \ge 0$ are
@@ -344,7 +344,7 @@ energy across many modes.
 
 - **`intensity() -> ndarray (Ny, Nx)`** — the diagonal
   $I(\mathbf{r}) = J(\mathbf{r}, \mathbf{r})$.  In modal form this is
-  $\sum_k \lambda_k\,|\psi_k(\mathbf{r})|^2$; in dense form it is
+  $\sum_k \lambda_k |\psi_k(\mathbf{r})|^2$; in dense form it is
   `diag(J_full)` reshaped.
 - **`coherence_at(ix1, iy1, ix2, iy2) -> complex`** — the complex
   coherence factor $\mu(\mathbf{r}_1, \mathbf{r}_2)$ between two grid
@@ -500,7 +500,7 @@ Compute the mutual coherence function $\Gamma$ from an ensemble of field
 realisations along the central row ($y = 0$), for all pairs $(x_1, x_2)$:
 
 $$
-\Gamma(x_1, x_2) = \big\langle E(x_1)\,E^*(x_2)\big\rangle .
+\Gamma(x_1, x_2) = \big\langle E(x_1) E^*(x_2)\big\rangle .
 $$
 
 **Parameters** — `fields` *(sequence of `(Ny, Nx)` complex arrays)*, the
@@ -540,7 +540,7 @@ condenser cone, weighted by an obliquity (uniform-radiance / Lambertian)
 $\cos\theta$ factor and normalised by the total weight:
 
 $$
-I_\mathrm{image}(\mathbf{r}) = \frac{\sum_{\theta} \cos\theta\,\big|\,\mathcal{L}\{E_\mathrm{obj}\,e^{i k(\sin\theta_x\,x + \sin\theta_y\,y)}\}\,\big|^2}{\sum_{\theta} \cos\theta},
+I_\mathrm{image}(\mathbf{r}) = \frac{\sum_{\theta} \cos\theta \big| \mathcal{L}\lbrace E_\mathrm{obj} e^{i k(\sin\theta_x x + \sin\theta_y y)}\rbrace \big|^2}{\sum_{\theta} \cos\theta},
 $$
 
 where $\mathcal{L}$ is propagation through the lens prescription (via
@@ -579,7 +579,7 @@ per-angle weights.  Each direction contributes a coherent sub-image and
 the weighted incoherent sum is the result:
 
 $$
-I_\mathrm{image}(\mathbf{r}) = \sum_i w_i\,\big|\,\mathcal{L}\{E_\mathrm{obj}\,e^{i k(\sin a_{x,i}\,x + \sin a_{y,i}\,y)}\}\,\big|^2,
+I_\mathrm{image}(\mathbf{r}) = \sum_i w_i \big| \mathcal{L}\lbrace E_\mathrm{obj} e^{i k(\sin a_{x,i} x + \sin a_{y,i} y)}\rbrace \big|^2,
 \qquad \textstyle\sum_i w_i = 1.
 $$
 
@@ -618,25 +618,25 @@ I = la.extended_source_image(
 
 LumenAiry keeps the $e^{-i\omega t}$ time convention (see
 [[Theory-and-Conventions]]).  The temporal coherence function is then
-$\Gamma(\tau) = \langle E(t)\,E^*(t + \tau)\rangle$, whose Fourier
+$\Gamma(\tau) = \langle E(t) E^*(t + \tau)\rangle$, whose Fourier
 transform is the (real, non-negative) power spectrum — consistent with
 $\Gamma(\tau) \sim e^{+i\omega\tau}$ for a quasi-monochromatic field.
 Both spatial-correlation builders enforce the matching ordering on the
 *spatial* MCF:
 
 $$
-J(\mathbf{r}_1, \mathbf{r}_2) = \big\langle E(\mathbf{r}_1)\,E^*(\mathbf{r}_2)\big\rangle ,
+J(\mathbf{r}_1, \mathbf{r}_2) = \big\langle E(\mathbf{r}_1) E^*(\mathbf{r}_2)\big\rangle ,
 \qquad
-\Gamma(x_1, x_2) = \big\langle E(x_1)\,E^*(x_2)\big\rangle ,
+\Gamma(x_1, x_2) = \big\langle E(x_1) E^*(x_2)\big\rangle ,
 $$
 
 i.e. the **first** argument is un-conjugated and the **second** is
 conjugated.  `mutual_coherence` builds $\Gamma = \tfrac{1}{n}\,
 \text{rows}^{\mathsf T}\,\text{rows}^*$, which realises exactly this
-ordering ($\Gamma_{ij} = \langle E(x_i)\,E^*(x_j)\rangle$).  Note that
+ordering ($\Gamma_{ij} = \langle E(x_i) E^*(x_j)\rangle$).  Note that
 `PartialCoherenceMCF.from_ensemble` builds
-$J = \tfrac{1}{n_r}\,E_\mathrm{mat}^{\mathsf H} E_\mathrm{mat}$, i.e.
-$J_{ab} = \langle E^*(\mathbf{r}_a)\,E(\mathbf{r}_b)\rangle$ — the
+$J = \tfrac{1}{n_r} E_\mathrm{mat}^{\mathsf H} E_\mathrm{mat}$, i.e.
+$J_{ab} = \langle E^*(\mathbf{r}_a) E(\mathbf{r}_b)\rangle$ — the
 **conjugate transpose** of the convention above (first argument
 conjugated).  This matters only for *phase-sensitive* consumers (the
 argument of $\mu$, Wolf–Mandel imaging): $J$ and $\Gamma$ carry the
@@ -675,7 +675,7 @@ The LED model returns a **uniform-intensity disk** of the given
   `extended_source_image` defaults every angle to **unit weight** — so
   this models a uniform-*radiance* disk in angle, **not** a true
   Lambertian ($I \propto \cos\theta$) emitter.  For a Lambertian profile,
-  weight each returned angle by $\cos\!\big(\sqrt{a_x^2 + a_y^2}\big)$ in
+  weight each returned angle by $\cos\big(\sqrt{a_x^2 + a_y^2}\big)$ in
   the downstream `source_weights`.  (`koehler_image`, by contrast, *does*
   apply a $\cos\theta$ obliquity weight internally.)
 

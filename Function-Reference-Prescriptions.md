@@ -192,8 +192,8 @@ Anamorphic biconic / toroidal singlet: each surface has independent
 x- and y-axis radii and conics.
 
 $$
-z(x,y) = \frac{C_x\, x^2}{1+\sqrt{1-(1+K_x)\,C_x^2\, x^2}}
- + \frac{C_y\, y^2}{1+\sqrt{1-(1+K_y)\,C_y^2\, y^2}}
+z(x,y) = \frac{C_x x^2}{1+\sqrt{1-(1+K_x) C_x^2 x^2}}
+ + \frac{C_y y^2}{1+\sqrt{1-(1+K_y) C_y^2 y^2}}
 $$
 
 with curvature $C = 1/R$ and conic constant $K$ on each axis.
@@ -258,7 +258,7 @@ axis by $\alpha$, where $\tan\alpha = \mathrm{d}z/\mathrm{d}r =
 r/(2f)$.  Solving for the radial offset of the OAP centre on the
 parent paraboloid gives the **decenter**
 
-$$h = 2f\,\tan\alpha.$$
+$$h = 2f \tan\alpha.$$
 
 > **The one convention gotcha — `alpha` is HALF the catalog
 > angle.**  By the law of reflection, a collimated chief ray
@@ -279,7 +279,7 @@ $$h = 2f\,\tan\alpha.$$
 > which applies a proper coordinate-frame rotation).  The paraxial
 > `apply_real_lens`
 > reads that tilt as a small-angle *linear sag ramp*
-> ($\text{tilt}_x\,x + \text{tilt}_y\,y$), which diverges badly at
+> ($\text{tilt}_x x + \text{tilt}_y y$), which diverges badly at
 > OAP-scale fold angles (≈2 % error at 15°, ≈27 % at 45°,
 > divergent at 90°) and gives a **silently-wrong OPD**.  Use
 > `apply_real_lens_traced` (or `apply_real_lens_traced_jax`) for
@@ -632,7 +632,7 @@ The function scales:
   one that keeps each sag term growing in lockstep with the rest
   of the geometry: when $h \to \text{factor}\cdot h$, the term
   $A_n h^n$ picks up $\text{factor}^n$, so dividing $A_n$ by
-  $\text{factor}^{\,n-1}$ leaves a single net factor of
+  $\text{factor}^{ n-1}$ leaves a single net factor of
   $\text{factor}$ — exactly how every other length (radii,
   thicknesses) scales.
 

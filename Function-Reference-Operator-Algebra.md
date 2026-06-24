@@ -79,7 +79,7 @@ LumenAiry,
 
 $$
 A * B \equiv \text{"apply } B \text{ first, then } A\text{"},
-\qquad (A * B).\mathtt{abcd} = A.\mathtt{abcd}\,@\,B.\mathtt{abcd},
+\qquad (A * B).\mathtt{abcd} = A.\mathtt{abcd} @ B.\mathtt{abcd},
 $$
 
 and the field-application order is $A(B(\text{field}))$.  So you write
@@ -299,7 +299,7 @@ focal length.
 **Convention.**  Delegates the field step to
 [`apply_thin_lens`](Function-Reference-Lenses#apply_thin_lens) with
 `lens_model='paraxial'` — the closed-form quadratic phase
-$\phi = -\tfrac{k}{2f}\,r^2$ that *exactly matches the ABCD*.  This is
+$\phi = -\tfrac{k}{2f} r^2$ that *exactly matches the ABCD*.  This is
 deliberately paraxial-only.  For nonparaxial / aplanatic / decentered
 lens models, drop out of the algebra and call `apply_real_lens` (or
 `apply_thin_lens` with another `lens_model`) between `FreeSpace`
@@ -385,10 +385,10 @@ $0 < a < 1$.
 
 **What it does to the grid.**  On a fixed-$N$ grid the application is a
 *unitary rescale*: field values are multiplied by
-$\sqrt{a_x\,a_y}$ and the announced pitch contracts,
+$\sqrt{a_x a_y}$ and the announced pitch contracts,
 
 $$
-\mathtt{new\_dx} = dx / a_x, \qquad \mathtt{new\_dy} = dy / a_y,
+dx_\mathrm{new} = dx / a_x, \qquad dy_\mathrm{new} = dy / a_y,
 $$
 
 so total power is conserved,
@@ -518,7 +518,7 @@ cascade it with a hard `Aperture` for a hard-soft combination.  The
 transmission is
 
 $$
-T(r) = \exp\!\left(-\frac{r^2}{2\sigma^2}\right).
+T(r) = \exp\left(-\frac{r^2}{2\sigma^2}\right).
 $$
 
 **Parameters.**

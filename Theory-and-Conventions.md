@@ -33,7 +33,7 @@ electrical-engineering $e^{+i\omega t}$).  Practical consequences:
   $e^{-ikr^2/(2f)}$ (note the **negative** exponent — opposite
   to the EE convention).
 - A right-handed circularly polarized field is $(1, +i)/\sqrt{2}$,
-  paired with Stokes $V = -2\,\mathrm{Im}\langle E_x E_y^*\rangle > 0$
+  paired with Stokes $V = -2 \mathrm{Im}\langle E_x E_y^*\rangle > 0$
   for RHC.  This is the **physics / source-frame** convention
   (looking along $+z$ from source to receiver); the IEEE /
   antenna convention swaps the Jones-vector sign and the
@@ -79,7 +79,7 @@ evaluated at the wavelength you pass — do not pre-multiply.
 The wave-propagation workhorse.  Given the input field `E(x, y; z=0)`
 and propagation distance `z`, the propagated field is
 
-$$E(x, y; z) = \mathcal{F}^{-1} \big\{ \tilde{E}(k_x, k_y) \cdot H(k_x, k_y; z) \big\}$$
+$$E(x, y; z) = \mathcal{F}^{-1} \big\lbrace \tilde{E}(k_x, k_y) \cdot H(k_x, k_y; z) \big\rbrace$$
 
 with the **exact** transfer function
 
@@ -164,22 +164,22 @@ Three flavours of real-lens application live in
 Each refracting surface is modelled as a thin phase screen.  The
 optical path difference added by the surface sag is
 
-$$\mathrm{OPD}(x, y) = (n_2 - n_1)\,\mathrm{sag}(x, y)$$
+$$\mathrm{OPD}(x, y) = (n_2 - n_1) \mathrm{sag}(x, y)$$
 
 and the library applies it as the phase screen
-$\exp\!\big(-i\,k_0\,\mathrm{OPD}\big)$, i.e.
+$\exp\big(-i k_0 \mathrm{OPD}\big)$, i.e.
 
-$$\Delta\phi(x, y) = -(n_2 - n_1)\,\frac{2\pi}{\lambda}\,\mathrm{sag}(x, y).$$
+$$\Delta\phi(x, y) = -(n_2 - n_1) \frac{2\pi}{\lambda} \mathrm{sag}(x, y).$$
 
 The **minus sign is load-bearing**: under $e^{-i\omega t}$ / $e^{+ikz}$,
 thicker glass must *retard* the wavefront, so more sag means *more
 negative* phase.  This matches the canonical lens-phase row of `CONVENTIONS.md` §7
-($\phi = -k\,n_\mathrm{substrate}\,\mathrm{sag}$) and the `E * exp(-1j * k0 * opd)` screen in
+($\phi = -k n_\mathrm{substrate} \mathrm{sag}$) and the `E * exp(-1j * k0 * opd)` screen in
 the kernel.
 
 With `slant_correction=True` the OPD becomes the slant-corrected form
 
-$$\mathrm{OPD}(x, y) = n_2\,\frac{\mathrm{sag}(x, y)}{\cos\theta_t} - n_1\,\frac{\mathrm{sag}(x, y)}{\cos\theta_i},$$
+$$\mathrm{OPD}(x, y) = n_2 \frac{\mathrm{sag}(x, y)}{\cos\theta_t} - n_1 \frac{\mathrm{sag}(x, y)}{\cos\theta_i},$$
 
 where $\theta_i,\theta_t$ are the local incidence/refraction angles
 (reducing to the paraxial form at normal incidence).
@@ -194,7 +194,7 @@ formula misses).
 Two opt-in physical refinements are available: `fresnel=True`
 multiplies by the s/p-averaged Fresnel transmission amplitude at each
 interface (unpolarized power coefficient), and `absorption=True`
-applies bulk attenuation $e^{-2\pi\kappa\,\mathrm{thickness}/\lambda}$ using the imaginary
+applies bulk attenuation $e^{-2\pi\kappa \mathrm{thickness}/\lambda}$ using the imaginary
 part of the complex glass index (the $n + i\kappa$, $\kappa > 0$ = absorption
 convention; see §6).
 
@@ -273,7 +273,7 @@ n_si_complex  = lm.get_glass_index_complex('Si', wavelength=1550e-9)  # n + iκ
 
 `get_glass_index_complex` returns $n + i\kappa$ with $\kappa > 0$ for an
 absorbing (passive) medium; use the imaginary part for bulk attenuation
-as $e^{-2\pi\kappa\,\mathrm{thickness}/\lambda}$ (this is the convention `apply_real_lens`
+as $e^{-2\pi\kappa \mathrm{thickness}/\lambda}$ (this is the convention `apply_real_lens`
 uses with `absorption=True`, §5).
 
 Helpers worth knowing, all top-level:
@@ -316,16 +316,16 @@ The Stokes parameters use the ordering
 $e^{-i\omega t}$ time-harmonic convention with RHC Jones vector
 $(1, +i)/\sqrt{2}$, the consistent Stokes-V definition is
 
-$$S_3 = V = -2 \, \mathrm{Im}\langle E_x E_y^* \rangle,$$
+$$S_3 = V = -2 \mathrm{Im}\langle E_x E_y^* \rangle,$$
 
 which gives $V > 0$ for RHC.
 
 **Waveplate phase — an intentional decoupling.**  A waveplate's *slow*
-axis applies $\exp(-i\,\delta)$ for retardance $\delta$ (the slow axis
+axis applies $\exp(-i \delta)$ for retardance $\delta$ (the slow axis
 is *delayed* under $e^{-i\omega t}$).  This sign is deliberately
-**decoupled** from the propagator's $e^{+ik\,\mathrm{OPL}}$ and is
+**decoupled** from the propagator's $e^{+ik \mathrm{OPL}}$ and is
 regression-pinned (CONVENTIONS.md §7, "Waveplate slow-axis phase"): the
-waveplate sign and the $S_3 = -2\,\mathrm{Im}\langle E_x E_y^*\rangle$
+waveplate sign and the $S_3 = -2 \mathrm{Im}\langle E_x E_y^*\rangle$
 definition above are *mutually consistent*, so a closed Jones pipeline
 gives correct intensities.  If the two signs look inconsistent in
 isolation, that is by design — do not "fix" one without the other.
@@ -346,11 +346,11 @@ with data from another tool.
 
 | | Time convention | RHCP Jones | Stokes $V$ | $V > 0$ means |
 |---|---|---|---|---|
-| **LumenAiry** | $e^{-i\omega t}$ | $(1, +i)/\sqrt{2}$ | $-2\,\mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
-| **Born & Wolf, Hecht** (physics optics) | $e^{-i\omega t}$ | $(1, -i)/\sqrt{2}$ | $+2\,\mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
-| **IEEE / antennas / RF** | $e^{+j\omega t}$ | $(1, -j)/\sqrt{2}$ | $+2\,\mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
-| **POPPy, HCIPy, prysm** | $e^{-i\omega t}$ | $(1, -i)/\sqrt{2}$ | $+2\,\mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
-| **Zemax** | $e^{-i\omega t}$ | $(1, +i)/\sqrt{2}$ | $-2\,\mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
+| **LumenAiry** | $e^{-i\omega t}$ | $(1, +i)/\sqrt{2}$ | $-2 \mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
+| **Born & Wolf, Hecht** (physics optics) | $e^{-i\omega t}$ | $(1, -i)/\sqrt{2}$ | $+2 \mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
+| **IEEE / antennas / RF** | $e^{+j\omega t}$ | $(1, -j)/\sqrt{2}$ | $+2 \mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
+| **POPPy, HCIPy, prysm** | $e^{-i\omega t}$ | $(1, -i)/\sqrt{2}$ | $+2 \mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
+| **Zemax** | $e^{-i\omega t}$ | $(1, +i)/\sqrt{2}$ | $-2 \mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
 
 LumenAiry's row matches Zemax (the "source-frame" optical-design
 convention); the other three optical libraries plus IEEE use the
@@ -429,8 +429,8 @@ higher-level carrier of $(n, \kappa)$ for these solvers.
 the *field inside* the structure (not just far-field efficiencies),
 returning the full vector triple including the longitudinal `Ez`.  The
 1-D and 2-D out-of-plane reconstructions use deliberately *different*
-`Ez` sign conventions (oracle-pinned: 1-D uses $H = +i\,u$, 2-D uses
-$-i\,u$); do not assume they match without consulting
+`Ez` sign conventions (oracle-pinned: 1-D uses $H = +i u$, 2-D uses
+$-i u$); do not assume they match without consulting
 [[Internal-Field-Reconstruction]].
 
 For partially coherent / extended sources feeding these solvers, see
@@ -451,10 +451,10 @@ reference:
 |---|---|---|
 | Time | $e^{-i\omega t}$ | standard physics |
 | Forward propagation | $e^{+i k z}$ | matches the time convention |
-| Lens phase | $\phi = -k\,n_{\text{sub}}\,\mathrm{sag}$ | thicker glass *retards* (§5) |
+| Lens phase | $\phi = -k n_{\text{sub}} \mathrm{sag}$ | thicker glass *retards* (§5) |
 | OPD sign | $\mathrm{OPD} > 0 \Rightarrow$ phase **advance** | wavefront leads the reference sphere |
-| Waveplate slow axis | $\exp(-i\,\delta)$ | slow axis delayed; decoupled from the propagator (§7) |
-| Stokes $V$ | $-2\,\mathrm{Im}\langle E_x E_y^*\rangle$ | $V>0$ = RHCP (§7) |
+| Waveplate slow axis | $\exp(-i \delta)$ | slow axis delayed; decoupled from the propagator (§7) |
+| Stokes $V$ | $-2 \mathrm{Im}\langle E_x E_y^*\rangle$ | $V>0$ = RHCP (§7) |
 | Refractive index | $n + i\kappa,\ \kappa > 0$ | $\kappa>0$ = absorption (§6) |
 | Grating polarization | $s == te$, $p == tm$ | E ⟂ / E ∥ plane of incidence (§9) |
 

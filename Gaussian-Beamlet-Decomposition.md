@@ -44,7 +44,7 @@ so they interfere correctly).
 sense around the local chief ray.  The leading correction is the
 quartic wavefront term beyond the quadratic (Gaussian) curvature:
 the accumulated phase error of a beamlet propagated a distance $z$
-scales like $\dfrac{\pi z}{\lambda}\,\dfrac{\theta_\text{local}^4}{4}$
+scales like $\dfrac{\pi z}{\lambda} \dfrac{\theta_\text{local}^4}{4}$
 — i.e. it grows with the propagation distance measured in Rayleigh
 ranges, and it is evaluated at the small *per-beamlet* angle
 $\theta_\text{local}$ rather than the *global* field angle the ASM
@@ -146,7 +146,7 @@ interfere.
    There is **no linear-system solve and no least-squares fit**:
    each beamlet is assigned a closed-form complex amplitude equal
    to the local field sample times the pixel area over the beamlet
-   normalisation, $A_{ij} = E_\text{in}[i,j]\,\dfrac{\Delta^2}{\pi w_0^2}$
+   normalisation, $A_{ij} = E_\text{in}[i,j] \dfrac{\Delta^2}{\pi w_0^2}$
    (where $\Delta =$ `sample_step * dx` and $w_0 =$ `waist_factor * dx`).
    Returns a `BeamletBundle` with **five** fields:
    `positions`, `directions`, `Q` (the complex beam parameter, the
@@ -175,11 +175,11 @@ interfere.
    `apply_abcd_to_beamlets(bundle, A, B, C, D, wavelength, axial_opl=None)`.
    This takes the four numbers $A, B, C, D$ directly — **not** a
    2×2 matrix object.  Each beamlet's $Q$ transforms as
-   $Q_\text{out} = (C + D\,Q_\text{in})/(A + B\,Q_\text{in})$.
+   $Q_\text{out} = (C + D Q_\text{in})/(A + B Q_\text{in})$.
 
    > **`axial_opl` (absolute-phase piston).**  When supplied, this
    > adds the system's chief-ray axial optical path length as the
-   > phase $e^{+i k_0\,\text{axial\_opl}}$, giving the output an
+   > phase $e^{+i k_0 L_\mathrm{ax}}$, giving the output an
    > *absolute* axial-phase reference.  Without it the field is
    > correct up to an overall constant piston — fine in isolation,
    > but it will **not coherently superpose** with a separately
@@ -232,7 +232,7 @@ overlapping roof shingles that leave no gaps but don't stack ten
 deep.
 
 **Cost scales with the beamlet count.**  More beamlets = finer
-sampling = slower, and the count is $(N/\texttt{sample\_step})^2$.
+sampling = slower, and the count is $(N/s)^2$.
 So halving `sample_step` quadruples both the work and the memory;
 conversely, doubling `sample_step` on a smooth field is a ~4×
 speedup at little accuracy cost.
@@ -310,7 +310,7 @@ refractive leg, ASM across a collimated one). The sibling
 tolerances:
 
 * **Decomposition bookkeeping.** Beamlet count equals
-  $(N/\texttt{sample\_step})^2$ exactly; every beamlet's $Q$ has a
+  $(N/s)^2$ exactly; every beamlet's $Q$ has a
   *negative* imaginary part (the engineering-$Q$ convention).
 * **ABCD evolution.** Free-space propagation changes $Q$; a thin
   lens decrements $\mathrm{Re}(Q)$ by exactly $-1/f$ to relative
@@ -320,10 +320,10 @@ tolerances:
   factor $1/\sqrt{1 + (z/z_R)^2}$ to within **15 %**
   (`waist_factor=2.0`, `sample_step=2`).
 * **GBD vs ASM agreement.** For a collimated Gaussian propagated
-  $0.5\,z_R$, the GBD peak matches the exact
-  `angular_spectrum_propagate` peak to relative error $< 5\%$.
+  $0.5 z_R$, the GBD peak matches the exact
+  `angular_spectrum_propagate` peak to relative error $< 5$%.
 * **Power conservation.** Total power is conserved through
-  free-space GBD to relative error $< 5\%$.
+  free-space GBD to relative error $< 5$%.
 * **Thin-lens focusing.** `propagate_gbd_thin_lens` produces a
   higher peak at the focal plane ($z=f$) than off-focus ($z=2f$).
 * **Through-prescription focus.** GBD through an N-BK7 singlet

@@ -261,9 +261,9 @@ longer wavelengths kick harder.  Each ray's transverse direction
 cosines just have that kick *added* to them:
 
 $$
-L_\text{new} = L + \frac{m_x\,\lambda}{\Lambda_x},
+L_\text{new} = L + \frac{m_x \lambda}{\Lambda_x},
  \qquad
- M_\text{new} = M + \frac{m_y\,\lambda}{\Lambda_y}
+ M_\text{new} = M + \frac{m_y \lambda}{\Lambda_y}
 $$
 
 `N` is recomputed from $L^2 + M^2 + N^2 = 1$.  Orders for which
@@ -697,20 +697,20 @@ form, with the field-curvature DC term written explicitly):
 
 $$
 W(\rho,\theta)
- = \tfrac{1}{8}\,S_1\,\rho^4
- + \tfrac{1}{2}\,S_2\,\rho^3\cos\theta
- + \tfrac{1}{2}\,S_3\,\rho^2\cos^2\theta
- + \tfrac{1}{4}\,S_3\,\rho^2
- + \tfrac{1}{4}\,S_4\,H^2\,\rho^2
- + \tfrac{1}{2}\,S_5\,\rho\cos\theta
+ = \tfrac{1}{8} S_1 \rho^4
+ + \tfrac{1}{2} S_2 \rho^3\cos\theta
+ + \tfrac{1}{2} S_3 \rho^2\cos^2\theta
+ + \tfrac{1}{4} S_3 \rho^2
+ + \tfrac{1}{4} S_4 H^2 \rho^2
+ + \tfrac{1}{2} S_5 \rho\cos\theta
 $$
 
-where $H = n_0\,y_c\,u_m - n_0\,y_m\,u_c$ is the Lagrange invariant
+where $H = n_0 y_c u_m - n_0 y_m u_c$ is the Lagrange invariant
 (computed inside `seidel_coefficients` and carried as the
 `lagrange_invariant` key).  Two details that distinguish this from
 the textbook five-term shorthand:
 
-- **The $\tfrac{1}{4}\,S_3\,\rho^2$ DC term** is the field-curvature
+- **The $\tfrac{1}{4} S_3 \rho^2$ DC term** is the field-curvature
   companion to the astigmatism term: Welford eq. 7.11 writes the
   rotationally-symmetric (defocus-like) part as $\tfrac{1}{4}(S_3 +
   S_4)\,\rho^2$, so the astigmatism coefficient $S_3$ contributes
@@ -720,7 +720,7 @@ the textbook five-term shorthand:
   the field-independent Hopkins Petzval sum (computed from curvatures
   alone), so it is the only term that needs explicit field scaling —
   multiplied by the *Lagrange invariant squared* $H^2$.  $H^2$ equals
-  $f_\text{eff}^2\,\sigma^2$ only in the small-angle, infinite-conjugate
+  $f_\text{eff}^2 \sigma^2$ only in the small-angle, infinite-conjugate
   limit; using $H^2$ keeps it correct for finite-conjugate and
   stop-shifted systems.  S1, S2, S3, S5 already encode their
   field-height powers via the chief-ray heights traced inside
@@ -731,7 +731,7 @@ The field angle for the $H^2$ scaling is read from
 ``seidel_or_totals['field_heights'][field_index]`` (sweep result);
 pass ``field_angle=...`` explicitly when feeding a bare totals dict.
 (If the dict carries `lagrange_invariant`, $H^2$ is taken directly;
-if only `abcd` is present, $H \approx f_\text{eff}\,\sigma$ is
+if only `abcd` is present, $H \approx f_\text{eff} \sigma$ is
 recovered from it; a bare totals dict falls back to $\sigma^2$ with a
 one-time `RuntimeWarning`.)
 

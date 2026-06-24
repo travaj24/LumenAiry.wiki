@@ -276,7 +276,7 @@ $$
 This is the squared, periodic-in-$r^2$ version of a binary
 amplitude grating.  Fourier-decomposing in $r^2$ — see Goodman §7.4
 for the derivation — gives a first-order focal-spot efficiency of
-$1/\pi^2 \approx 10\%$.  The rest of the light goes to higher
+$1/\pi^2 \approx 10$%.  The rest of the light goes to higher
 orders, the $-1$ order (a diverging beam from a virtual focus at
 $-f$), and the zeroth order (an undeflected DC component carrying
 25% of the input).
@@ -294,7 +294,7 @@ $$
 The amplitude blocks are replaced by $\pi$ phase flips, so every
 zone now contributes to the focus instead of half of them.  The
 Fourier coefficient quadruples in magnitude, the efficiency
-quadruples: $4/\pi^2 \approx 40\%$.  This is a Rayleigh–Wood
+quadruples: $4/\pi^2 \approx 40$%.  This is a Rayleigh–Wood
 phase-FZP, the first practical diffractive lens, and the lower
 bound on phase-DOE efficiency.
 
@@ -349,7 +349,7 @@ outer zones are 3 µm wide — pixel-limited.
 Two phase levels recover 40% efficiency.  More phase levels recover
 more.  The **kinoform** (Lesem, Hirsch, & Jordan, 1969) is the
 multi-level generalisation of the binary phase FZP: instead of two
-phases $\{0, \pi\}$, the lens wraps the continuous lens phase
+phases $\lbrace0, \pi\rbrace$, the lens wraps the continuous lens phase
 
 $$
 \phi_\mathrm{lens}(x, y) = -\frac{k}{2f}(x^2 + y^2)
@@ -390,11 +390,11 @@ is why the mask-count mapping appears in the builder guidance below.
 
 | $n_\mathrm{levels}$ | $\eta_1$ | Common name |
 |---|---|---|
-| 2 | $4/\pi^2 \approx 40.5\%$ | Binary-phase FZP |
-| 4 | $\approx 81.1\%$ | Two-mask grayscale |
-| 8 | $\approx 95.0\%$ | Standard etched DOE |
-| 16 | $\approx 98.7\%$ | High-fidelity DOE |
-| 32 | $\approx 99.7\%$ | Photolith-limited |
+| 2 | $4/\pi^2 \approx 40.5$% | Binary-phase FZP |
+| 4 | $\approx 81.1$% | Two-mask grayscale |
+| 8 | $\approx 95.0$% | Standard etched DOE |
+| 16 | $\approx 98.7$% | High-fidelity DOE |
+| 32 | $\approx 99.7$% | Photolith-limited |
 | $\to\infty$ | 100% | Continuous-phase lens |
 
 The continuous-phase limit is a **diffractive lens** that focuses
@@ -446,7 +446,7 @@ In a simulation the choice is purely cost vs fidelity:
   photolithography (2-mask = 4 levels, 3-mask = 8, 4-mask = 16).
 - **`create_fresnel_zone_plate(binary=False)`** — single-mask
   fabrication, X-ray imaging, harmonic-rich beam-shaping where the
-  $\pm 1$ symmetry is wanted.  At $\eta_1 \approx 40\%$ it is the
+  $\pm 1$ symmetry is wanted.  At $\eta_1 \approx 40$% it is the
   baseline a kinoform should be 2x better than.
 - **`create_fresnel_zone_plate(binary=True)`** — the Soret zone
   plate, a teaching aid more than a practical lens.
@@ -484,7 +484,7 @@ $|c_{mn}|$ should be a constant; outside it, $|c_{mn}|$ should be
 small.  Writing the design problem this way
 
 $$
-\text{minimise} \quad \sigma_{|c|}\big(\{c_{mn} : (m, n) \in \text{target}\}\big),
+\text{minimise} \quad \sigma_{|c|}\big(\lbrace c_{mn} : (m, n) \in \text{target}\rbrace\big),
 $$
 
 is a constrained Fourier-coefficient problem: find a unit-modulus
@@ -584,7 +584,7 @@ need amplitude as well as phase.
 ### When to use Dammann vs a simple binary grating
 
 A binary grating ($f = 0.5$, $\phi_r - \phi_g = \pi$) splits a beam
-into the $\pm 1$ orders with $\sim 40\%$ each and a small $\pm 3, \pm 5$ tail.  Two orders, one symmetry: that is all you get from a
+into the $\pm 1$ orders with $\sim 40$% each and a small $\pm 3, \pm 5$ tail.  Two orders, one symmetry: that is all you get from a
 two-phase profile.
 
 A Dammann grating with $N$ phase transitions per period can
@@ -651,7 +651,7 @@ I_far = np.abs(E_far) ** 2
 A converged design at these parameters returns efficiency $\sim 0.83$
 into the 5×5 (i.e. ~83% of the light into the target orders) and
 uniformity $\sim 0.96$ (peak-to-trough ratio across the 25 spots
-better than $\pm 2\%$).  The losses go into the $\pm 3$ and higher
+better than $\pm 2$%).  The losses go into the $\pm 3$ and higher
 sidebands and into the residual zero order.
 
 ### IFTA optimises magnitudes, not phases
@@ -670,7 +670,7 @@ correspondingly different solver.  `makedammann2d` is out of scope.
 ### Phase quantisation as a *design* parameter
 
 `phaselevels=8` returns a phase profile with eight discrete levels
-$\{0, \pi/4, \pi/2, \ldots, 7\pi/4\}$.  Increasing the level count
+$\lbrace0, \pi/4, \pi/2, \ldots, 7\pi/4\rbrace$.  Increasing the level count
 tightens the design's amplitude uniformity at fixed iteration
 budget; it does *not* change simulation correctness.  The
 simulation faithfully renders whatever pattern the design produced,
@@ -1194,7 +1194,7 @@ series — so that $\hat{T}_n[m, m'] = c_{mm'}^{(n)}$.
 **Step 1 — forward FFT.**  Compute
 
 $$
-\hat{T}_n(m_x, m_y) = \mathrm{FFT}_{N\times N}\{T_n(x, y)\}/\sqrt{N \cdot N}.
+\hat{T}_n(m_x, m_y) = \mathrm{FFT}_{N\times N}\lbrace T_n(x, y)\rbrace/\sqrt{N \cdot N}.
 $$
 
 The $1/\sqrt{N\cdot N}$ normalisation makes the transform unitary,
@@ -1223,7 +1223,7 @@ annealing schedule tightens.
 the near field:
 
 $$
-T_n^{ \prime}(x, y) = \mathrm{IFFT}_{N\times N}\{\hat{T}_n^{ \prime}\}\cdot\sqrt{N \cdot N}.
+T_n^{ \prime}(x, y) = \mathrm{IFFT}_{N\times N}\lbrace\hat{T}_n^{ \prime}\rbrace\cdot\sqrt{N \cdot N}.
 $$
 
 **Step 4 — near-field constraint and phase quantisation.**

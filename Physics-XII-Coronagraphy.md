@@ -86,10 +86,10 @@ Direct imaging of unresolved exoplanets requires:
 
 | Target type | Wavelength | Required contrast | Required IWA |
 |---|---|---|---|
-| Hot Jupiter (self-luminous), thermal IR | $\sim 5$ µm | $10^{-5}$ - $10^{-6}$ | 0.1 arcsec ($\sim 10\,\lambda/D$ on a ~10 m telescope) |
-| Young giant planet (reflected light), near-IR | $\sim 1.6$ µm | $10^{-7}$ - $10^{-8}$ | 0.05 arcsec ($\sim 3\,\lambda/D$ on a ~25 m telescope) |
-| Mature Jupiter analog (reflected light), visible | $\sim 0.55$ µm | $10^{-9}$ | 0.1 arcsec ($\sim 3\,\lambda/D$ on a ~3 m telescope) |
-| **Earth-Sun analog** (reflected light), visible | $\sim 0.55$ µm | $10^{-10}$ | 0.05 arcsec ($\sim 3\,\lambda/D$ on a ~7 m telescope) |
+| Hot Jupiter (self-luminous), thermal IR | $\sim 5$ µm | $10^{-5}$ - $10^{-6}$ | 0.1 arcsec ($\sim 10 \lambda/D$ on a ~10 m telescope) |
+| Young giant planet (reflected light), near-IR | $\sim 1.6$ µm | $10^{-7}$ - $10^{-8}$ | 0.05 arcsec ($\sim 3 \lambda/D$ on a ~25 m telescope) |
+| Mature Jupiter analog (reflected light), visible | $\sim 0.55$ µm | $10^{-9}$ | 0.1 arcsec ($\sim 3 \lambda/D$ on a ~3 m telescope) |
+| **Earth-Sun analog** (reflected light), visible | $\sim 0.55$ µm | $10^{-10}$ | 0.05 arcsec ($\sim 3 \lambda/D$ on a ~7 m telescope) |
 
 The inner working angle (IWA) is the smallest angular separation at
 which a planet is detectable.  Closer separations require lower
@@ -182,7 +182,7 @@ outside, illuminated by an on-axis plane wave of unit amplitude.
 The focal-plane field is the Fourier transform of the pupil:
 
 $$
-E_{f}(u, v) = \mathcal{F}\{A\} \left( \frac{u}{\lambda f}, \frac{v}{\lambda f} \right)
+E_{f}(u, v) = \mathcal{F}\lbrace A\rbrace \left( \frac{u}{\lambda f}, \frac{v}{\lambda f} \right)
 $$
 
 For a circular pupil this is the Airy function
@@ -198,14 +198,14 @@ After the occulter the focal-plane field is $E_f \cdot M$.
 Fraunhofer-back-propagating to the Lyot pupil:
 
 $$
-E_{\text{Lyot}}(x, y) = \mathcal{F}^{-1}\{E_f \cdot M\}(x, y) = A(x, y) - \mathcal{F}^{-1}\{E_f \cdot (1 - M)\}(x, y).
+E_{\text{Lyot}}(x, y) = \mathcal{F}^{-1}\lbrace E_f \cdot M\rbrace(x, y) = A(x, y) - \mathcal{F}^{-1}\lbrace E_f \cdot (1 - M)\rbrace(x, y).
 $$
 
 The second term is the **inverse Fourier transform of the blocked
 core**.  Because the blocked core is compact and centred, its
 inverse transform is a smooth function that spreads across the
 entire Lyot pupil.  The key insight: the difference
-$A(x, y) - \mathcal{F}^{-1}\{E_f (1 - M)\}$ is **enriched at the
+$A(x, y) - \mathcal{F}^{-1}\lbrace E_f (1 - M)\rbrace$ is **enriched at the
 pupil edge** — the un-occulted Lyot field is dominated by rim
 diffraction.
 
@@ -373,7 +373,7 @@ Inverse-Fourier-transforming to the Lyot pupil
 ($x = r_p \cos\phi_p, y = r_p \sin\phi_p$):
 
 $$
-E_{\text{Lyot}}(r_p, \phi_p) = \mathcal{F}^{-1}\{E_f e^{i 2 \theta_f}\}(r_p, \phi_p).
+E_{\text{Lyot}}(r_p, \phi_p) = \mathcal{F}^{-1}\lbrace E_f e^{i 2 \theta_f}\rbrace(r_p, \phi_p).
 $$
 
 A standard identity for Fourier transforms in polar coordinates
@@ -433,7 +433,7 @@ intensity throughput convention (row 2).  For a charge-2 vortex this
 reduces to $\alpha^{4}$:
 
 $$
-T_{\text{vortex},\,\ell=2}(\alpha) \approx \left( \frac{\alpha}{\alpha_{\text{IWA}}} \right)^{4}
+T_{\text{vortex}, \ell=2}(\alpha) \approx \left( \frac{\alpha}{\alpha_{\text{IWA}}} \right)^{4}
 $$
 
 For higher even charges the PSF-peak scaling is $\alpha^{2\ell}$
@@ -544,7 +544,7 @@ diagonal area where a planet can hide.
 FQPM transmission, with $(x, y)$ measured from the chief:
 
 $$
-M_{\text{FQPM}}(x, y) = \begin{cases} e^{i \pi} & x\,y < 0 \\ 1 & x\,y \geq 0 \end{cases}
+M_{\text{FQPM}}(x, y) = \begin{cases} e^{i \pi} & x y < 0 \\ 1 & x y \geq 0 \end{cases}
 $$
 
 i.e. a $\pi$ step on the two diagonal quadrants where $x$ and $y$
@@ -553,7 +553,7 @@ $\theta = \mathrm{atan2}(y, x)$ into eight $45^\circ$ octants and
 alternates $0 / \pi$ between adjacent octants:
 
 $$
-M_{\text{8OPM}}(r, \theta) = \exp\!\left(i \pi \cdot \big(\lfloor (\theta + \pi)/(\pi/4) \rfloor \bmod 2\big)\right).
+M_{\text{8OPM}}(r, \theta) = \exp\left(i \pi \cdot \big(\lfloor (\theta + \pi)/(\pi/4) \rfloor \bmod 2\big)\right).
 $$
 
 Both are **unit-magnitude** everywhere (pure phase masks, like the
@@ -766,7 +766,7 @@ centred at $r$.  Four reductions are available
 | Reduction | Formula | Interpretation |
 |---|---|---|
 | `'mean'` | $\frac{1}{N_{\text{ann}}} \sum_p I_p$ | Average contrast — the textbook curve.  Dominated by bright residual speckles when present. |
-| `'median'` | $\text{median}(\{I_p\})$ | Robust against bright speckles; reports the "typical" residual.  Used in survey papers. |
+| `'median'` | $\text{median}(\lbrace I_p\rbrace)$ | Robust against bright speckles; reports the "typical" residual.  Used in survey papers. |
 | `'rms'` | $\sqrt{\frac{1}{N_{\text{ann}}} \sum_p I_p^2}$ | Raw second moment $\sqrt{\langle I^2 \rangle}$.  Includes any non-zero residual *bias* (a static dark-hole floor), so it overstates the noise when the mean is not zero. |
 | `'std'` | $\sqrt{\frac{1}{N_{\text{ann}}} \sum_p (I_p - \langle I \rangle)^2}$ | Mean-subtracted standard deviation — the **true 1-sigma speckle-noise floor**.  This is what to use for detection thresholds (v4.10). |
 
@@ -835,11 +835,11 @@ $N_\star \propto I_{\text{star, peak}}$ shows they are the same
 result.
 
 **Derivation.**  The residual stellar photon count in one resolution
-element at $r$ over time $\tau$ is $N_\star\,C(r)\,\tau$;
+element at $r$ over time $\tau$ is $N_\star C(r) \tau$;
 its shot noise is the square root of that.  A planet signal must
 exceed $n_\sigma$ times the noise:
-$N_\star\,C_{\text{planet}}\,\tau \ge n_\sigma \sqrt{N_\star\,C(r)\,\tau}$,
-giving $C_{\text{planet}} \ge n_\sigma \sqrt{C(r) / (N_\star\,\tau)}$.
+$N_\star C_{\text{planet}} \tau \ge n_\sigma \sqrt{N_\star C(r) \tau}$,
+giving $C_{\text{planet}} \ge n_\sigma \sqrt{C(r) / (N_\star \tau)}$.
 
 Doubling the integration time pushes the detection threshold down
 by $\sqrt{2}$; for an ideal speckle-free coronagraph the limiting

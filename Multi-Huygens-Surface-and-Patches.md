@@ -321,16 +321,16 @@ module exposes three public primitives plus the dataclass:
 
   $$
  \begin{aligned}
- \text{step}_x &= w_x\,(1-\text{overlap}), &
- n_x &= \max\!\bigl(1,\ \lceil W_x/\text{step}_x\rceil\bigr),\\
+ \text{step}_x &= w_x (1-\text{overlap}), &
+ n_x &= \max\bigl(1,\ \lceil W_x/\text{step}_x\rceil\bigr),\\
  x_0 &= -W_x/2 + w_x/2, &
- c_x^{(i)} &= x_0 + i\,\text{step}_x,\quad i=0,\dots,n_x-1,
+ c_x^{(i)} &= x_0 + i \text{step}_x,\quad i=0,\dots,n_x-1,
  \end{aligned}
   $$
 
   with the $y$-axis identical, and `half_widths = (w_x/2, w_y/2)`.
   Worked count: a 1 mm box of 0.3 mm patches at `overlap=0.25` gives
-  $\text{step}=0.3\,(1-0.25)=0.225$ mm, $n=\lceil 1/0.225\rceil=5$ per
+  $\text{step}=0.3 (1-0.25)=0.225$ mm, $n=\lceil 1/0.225\rceil=5$ per
   axis → **5×5 = 25 patches**.
 
 * **`patch_window(x, y, centre, half_widths, *, edge_smoothness=0.1) -> ndarray`**
@@ -348,12 +348,12 @@ module exposes three public primitives plus the dataclass:
 `patch_window` is **not** a full-width $\cos^2$ bump. It is a
 **flat-top of value 1** across the inner region, tapering to 0 only on
 the outer edge. Separably in $x$ and $y$, with
-$\text{inner} = \text{hw}\,(1-\text{edge\_smoothness})$:
+$\text{inner} = \text{hw} (1-s_\mathrm{e})$:
 
 $$
-W_{\text{axis}}(d) = \tfrac12\bigl[\,1+\cos(\pi t)\,\bigr],
+W_{\text{axis}}(d) = \tfrac12\bigl[ 1+\cos(\pi t) \bigr],
 \qquad
-t = \operatorname{clip}\!\left(\frac{d-\text{inner}}{\text{hw}-\text{inner}},\,0,\,1\right),
+t = \operatorname{clip}\left(\frac{d-\text{inner}}{\text{hw}-\text{inner}}, 0, 1\right),
 \qquad d = |x-c_x|,
 $$
 
@@ -375,7 +375,7 @@ cosine carries it down to 0 at the patch edge $|x-c_x|=\text{hw}$.
 every output pixel:
 
 $$
-E_{\text{out}}(x,y) = \frac{\sum_i F_i(x,y)\,W_i(x,y)}{\sum_i W_i(x,y)},
+E_{\text{out}}(x,y) = \frac{\sum_i F_i(x,y) W_i(x,y)}{\sum_i W_i(x,y)},
 $$
 
 with a zero-coverage guard (where `weight_total <= 1e-12` — i.e. a gap
@@ -398,10 +398,10 @@ uniform field is reproduced to $<10^{-6}$ across the centre region.)
 
 The real knob is `patch_overlap` (default `0.25`). Inside
 `propagate_subaperture_asymptotic` the source box is built from it: with
-per-axis patch size $w = 2\cdot\texttt{source\_box\_half}$,
+per-axis patch size $w = 2\cdot b$,
 
 $$
-\text{total source box} = n_{\text{patches}}\cdot w \cdot (1 - \texttt{patch\_overlap}),
+\text{total source box} = n_{\text{patches}}\cdot w \cdot (1 - p_\mathrm{ov}),
 $$
 
 then handed to `patches_for_box(box_size, patch_size, overlap=patch_overlap)`.

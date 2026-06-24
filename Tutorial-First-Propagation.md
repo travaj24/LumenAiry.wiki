@@ -86,7 +86,7 @@ The current signature is
 — a **single** distance `z`, not a list.  Call it once per plane if you
 want to check several distances.  Passing `NA` relaxes the strict
 $dx < \lambda/2$ Nyquist limit to the physically-needed
-$dx < \lambda/(2\,\mathrm{NA})$ — you only need the strict form if you
+$dx < \lambda/(2 \mathrm{NA})$ — you only need the strict form if you
 intend to resolve the full evanescent spectrum.
 
 A failed check is informative on its own; the propagation calls below
@@ -132,12 +132,12 @@ second-moment width, the ISO 11146 standard for non-Gaussian beam
 diameter.
 
 The expected D4σ for a Gaussian with $w_0 = 1$ mm is
-$D4\sigma = 2 w_0 = 2.0$ mm — not $\sqrt{2}\,w_0$.  (Numerically: the
+$D4\sigma = 2 w_0 = 2.0$ mm — not $\sqrt{2} w_0$.  (Numerically: the
 code computes $4\sqrt{\operatorname{Var}}$ of the **intensity**
 distribution.  The intensity $|E|^2 \propto e^{-r^2/\sigma_{\text{field}}^2}$
 is itself a Gaussian with std $\sigma_I = \sigma_{\text{field}}/\sqrt{2}$,
-so $4\sqrt{\operatorname{Var}} = 4\sigma_I = 2\sqrt{2}\,\sigma_{\text{field}}$,
-and since $w_0 = \sqrt{2}\,\sigma_{\text{field}}$ this equals
+so $4\sqrt{\operatorname{Var}} = 4\sigma_I = 2\sqrt{2} \sigma_{\text{field}}$,
+and since $w_0 = \sqrt{2} \sigma_{\text{field}}$ this equals
 $2 w_0$.)  Confirm the print reads 2.000 mm.
 
 `create_gaussian_beam` defaults to `normalize='peak'` (unit **peak
@@ -155,13 +155,13 @@ field — the same convention as `create_hermite_gauss` /
 > | quantity | meaning | relation |
 > |---|---|---|
 > | $\sigma_{\text{field}}$ | std-dev of the **field** amplitude (`sigma` arg) | — |
-> | $w_0$ | waist = $1/e^2$ **intensity** radius = $1/e$ **field-amplitude** radius | $w_0 = \sqrt{2}\,\sigma_{\text{field}}$ |
-> | $D4\sigma$ | ISO second-moment **diameter** | $D4\sigma = 2 w_0 = 2\sqrt{2}\,\sigma_{\text{field}}$ |
+> | $w_0$ | waist = $1/e^2$ **intensity** radius = $1/e$ **field-amplitude** radius | $w_0 = \sqrt{2} \sigma_{\text{field}}$ |
+> | $D4\sigma$ | ISO second-moment **diameter** | $D4\sigma = 2 w_0 = 2\sqrt{2} \sigma_{\text{field}}$ |
 >
 > Note that the $1/e^2$ *intensity* radius and the $1/e$
 > *field-amplitude* radius are the **same** number (both $= w_0$); only
 > the $1/e^2$ *field* radius differs.  For reference, FWHM (intensity)
-> $= \sqrt{2\ln 2}\,w_0 \approx 1.177\,w_0$.  See the
+> $= \sqrt{2\ln 2} w_0 \approx 1.177 w_0$.  See the
 > [[Glossary]] for the full table.
 
 ## 3. Build the lens prescription
@@ -384,9 +384,9 @@ together — Strehl $\ge 0.8$ corresponds to a wavefront wrinkled by no
 more than about $\lambda/14$ RMS ($\approx 0.45$ rad of phase):
 
 $$
-S \approx \exp\!\left(-\sigma_\varphi^2\right),
+S \approx \exp\left(-\sigma_\varphi^2\right),
 \qquad
-\sigma_\varphi = \frac{2\pi}{\lambda}\,\mathrm{RMS}_{\text{WFE}},
+\sigma_\varphi = \frac{2\pi}{\lambda} \mathrm{RMS}_{\text{WFE}},
 \qquad
 S \ge 0.8 \iff \mathrm{RMS}_{\text{WFE}} \le \frac{\lambda}{14}.
 $$

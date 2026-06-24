@@ -68,7 +68,7 @@ A function is then represented by its **values at the nodes**, interpolated
 by Lagrange polynomials $\ell_j$:
 
 $$
-f(x) \approx \sum_{j=0}^{d} f(x_j)\, \ell_j(x),
+f(x) \approx \sum_{j=0}^{d} f(x_j) \ell_j(x),
 \qquad \ell_j(x_i) = \delta_{ij}.
 $$
 
@@ -86,7 +86,7 @@ Lagrange basis function evaluated at every node:
 $$
 \mathbf{D}_{ij} = \ell_j'(x_i),
 \qquad\text{so}\qquad
-f'(x_i) \approx \sum_j \mathbf{D}_{ij}\, f(x_j) .
+f'(x_i) \approx \sum_j \mathbf{D}_{ij} f(x_j) .
 $$
 
 This single matrix is what turns Maxwell's $x$-derivatives into linear
@@ -102,9 +102,9 @@ phase $e^{\pm i k_{z,q} z}$. Take the same TE Helmholtz equation,
 
 $$
 \frac{\partial^2 E_y}{\partial x^2}
-+ k_0^2\, \varepsilon(x)\, E_y
-= -\,\frac{\partial^2 E_y}{\partial z^2}
-= \Big(\frac{k_z}{k_0}\Big)^2 k_0^2\, E_y ,
++ k_0^2 \varepsilon(x) E_y
+= - \frac{\partial^2 E_y}{\partial z^2}
+= \Big(\frac{k_z}{k_0}\Big)^2 k_0^2 E_y ,
 $$
 
 but now discretize the $\partial_x^2$ with the differentiation matrix
@@ -116,7 +116,7 @@ $\mathrm{diag}(\varepsilon_i)$, with no convolution and no inverse-rule
 subtlety, because within a segment $\varepsilon$ is constant:
 
 $$
-\Big( \tfrac{1}{k_0^2}\,\mathbf{D}^{(2)} + \mathrm{diag}(\varepsilon_i) \Big)\,
+\Big( \tfrac{1}{k_0^2} \mathbf{D}^{(2)} + \mathrm{diag}(\varepsilon_i) \Big) 
 \mathbf{w}_q = \Big(\frac{k_{z,q}}{k_0}\Big)^2 \mathbf{w}_q .
 $$
 
@@ -182,7 +182,7 @@ its coordinates** to follow the slant.
 Introduce a sheared coordinate that runs *along* the tilted wall,
 
 $$
-u = x - \tan(\alpha)\, z,
+u = x - \tan(\alpha) z,
 $$
 
 where $\alpha$ is the slant angle. In the $(u, z)$ frame the diagonal wall

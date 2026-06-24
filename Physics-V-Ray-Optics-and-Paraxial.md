@@ -7,7 +7,7 @@
 >
 > Ray direction is parametrised by **direction cosines**
 > $(L, M, N)$ with $L^2 + M^2 + N^2 = 1$.  Optical path length is
-> denoted OPL or OPD interchangeably and accumulated as $\sum_k n_k\, \ell_k$ along the ray
+> denoted OPL or OPD interchangeably and accumulated as $\sum_k n_k \ell_k$ along the ray
 > (the sum of index times geometric path length over each leg $k$).
 
 Ray optics is what wave optics looks like in the limit
@@ -308,9 +308,9 @@ function's heavy-duty uses:
   *after* refraction at surface $i$ via the grating equation
 
 $$
-L_\text{new} = L + \text{order}_x\,\frac{\lambda}{\Lambda_x},
+L_\text{new} = L + \text{order}_x \frac{\lambda}{\Lambda_x},
 \qquad
-M_\text{new} = M + \text{order}_y\,\frac{\lambda}{\Lambda_y},
+M_\text{new} = M + \text{order}_y \frac{\lambda}{\Lambda_y},
 $$
 
   with $N$ recomputed from $L^2 + M^2 + N^2 = 1$.  Orders that turn
@@ -716,10 +716,10 @@ producing field height $h$ on the image side), it reduces to
 $$
 H = y_m u_c = \frac{D}{2} \cdot \frac{h}{f}
  = \frac{D h}{2 f}
- = \frac{h}{2 (f/\#)}
+ = \frac{h}{2 (f/D)}
 $$
 
-where $f/\# = f/D$.  This is the formula `la.optical_invariant`
+where $f/D$ (the f-number).  This is the formula `la.optical_invariant`
 returns.
 
 ### Numerical recipe
@@ -964,7 +964,7 @@ field point.  Two terms are easy to miss but load-bearing:
   Pre-4.11.2 it was silently dropped.
 * The Petzval term carries $H^2$, **not** a bare $\sigma^2$. $H$ is
   the Lagrange invariant ($H = y_m u_c - y_c u_m$, §4); for an object
-  at infinity $H = f_\text{eff}\,\sigma$, so $H^2 = f_\text{eff}^2 \sigma^2$
+  at infinity $H = f_\text{eff} \sigma$, so $H^2 = f_\text{eff}^2 \sigma^2$
   only in the small-angle / infinite-conjugate limit. Using bare
   $\sigma^2$ is dimensionally and numerically wrong -- off by
   $(y_\text{pupil})^2 \approx (D/2)^2$, which for a typical singlet is
@@ -1153,7 +1153,7 @@ the **Hopkins sum** -- the intrinsic field-curvature coefficient,
 *not* multiplied inside the symbol; the expansion does the scaling
 explicitly, and that scaling is $H^2$ (Lagrange invariant squared),
 **not** a bare $\sigma^2$.  For an object at infinity
-$H = f_\text{eff}\,\sigma$, so $H^2 = f_\text{eff}^2 \sigma^2$ in the
+$H = f_\text{eff} \sigma$, so $H^2 = f_\text{eff}^2 \sigma^2$ in the
 small-angle / infinite-conjugate limit only; the bare-$\sigma^2$ form
 is a stale proxy that is off by $\approx (D/2)^2$ and should not be
 used (`seidel_wfe` emits a `RuntimeWarning` if it is forced down that
@@ -1199,7 +1199,7 @@ LumenAiry reports $S_4$ per-surface from the standard Hopkins
 formula
 
 $$
-S_4^{(k)} = -\,\frac{c_k\,(n_2 - n_1)}{n_1 n_2}
+S_4^{(k)} = - \frac{c_k (n_2 - n_1)}{n_1 n_2}
 $$
 
 (with $c_k = 1/R_k$ the surface curvature) -- note the **leading

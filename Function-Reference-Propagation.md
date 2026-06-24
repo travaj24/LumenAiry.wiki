@@ -512,7 +512,7 @@ intensities, giving the canonical Wolf coherence-theory result
 
 $$
 I_\text{partial}(\mathbf{r}) =
-\big\langle\, |E_k(\mathbf{r})|^2 \,\big\rangle_k .
+\big\langle |E_k(\mathbf{r})|^2 \big\rangle_k .
 $$
 
 > **What this physically means.**  A partially-coherent source is
@@ -546,7 +546,7 @@ convolution with the free-space Green's function (Goodman,
 *Introduction to Fourier Optics*, eq. 3-43)
 
 $$
-h(x, y, z) = \frac{1}{2\pi}\,\frac{z}{r^{2}}
+h(x, y, z) = \frac{1}{2\pi} \frac{z}{r^{2}}
  \left(\frac{1}{r} - ik\right) e^{ikr},
 \qquad r = \sqrt{x^{2}+y^{2}+z^{2}}
 $$
@@ -712,7 +712,7 @@ apply_fresnel_curvature(E, dx, wavelength, R, sign=+1, dy=None)
 ```
 
 Multiply (or divide) a Fresnel quadratic phase
-$\exp(i\,\mathrm{sign}\cdot k\,r^{2}/(2R))$ into a field, where
+$\exp(i \mathrm{sign}\cdot k r^{2}/(2R))$ into a field, where
 $r^{2}=x^{2}+y^{2}$ on a chief-centred grid.  This is the
 **inter-library convention bridge**: LumenAiry (and the standard
 Fresnel/ASM family — LightPipes, prysm, diffractio, POPPY, Zemax

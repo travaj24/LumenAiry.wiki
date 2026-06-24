@@ -140,7 +140,7 @@ where $(x', y')$ are coordinates centred on the sub-aperture.  The
 focal-plane intensity is
 
 $$
-I_{\text{focus}}(x_f, y_f) = \left| \mathcal{F}\{E_{\text{lens}}\} \left( \frac{x_f}{\lambda f_{\text{lens}}}, \frac{y_f}{\lambda f_{\text{lens}}} \right) \right|^2
+I_{\text{focus}}(x_f, y_f) = \left| \mathcal{F}\lbrace E_{\text{lens}}\rbrace \left( \frac{x_f}{\lambda f_{\text{lens}}}, \frac{y_f}{\lambda f_{\text{lens}}} \right) \right|^2
 $$
 
 and the **centroid of energy** is
@@ -166,8 +166,8 @@ rest of the loop assumes, and it integrates cleanly into a wavefront
 > **Slope vs. phase-gradient — do not conflate them.**  The SH slope
 > $dW/dx$ $[\text{m/m}]$ is *not* the phase-gradient $d\phi/dx$
 > $[\text{rad/m}]$.  They differ by the wavenumber:
-> $ d\phi/dx = k\, dW/dx $ with $ k = 2\pi/\lambda$, equivalently
-> $ dW/dx = (\lambda/2\pi)\, d\phi/dx$.  At $\lambda = 600$ nm that is
+> $ d\phi/dx = k dW/dx $ with $ k = 2\pi/\lambda$, equivalently
+> $ dW/dx = (\lambda/2\pi) d\phi/dx$.  At $\lambda = 600$ nm that is
 > a factor of $\sim 10^{7}$.  `make_shack_hartmann_wfs` (Section 5.5)
 > calibrates exactly this conversion internally — it measures the SH
 > response on a known phase ramp so that the reconstructor receives
@@ -187,7 +187,7 @@ Three families dominate, in order of increasing complexity:
   $N_{\text{ph}}$ is the photon count.  The exact O(1) prefactor
   depends on the width definition: for shot-noise-limited
   centroiding of a Gaussian spot the textbook result is
-  $\sigma_{\bar{x}}^2 = \theta_{\text{FWHM}}^2 / (8 \ln 2 \cdot N_{\text{ph}}) \approx 0.18\,\theta_{\text{FWHM}}^2 / N_{\text{ph}}$ (Tyler & Fried, JOSA **72**, 804, 1982).  Use
+  $\sigma_{\bar{x}}^2 = \theta_{\text{FWHM}}^2 / (8 \ln 2 \cdot N_{\text{ph}}) \approx 0.18 \theta_{\text{FWHM}}^2 / N_{\text{ph}}$ (Tyler & Fried, JOSA **72**, 804, 1982).  Use
   D4-$\sigma$ rather than FWHM and the prefactor changes to
   $\approx 1/4$ instead of $\approx 1/5.5$.
 - **Quad-cell**: four-pixel detector reads
@@ -408,7 +408,7 @@ The Shack-Hartmann sensor produces $2 N_{\text{lens}}$ slope numbers
 per frame; the DM accepts $N_{\text{act}}$ commands.  The
 reconstructor is the linear operator that bridges them.  The clean
 approach in textbook AO is to project onto a **modal basis**
-$\{Z_k(x, y)\}_{k=1}^{M}$ — typically Zernikes or
+$\lbrace Z_k(x, y)\rbrace_{k=1}^{M}$ — typically Zernikes or
 Karhunen-Loeve eigenmodes of Kolmogorov turbulence — and solve for
 the modal coefficients.  Choices of basis:
 
@@ -747,7 +747,7 @@ la.ao_closed_loop(
   convergence speed.  `gain=0` is an open-loop fallback (no new
   correction from the WFS) — see the joint semantics below.
 - `leak` — leak factor in $[0, 1]$; the control law is
-  $\text{cmd}_{k+1} = (1-\ell)\,\text{cmd}_k + g\cdot\text{fit}(\text{wfs}(\text{residual}_k))$.
+  $\text{cmd}_{k+1} = (1-\ell) \text{cmd}_k + g\cdot\text{fit}(\text{wfs}(\text{residual}_k))$.
   `leak=0` (default) is a pure integrator and reproduces the v5.2.3
   behaviour bit-for-bit.
 - `wavelength` — only used to convert `history['rms_per_iter']`
@@ -770,7 +770,7 @@ intuition is only correct in the *joint* zero limit:
 - `gain=0`, `leak=0`: pure open-loop / frozen DM — the command is left
   untouched, residual stays equal to the input state each iteration.
 - `gain=0`, `leak>0`: WFS ignored, but the leak still decays the
-  existing command, $\text{cmd}_K = (1-\ell)^K\,\text{cmd}_0$.
+  existing command, $\text{cmd}_K = (1-\ell)^K \text{cmd}_0$.
 - `gain>0`, `leak=0`: pure integrator (v5.2.3 behaviour).
 - `gain>0`, `leak>0`: full leaky integrator.
 
@@ -1072,7 +1072,7 @@ For von Karman, pass a finite `L0` (default `np.inf` recovers pure
 Kolmogorov), which caps the **low**-frequency (large-eddy) end.  The
 inner-scale `l0` (default `0.0`; typical 1-10 mm) is its high-frequency
 counterpart: it caps the **small**-eddy end via an exponential rolloff
-$\exp[-(2\pi f\, l_0 / 5.92)^2]$ on the PSD, suppressing structure
+$\exp[-(2\pi f l_0 / 5.92)^2]$ on the PSD, suppressing structure
 finer than $l_0$.  The spectral method has a well-documented bias: the
 lowest spatial frequencies (eddies larger than the grid extent
 $N dx$) are missing, so the structure function falls below the
@@ -1092,7 +1092,7 @@ wavefronts.  The angular distance over which the wavefronts remain
 correlated (the **isoplanatic angle**, $\theta_0$) is
 
 $$
-\theta_0 = \left[ 2.914\, k^2 \int_0^\infty C_n^2(h)\, h^{5/3}\, dh \right]^{-3/5}
+\theta_0 = \left[ 2.914 k^2 \int_0^\infty C_n^2(h) h^{5/3} dh \right]^{-3/5}
 $$
 
 with typical values 1-3 arcsec at $\lambda = 500$ nm.  For wider

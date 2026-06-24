@@ -116,7 +116,7 @@ fit.eval_van_vleck_density(s1x, s1y, s2x, s2y) -> ndarray
 ```
 
 `eval_van_vleck_density` returns the **Van Vleck factor**
-$\sqrt{\lvert \det \partial^2\Phi / \partial s_1\, \partial s_2 \rvert}$
+$\sqrt{\lvert \det \partial^2\Phi / \partial s_1 \partial s_2 \rvert}$
 — the ray-density Jacobian of the HF kernel — computed analytically
 from the polynomial's cross-Hessian (no finite differencing).
 Physically it is the brightness weighting that conserves energy as
@@ -179,7 +179,7 @@ for diffractive surfaces at non-zero orders, no-op for refractive.
 **`object_distance`** *(float, optional)* — axial distance from the
 first surface back to the object (source) plane, in metres.  The
 trace launches rays from a fixed source-plane grid at
-$z = -\texttt{object\_distance}$.  `None` (default) resolves to
+$z = -d_\mathrm{obj}$.  `None` (default) resolves to
 `prescription['object_distance']` if the key is present, else
 `0.0` — i.e. the **source plane sits at the first surface**, *not*
 at infinity.  A single source point therefore always sits at a
@@ -193,15 +193,15 @@ diffractive-order kicks for any DOE / grating element embedded in
 the prescription.  Maps a surface index to
 `(order_x, order_y, period_x, period_y)`; after refraction at that
 surface each ray's direction cosines are shifted by
-$m\,\lambda/\Lambda$ and evanescent orders are killed.  Use it to
+$m \lambda/\Lambda$ and evanescent orders are killed.  Use it to
 pin the LG fit to a single diffraction order of a Dammann splitter
 or thin grating, so the fit's chief-ray landings span that order's
 image-plane footprint.
 
 **`endpoint_anchored`** *(bool, optional, default `False`)* — when
 `True`, the Chebyshev sampling nodes are rescaled so the outermost
-two nodes per axis land exactly at $\pm\,\texttt{box\_half}$ instead
-of just inside (at $\cos(\pi/2N)\cdot\texttt{box\_half}$).  This
+two nodes per axis land exactly at $\pm b_\mathrm{half}$ instead
+of just inside (at $\cos(\pi/2N)\cdot b_\mathrm{half}$).  This
 grazes the training data right to the box edge; the conditioning
 hit is negligible at typical `poly_order` 4–6, but the coefficients
 shift slightly, so it is opt-in to preserve bit-compatibility with
@@ -286,10 +286,10 @@ A vortex mode $(\sigma_x + i\sigma_y)^{|\ell|}\cdot$Laguerre has no
 constant term, so its coefficient cannot be read off at the single
 chief-ray point the way an $\ell = 0$ (piston / defocus / spherical)
 mode can; the code instead samples the propagated field on a
-$\texttt{sigma\_grid\_n} \times \texttt{sigma\_grid\_n}$ grid
+$N_\sigma \times N_\sigma$ grid
 (default 64, accurate to $(p, |\ell|) \sim (3, 3)$) of half-extent
-$\texttt{sigma\_grid\_extent}$ (default $4\,w_o$, capturing
-$> 99.9\%$ of the LG tail) and projects numerically.  All-$\ell = 0$
+$\sigma_\mathrm{ext}$ (default $4 w_o$, capturing
+$> 99.9$% of the LG tail) and projects numerically.  All-$\ell = 0$
 requests use the fast closed-form chief-ray path and ignore both
 kwargs.
 
@@ -318,8 +318,8 @@ $$
 A_{\text{lead}} = 
 \det J \cdot \frac{\pi}{\sqrt{\det M}}
  \cdot G_0
- \cdot e^{\,2\pi i\,\Phi^\star}
- \cdot e^{\,\frac14\, b^{\mathsf T} M^{-1} b} ,
+ \cdot e^{ 2\pi i \Phi^\star}
+ \cdot e^{ \frac14 b^{\mathsf T} M^{-1} b} ,
 $$
 
 where the quantities are evaluated at the envelope-stationary
@@ -332,7 +332,7 @@ $v_2^\star$:
   Maslov branch (see `maslov_tracking`).
 - $b$ is the **linear (drive) vector** of that same exponent, so
   $\delta^\star = \tfrac12 M^{-1} b$ is the small shift of the
-  stationary point and $\tfrac14\,b^{\mathsf T} M^{-1} b$ is the
+  stationary point and $\tfrac14 b^{\mathsf T} M^{-1} b$ is the
   Gaussian completing-the-square term.
 - $G_0$ is the value of the joint source/pupil Gaussian envelope at
   the saddle, $\det J$ the back-map Jacobian factor, and $\Phi^\star$
@@ -455,7 +455,7 @@ The merit summed over `field_points` is
 $$
 \mathcal{M} = \texttt{weight} \sum_{\text{field}} 
 \sum_{\text{targets}} 
-\texttt{target\_weight} \bigl|L_{(p,\,\ell),\,0}\bigr|^2 ,
+w_\mathrm{t} \bigl|L_{(p, \ell), 0}\bigr|^2 ,
 $$
 
 where `target_weight` is the per-channel entry in `targets` and the
@@ -550,9 +550,9 @@ each output point $s_2$ it evaluates
 
 $$
 E_{\mathrm{HF}}(s_2) = 
-\sum_{s_1}\, E_{\mathrm{in}}(s_1)\,
-\sqrt{\bigl\lvert \det \tfrac{\partial^2 \Phi}{\partial s_1\,\partial s_2} \bigr\rvert} 
-e^{\,2\pi i\,\Phi(s_1, s_2)} \mathrm{d}x\,\mathrm{d}y ,
+\sum_{s_1} E_{\mathrm{in}}(s_1) 
+\sqrt{\bigl\lvert \det \tfrac{\partial^2 \Phi}{\partial s_1 \partial s_2} \bigr\rvert} 
+e^{ 2\pi i \Phi(s_1, s_2)} \mathrm{d}x \mathrm{d}y ,
 $$
 
 with the analytic Phi and Van Vleck factor read straight off the

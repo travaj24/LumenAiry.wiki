@@ -250,7 +250,7 @@ $q_\mathrm{code} = \overline{q_\mathrm{phys}}$.  At a waist it takes
 the value
 
 $$
-Q = -\,\frac{i}{z_R} = -\,i\,\frac{\lambda}{\pi w^2}.
+Q = - \frac{i}{z_R} = - i \frac{\lambda}{\pi w^2}.
 $$
 
 This conjugation is load-bearing: under the library's
@@ -258,15 +258,15 @@ $e^{-i\omega t}$ / forward-$e^{+ikz}$ convention the *physical*
 inverse-$q$ is
 
 $$
-\frac{1}{q_\mathrm{phys}} = \frac{1}{R} + i\,\frac{\lambda}{\pi w^2}
+\frac{1}{q_\mathrm{phys}} = \frac{1}{R} + i \frac{\lambda}{\pi w^2}
 \qquad(\text{note the } +i),
 $$
 
 so the reconstruction renders the transverse curvature as
 
 $$
-\exp\!\Bigl(\tfrac{i k \rho^2}{2\,q_\mathrm{phys}}\Bigr)
-= \exp\!\bigl(+\tfrac{1}{2} i\,k\,\overline{Q}\,\rho^2\bigr),
+\exp\Bigl(\tfrac{i k \rho^2}{2 q_\mathrm{phys}}\Bigr)
+= \exp\bigl(+\tfrac{1}{2} i k \overline{Q} \rho^2\bigr),
 $$
 
 i.e. with `conj(Q)` (the v5.4.6 sign fix — using `Q` directly would
@@ -318,7 +318,7 @@ supported.  In the stored **engineering**-$Q$ convention the
 free-space ABCD update is
 
 $$
-Q_\mathrm{new} = \frac{Q}{1 + t\,Q},
+Q_\mathrm{new} = \frac{Q}{1 + t Q},
 $$
 
 **not** the physical-$q$ form $q' = q + t$ (which would contradict
@@ -343,7 +343,7 @@ and both require `wavelength`.  The complex beam parameter
 transforms as
 
 $$
-Q_\mathrm{out} = \frac{C + D\,Q_\mathrm{in}}{A + B\,Q_\mathrm{in}},
+Q_\mathrm{out} = \frac{C + D Q_\mathrm{in}}{A + B Q_\mathrm{in}},
 $$
 
 while the base ray's height $x$ and paraxial slope $u$ map by
@@ -420,7 +420,7 @@ literally and Monte-Carlos it: it launches thousands of random rays
 from the source, lets them re-emit fresh wavelets at each aperture
 or surface, and adds up their complex (phase-carrying) contributions
 at the screen — a courier-with-a-stopwatch picture, where each
-courier carries a phase clock ($e^{ik\,\mathrm{OPL}}$) and you sum
+courier carries a phase clock ($e^{ik \mathrm{OPL}}$) and you sum
 all the clock hands at the destination.  Because it is ray-based it
 copes with hard apertures, cascaded stops, and non-paraxial geometry
 that grid methods choke on — at the cost of $1/\sqrt{N}$ Monte-Carlo
@@ -491,7 +491,7 @@ inside the forward cone (clipped to `cone_half_angle`).  `n_paths`
 is a required keyword (no default); there is no importance-sampling
 mode — for variance reduction use `init_paths_stratified` below.
 The complex weight applies the Kirchhoff weighting
-$E_\mathrm{in}\cdot\cos\theta\cdot dx^2 \cdot \tfrac{1}{i\lambda}\,d\Omega$.
+$E_\mathrm{in}\cdot\cos\theta\cdot dx^2 \cdot \tfrac{1}{i\lambda} d\Omega$.
 
 ### `init_paths_stratified`
 
@@ -527,7 +527,7 @@ propagate_to_plane(
 
 Geometrically advance every alive path to `z_target` along its
 direction vector.  `wavelength` is required (it applies the
-$e^{ik\,\Delta\mathrm{OPL}}$ phase to the weights), and a medium
+$e^{ik \Delta\mathrm{OPL}}$ phase to the weights), and a medium
 index `n_medium` is supported.
 
 ### `apply_aperture_diffraction`
@@ -549,7 +549,7 @@ mask array.  Paths landing outside are killed; **every** surviving
 path re-emits a fresh forward-cone direction as a new secondary
 Huygens source, with the symmetric Kirchhoff obliquity
 $\tfrac{1}{2}(\cos\theta_\mathrm{in} + \cos\theta_\mathrm{out})$ and
-the $\tfrac{1}{i\lambda}\,d\Omega$ prefactor; the OPL accumulator is
+the $\tfrac{1}{i\lambda} d\Omega$ prefactor; the OPL accumulator is
 reset.  This is a genuine re-emission of all survivors, not just an
 edge kick.
 
@@ -648,7 +648,7 @@ counterparts.
 `apply_vector_aperture_diffraction` has a `vector_projection=False`
 flag (v5.4.6): when `True`, it additionally projects the input
 Jones vector onto the new direction's transverse plane,
-$\mathbf{E}_t = \mathbf{E} - (\mathbf{E}\cdot\hat{\boldsymbol{\rho}})\,\hat{\boldsymbol{\rho}}$,
+$\mathbf{E}_t = \mathbf{E} - (\mathbf{E}\cdot\hat{\boldsymbol{\rho}}) \hat{\boldsymbol{\rho}}$,
 dropping the longitudinal component the 2-component bundle can't
 represent.
 
@@ -711,7 +711,7 @@ with rectangular patches of `patch_size = (w_x, w_y)`, adjacent
 patches overlapping by the `overlap` fraction.  `patch_window`
 returns the per-pixel window for **one** patch evaluated on the
 supplied `x, y` grids: it is a **raised-cosine taper** — equal to 1
-inside $|x-c_x| < \mathrm{half\_w}_x\,(1-\texttt{edge\_smoothness})$
+inside $|x-c_x| < \mathrm{hw}_x (1-s_\mathrm{e})$
 and smoothly cosine-tapered to 0 at the patch edge.  There is no
 `kind='hann'/'hamming'/'blackman'/'tukey'` selector and no `alpha`
 — the taper width is set entirely by `edge_smoothness`.
@@ -929,7 +929,7 @@ any coherent propagator and returns the Wolf partial-coherence
 intensity
 
 $$
-I_\mathrm{partial}(\mathbf{r}) = \bigl\langle\,|E_k(\mathbf{r})|^2\,\bigr\rangle_k .
+I_\mathrm{partial}(\mathbf{r}) = \bigl\langle |E_k(\mathbf{r})|^2 \bigr\rangle_k .
 $$
 
 A partially-coherent beam can't be
@@ -1033,18 +1033,18 @@ evaluates the direct Huygens-Fresnel diffraction integral with the
 **Van-Vleck density correction** in the integrand:
 
 $$
-E(s_2) = \int E(s_1)\,
-\sqrt{\left|\det\dfrac{\partial^2 \Phi}{\partial s_1\,\partial s_2}\right|} 
-\exp\!\bigl(2\pi i\,\Phi(s_1, s_2)\bigr)\,d^2 s_1,
+E(s_2) = \int E(s_1) 
+\sqrt{\left|\det\dfrac{\partial^2 \Phi}{\partial s_1 \partial s_2}\right|} 
+\exp\bigl(2\pi i \Phi(s_1, s_2)\bigr) d^2 s_1,
 $$
 
 with $\Phi$ measured **in waves** ($\Phi = \mathrm{OPL}/\lambda$),
 times a global Maslov prefactor $-i$ (the $d=2$ value of
-$(2\pi)^{-d/2}\,i^{-d/2}$, with the $2\pi$ absorbed into the
+$(2\pi)^{-d/2} i^{-d/2}$, with the $2\pi$ absorbed into the
 $e^{2\pi i\Phi}$ phase convention).  The cross-Hessian determinant
 is evaluated by central differences on the supplied callable.  For
 the free-space leg, $\mathrm{OPL} = \sqrt{|s_2 - s_1|^2 + z^2}$, so
-the phase is $\exp(i k\,\mathrm{OPL}) = \exp(2\pi i\,\mathrm{OPL}/\lambda)$,
+the phase is $\exp(i k \mathrm{OPL}) = \exp(2\pi i \mathrm{OPL}/\lambda)$,
 matching the RS kernel that `propagate_huygens_fresnel_freespace`
 delegates to.
 
@@ -1124,20 +1124,20 @@ good enough.
 The integral (Richards & Wolf 1959, Eq. 3.7) is
 
 $$
-\mathbf{E}(P) = -\,\frac{i k f}{2\pi}\,e^{+ikf}
-\int\!\!\int \mathbf{E}_{\inf}ty(\theta,\phi)\,
-e^{\,i\mathbf{k}\cdot\mathbf{r}}\,\sin\theta d\theta\,d\phi,
+\mathbf{E}(P) = - \frac{i k f}{2\pi} e^{+ikf}
+\int\int \mathbf{E}_{\inf}ty(\theta,\phi) 
+e^{ i\mathbf{k}\cdot\mathbf{r}} \sin\theta d\theta d\phi,
 $$
 
 evaluated here by FFT over a Cartesian pupil grid.  The change of
 variables $(\theta,\phi)\to(k_x,k_y)$ introduces the Jacobian
 $1/(k^2\cos\theta)$ and the pupil mapping $x_\mathrm{pupil}=f\sin\theta$
-gives $dk_x = (k/f)\,dx_\mathrm{pupil}$, so the discrete prefactor
+gives $dk_x = (k/f) dx_\mathrm{pupil}$, so the discrete prefactor
 is
 
 $$
-\texttt{rw\_prefactor}
-= -\,\frac{i k}{2\pi f}\,e^{+ikf} dx_\mathrm{pupil}^2 ,
+C_\mathrm{RW}
+= - \frac{i k}{2\pi f} e^{+ikf} dx_\mathrm{pupil}^2 ,
 $$
 
 i.e. the amplitude scales as $1/f$ (intensity as $1/f^2$) with an
@@ -1147,7 +1147,7 @@ aplanatic-plus-Jacobian factor $1/\sqrt{\cos\theta}$ and masked to
 the geometric exit pupil $\sin\theta \le \mathrm{NA}$.
 
 > **Focal pitch is FFT-fixed.**  The focal-plane pitch is set by the
-> FFT to $dx_\mathrm{focal} = \lambda f / (N_\mathrm{focal}\,dx_\mathrm{pupil})$
+> FFT to $dx_\mathrm{focal} = \lambda f / (N_\mathrm{focal} dx_\mathrm{pupil})$
 > regardless of any user-supplied `dx_focal` (which only relabels
 > the axes — the code warns if it disagrees with the natural pitch).
 > For an arbitrary focal pitch you need a Bluestein/chirp-Z backend.

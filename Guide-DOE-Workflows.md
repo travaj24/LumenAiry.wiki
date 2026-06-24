@@ -8,7 +8,7 @@ For the underlying physics (paraxial Fourier optics, scalar diffraction theory, 
 
 ## 1. The thin-DOE model in one minute
 
-Physically, a thin DOE is a sheet that is perfectly transparent but locally retards the wavefront by a position-dependent amount $\phi(x,y)$ -- like pressing the beam through a pane of glass whose thickness varies pixel-by-pixel.  Because the field just after it is simply (field before) $\times$ (local phase factor), and any *periodic* phase pattern is a sum of sinusoids (a Fourier series), each sinusoid kicks a slice of the light off into its own propagation direction -- a diffraction order.  The single complex multiply $E\,e^{i\phi}$ therefore does the whole job at once: the order-by-order bookkeeping a ray tracer would have to grind through is automatic in the wave domain.
+Physically, a thin DOE is a sheet that is perfectly transparent but locally retards the wavefront by a position-dependent amount $\phi(x,y)$ -- like pressing the beam through a pane of glass whose thickness varies pixel-by-pixel.  Because the field just after it is simply (field before) $\times$ (local phase factor), and any *periodic* phase pattern is a sum of sinusoids (a Fourier series), each sinusoid kicks a slice of the light off into its own propagation direction -- a diffraction order.  The single complex multiply $E e^{i\phi}$ therefore does the whole job at once: the order-by-order bookkeeping a ray tracer would have to grind through is automatic in the wave domain.
 
 A thin DOE imposes a single multiplicative complex transmission on the field crossing it:
 
@@ -129,7 +129,7 @@ This is the same phase as `la.apply_thin_lens` would impose, but pre-baked as a 
 | `la.create_fresnel_zone_plate(N, dx, f, wl, *, binary, n_zones, center)` | amplitude / phase zone plate |
 | `la.create_microlens_array(N, dx, n_lenslets, pitch, focal_length, wavelength)` | square-aperture lenslet grid (`n_lenslets^2` converging lenslets, phase only inside each cell) |
 
-The three single-focus factories (`create_diffractive_lens`, `create_kinoform`, `create_fresnel_zone_plate`) each take a `center=(xc, yc)` offset (metres) so you can place the focal peak off-axis -- e.g. `create_fresnel_zone_plate(..., center=(50e-6, 0.0))` lands the peak at $+50\,\mu$m in $x$.  `create_microlens_array` has no `center` argument (its lenslets are auto-centred on a regular grid); reach for it when you need a Shack-Hartmann-style array of identical sub-lenses rather than a single focusing element.
+The three single-focus factories (`create_diffractive_lens`, `create_kinoform`, `create_fresnel_zone_plate`) each take a `center=(xc, yc)` offset (metres) so you can place the focal peak off-axis -- e.g. `create_fresnel_zone_plate(..., center=(50e-6, 0.0))` lands the peak at $+50 \mu$m in $x$.  `create_microlens_array` has no `center` argument (its lenslets are auto-centred on a regular grid); reach for it when you need a Shack-Hartmann-style array of identical sub-lenses rather than a single focusing element.
 
 ---
 
@@ -149,7 +149,7 @@ T_kino = la.create_kinoform(N=256, dx=10e-6,
 
 The first-order diffraction efficiency of an ideal kinoform follows a sinc-squared law:
 
-$$\eta_1 = \operatorname{sinc}^2\!\left(\frac{1}{n_\text{levels}}\right)$$
+$$\eta_1 = \operatorname{sinc}^2\left(\frac{1}{n_\text{levels}}\right)$$
 
 This gives:
 
@@ -327,7 +327,7 @@ result_post = la.trace(split, surfaces[doe_idx + 1:], wl)
 
 Sections 1-5 build and *apply* a phase **mask** in the wave domain (a 2-D `exp(i*phi)` array you multiply against a field).  Section 6 instead asks a different question: given a vertical-wall grating *profile*, what fraction of power lands in each diffraction **order**?  That per-order efficiency is the currency of grating-design tradeoffs, and LumenAiry answers it two ways: a fast scalar thin-phase formula (§6a, for first-pass scans) and the native rigorous RCWA / PMM solvers (§6b, for the confirm).
 
-**Aside -- the sawtooth blaze and chromatic dispersion.**  The reason a kinoform or blazed grating works at all is that a *sawtooth* phase ramp that resets by exactly $2\pi$ at each period boundary is, modulo $2\pi$, indistinguishable from a continuous tilt -- so essentially all the light goes into one order (the "blaze" order).  But the $2\pi$ reset is exact only at the design wavelength: at a different $\lambda$ the same etched depth produces a $2\pi\,(\lambda_0/\lambda)$ step, the reset no longer matches, and efficiency bleeds into neighbouring orders.  That wavelength sensitivity is *chromatic dispersion*, and it is precisely why diffractive lenses have strong (and opposite-sign) chromatic aberration compared with refractive ones -- the sweeps below let you quantify it.
+**Aside -- the sawtooth blaze and chromatic dispersion.**  The reason a kinoform or blazed grating works at all is that a *sawtooth* phase ramp that resets by exactly $2\pi$ at each period boundary is, modulo $2\pi$, indistinguishable from a continuous tilt -- so essentially all the light goes into one order (the "blaze" order).  But the $2\pi$ reset is exact only at the design wavelength: at a different $\lambda$ the same etched depth produces a $2\pi (\lambda_0/\lambda)$ step, the reset no longer matches, and efficiency bleeds into neighbouring orders.  That wavelength sensitivity is *chromatic dispersion*, and it is precisely why diffractive lenses have strong (and opposite-sign) chromatic aberration compared with refractive ones -- the sweeps below let you quantify it.
 
 ### 6a. Fast scalar thin-grating efficiency
 

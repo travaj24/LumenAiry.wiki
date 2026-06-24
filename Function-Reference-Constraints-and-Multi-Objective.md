@@ -555,8 +555,8 @@ result = la.design_optimize(
 
 The wave leg honours the library-wide conventions
 ([[Theory and Conventions]], `CONVENTIONS.md`): the
-$\exp(-i\,\omega t)$ time convention with forward propagation
-$\exp(+i\,k z)$, SI units throughout (metres, radians), and
+$\exp(-i \omega t)$ time convention with forward propagation
+$\exp(+i k z)$, SI units throughout (metres, radians), and
 $\mathrm{Im}(\varepsilon) > 0$ = loss (so a lossy coating layer carries a
 positive imaginary permittivity, equivalently a positive imaginary
 index $\kappa$).  A custom propagator that returns a field on a

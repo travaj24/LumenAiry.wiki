@@ -183,7 +183,7 @@ For visualisation, the underlying `TraceResult` has `image_rays.x`, `image_rays.
 > **Units gotcha.**  `strehl_marechal(rms_waves)` takes the RMS
 > wavefront error in **waves** (not radians) and internally applies
 >
-> $S \approx \exp\!\bigl(-(2\pi\sigma_{\text{waves}})^2\bigr)$,
+> $S \approx \exp\bigl(-(2\pi\sigma_{\text{waves}})^2\bigr)$,
 >
 > which is exactly $\exp(-\sigma_\varphi^2)$ with the phase RMS
 > $\sigma_\varphi = 2\pi\sigma_{\text{waves}}$ in radians.  If you
@@ -191,7 +191,7 @@ For visualisation, the underlying `TraceResult` has `image_rays.x`, `image_rays.
 > of $(2\pi)^2$.  `strehl_phase_integral(pupil)` instead takes a
 > complex pupil and evaluates the full integral
 >
-> $S = \left|\frac{1}{A}\int e^{i\varphi}\,dA\right|^2$,
+> $S = \left|\frac{1}{A}\int e^{i\varphi} dA\right|^2$,
 >
 > the exact small-aberration Strehl that avoids the peak-finding
 > bias of `strehl_ratio` on asymmetric PSFs.
@@ -263,7 +263,7 @@ These two go together, paraxial-first then real-ray: `petzval_radius` is the che
 
 `la.petzval_radius` computes the canonical paraxial Petzval surface radius directly from the prescription, using the Born & Wolf §4.4 sign convention:
 
-$$\frac{1}{R_p} = -\sum_i \frac{n_{2,i} - n_{1,i}}{n_{1,i}\,n_{2,i}\,R_i}$$
+$$\frac{1}{R_p} = -\sum_i \frac{n_{2,i} - n_{1,i}}{n_{1,i} n_{2,i} R_i}$$
 
 The **leading minus sign** is per Born & Wolf §4.4: the Petzval surface curves *away* from a positive-power lens, so a positive `R_p` curves toward the object side and a negative `R_p` away from it.  (This matches the code, which returns `-1.0 / inv_R`; the pre-4.10 versions dropped the minus and reported the wrong-signed radius.)
 
@@ -294,7 +294,7 @@ you care where the two line-foci actually land on it.
 > coincide and sit exactly on the Petzval dome.  As astigmatism grows
 > they both lift off the dome *on the same side* -- and classically the
 > tangential layer lifts **three times** as far as the sagittal one
-> ($z_T - z_P = 3\,(z_S - z_P)$).  So the order along the axis is
+> ($z_T - z_P = 3 (z_S - z_P)$).  So the order along the axis is
 > Petzval dome, then sagittal surface, then tangential surface: the
 > **sagittal** surface lies between the Petzval dome and the tangential
 > surface, not the other way round.  (The Petzval dome is the reference
@@ -378,7 +378,7 @@ The returned `SensitivityResult` dataclass carries:
 * `order` -- index array that sorts variables from most to least sensitive.
 
 **What `relative_sensitivity` actually tells you.**  The quantity
-$\lvert\,\partial M/\partial x \cdot x / M_0\,\rvert$ answers a single
+$\lvert \partial M/\partial x \cdot x / M_0 \rvert$ answers a single
 plain-English question: *"if I nudge this variable by 1% of itself, by
 what fraction does the merit move?"*  Because both the variable and the
 merit are scaled out, it is a unit-free, apples-to-apples ranking -- a

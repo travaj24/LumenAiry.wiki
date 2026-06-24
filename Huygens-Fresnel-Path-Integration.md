@@ -112,7 +112,7 @@ At each surface the path can:
 * **re-emit as a secondary Huygens source**, which multiplies its
   complex weight by the symmetric Kirchhoff obliquity
   $(\cos\theta_\mathrm{in} + \cos\theta_\mathrm{out})/2$ and the
-  per-emission factor $\tfrac{1}{i\lambda}\,d\Omega$, and *resets*
+  per-emission factor $\tfrac{1}{i\lambda} d\Omega$, and *resets*
   the per-path OPL accumulator to zero (the accumulated propagation
   phase up to that surface has already been folded into the complex
   weight).
@@ -123,8 +123,8 @@ from a closed-form $n$-leg Green's function.  At the source the
 weight of a path emitted from source point $\mathbf r_s$ is
 
 $$
-w_0 = E_\mathrm{in}(\mathbf r_s)\,\cos\theta\,dx^2\cdot\frac{1}{i\lambda}\,d\Omega,
-\qquad d\Omega = \frac{2\pi\,(1 - \cos\theta_\mathrm{max})}{N_\mathrm{paths}}
+w_0 = E_\mathrm{in}(\mathbf r_s) \cos\theta dx^2\cdot\frac{1}{i\lambda} d\Omega,
+\qquad d\Omega = \frac{2\pi (1 - \cos\theta_\mathrm{max})}{N_\mathrm{paths}}
 $$
 
 where $\theta$ is the emission angle from the surface normal,
@@ -134,12 +134,12 @@ solid-angle weight (`cone_half_angle` sets $\theta_\mathrm{max}$).
 Then at each free-space leg the weight advances by the propagation
 phase
 
-$$w \mathrel{*}= e^{\,i k\,\Delta s}, \qquad k = \frac{2\pi}{\lambda},$$
+$$w \mathrel{*}= e^{ i k \Delta s}, \qquad k = \frac{2\pi}{\lambda},$$
 
-with $\Delta s = n_\mathrm{medium}\,|\Delta t|$ the optical path
+with $\Delta s = n_\mathrm{medium} |\Delta t|$ the optical path
 length of that leg, and at every aperture / diffractor re-emission
 
-$$w \mathrel{*}= \tfrac{1}{2}\!\left(\cos\theta_\mathrm{in} + \cos\theta_\mathrm{out}\right)\cdot\frac{1}{i\lambda}\,d\Omega.$$
+$$w \mathrel{*}= \tfrac{1}{2}\left(\cos\theta_\mathrm{in} + \cos\theta_\mathrm{out}\right)\cdot\frac{1}{i\lambda} d\Omega.$$
 
 The destination field is the coherent sum of these weights over all
 sampled paths binned into each output pixel.
@@ -150,7 +150,7 @@ sampled paths binned into each output pixel.
 > normalization is carried entirely by the constant solid-angle
 > weight $d\Omega$, which is valid only for the uniform sampler.
 > Two factors of the full Fresnel-Kirchhoff integral
-> $E(P)=\tfrac{1}{i\lambda}\iint E(Q)\,\tfrac{\cos\theta}{r}\,e^{ikr}\,dS$
+> $E(P)=\tfrac{1}{i\lambda}\iint E(Q) \tfrac{\cos\theta}{r} e^{ikr} dS$
 > are **deliberately omitted**: the per-path $1/r$
 > geometric-spreading attenuation and the full per-path density.
 > Consequently the returned field has the correct **phase / contrast
@@ -307,7 +307,7 @@ Mechanism (so you can predict its behaviour):
 
 * It uses the library's geometric `lumenairy.raytrace.trace` for
   the per-segment refraction + OPL accumulation; each surviving
-  path's weight gains $e^{ik\,\mathrm{OPL}}$ along its journey.
+  path's weight gains $e^{ik \mathrm{OPL}}$ along its journey.
 * Diffractors are **auto-detected** as surfaces with a finite
   positive `semi_diameter` (apertures / stops). Override with
   `diffracting_surfaces=[...]` (zero-based indices). At each
@@ -343,13 +343,13 @@ floor, `hf.py` evaluates the Huygens-Fresnel diffraction integral
 *directly* and in closed form:
 
 $$
-E_\mathrm{out}(s_2) = \int E_\mathrm{in}(s_1)\,
-\sqrt{\left|\det\frac{\partial^2 \Phi}{\partial s_1\,\partial s_2}\right|}\,
-e^{\,2\pi i\,\Phi(s_1, s_2)}\,d^2 s_1.
+E_\mathrm{out}(s_2) = \int E_\mathrm{in}(s_1) 
+\sqrt{\left|\det\frac{\partial^2 \Phi}{\partial s_1 \partial s_2}\right|} 
+e^{ 2\pi i \Phi(s_1, s_2)} d^2 s_1.
 $$
 
 The crucial ingredient is the **Van Vleck density factor**
-$\sqrt{\lvert\det\,\partial^2\Phi/\partial s_1\partial s_2\rvert}$.
+$\sqrt{\lvert\det \partial^2\Phi/\partial s_1\partial s_2\rvert}$.
 Physically it is the local ray-bundle compression: it counts how
 many source points funnel into a unit area at the output, so the
 integrand brightens exactly where rays bunch up and dims where they
@@ -395,7 +395,7 @@ integral and does not assume the saddle-point limit.
 | Name | Purpose |
 |---|---|
 | `PathBundle` | Dataclass: `positions` (N,3), `directions` (N,3), `weights` (N,) complex, `opl` (N,), `alive` (N,) bool; `len()` and `n_alive` property. |
-| `init_paths_from_field(E_in, dx, *, n_paths, wavelength, rng=None, cone_half_angle=..., z_input_plane=0.0)` | Sample `n_paths` paths; pixels chosen **uniformly**, weight $= E_\mathrm{in}[i,j]\cos\theta\,dx^2\cdot\tfrac{1}{i\lambda}d\Omega$. |
+| `init_paths_from_field(E_in, dx, *, n_paths, wavelength, rng=None, cone_half_angle=..., z_input_plane=0.0)` | Sample `n_paths` paths; pixels chosen **uniformly**, weight $= E_\mathrm{in}[i,j]\cos\theta dx^2\cdot\tfrac{1}{i\lambda}d\Omega$. |
 | `init_paths_stratified(E_in, dx, *, n_paths, wavelength, n_strata_xy=None, n_strata_dir=None, ...)` | Stratified-sampling variant: one path per phase-space cell (lower variance). |
 | `propagate_to_plane(paths, z_target, wavelength, *, n_medium=1.0)` | Advance every alive path to `z_target`; accumulates `OPL = n_medium·|Δt|` and the $e^{ik\Delta s}$ phase. |
 | `apply_aperture_diffraction(paths, aperture_radius, *, centre=(0,0), shape='circular', wavelength=0.0, ...)` | Hard-clip against an aperture, re-emit secondary HF sources, reset OPL. |
@@ -469,12 +469,12 @@ The `validation/propagators/test_hfpi.py` suite verifies HFPI against:
 * Far-field plane wave through a 1 mm circular aperture at
   $\lambda = 1.31$ µm: Airy first-zero position matches the
   analytical $1.22 \lambda / D$ to within $1/\sqrt{N_\mathrm{paths}}$,
-  i.e. relative error $< 0.5\%$ at $N = 10^7$ paths.
+  i.e. relative error $< 0.5$% at $N = 10^7$ paths.
 * On-axis Fresnel zone plate alternation as $z$ sweeps the
   per-zone phase: peak-to-trough modulation contrast $> 0.9$
   through the predicted alternation pattern.
 * Power conservation across an unapertured free-space leg:
-  relative power loss $< 0.5\%$ at $N = 10^7$.
+  relative power loss $< 0.5$% at $N = 10^7$.
 * Source-plane intensity reconstruction at $z = 0$: complex
   correlation with the input field $> 0.99$ at $N = 10^7$.
 
