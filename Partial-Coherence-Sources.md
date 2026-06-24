@@ -268,7 +268,7 @@ predictable, everywhere"; for thermal light it falls off as the two
 points separate beyond the coherence length.  Formally,
 
 $$
-J(\mathbf{r}_1, \mathbf{r}_2) = \big\langle E(\mathbf{r}_1) E^*(\mathbf{r}_2)\big\rangle ,
+J(\mathbf{r}_1, \mathbf{r}_2) = \big\langle E(\mathbf{r}_1) E^\ast(\mathbf{r}_2)\big\rangle ,
 $$
 
 a Hermitian, positive-semidefinite two-point correlation.  Its diagonal
@@ -330,7 +330,7 @@ partially-coherent field can be written as an *incoherent* sum of a
 discrete set of mutually-orthogonal *coherent* modes,
 
 $$
-J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_{k} \lambda_k \psi_k(\mathbf{r}_1) \psi_k^*(\mathbf{r}_2),
+J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_{k} \lambda_k \psi_k(\mathbf{r}_1) \psi_k^\ast(\mathbf{r}_2),
 $$
 
 where the $\psi_k$ are orthonormal modes and the $\lambda_k \ge 0$ are
@@ -500,7 +500,7 @@ Compute the mutual coherence function $\Gamma$ from an ensemble of field
 realisations along the central row ($y = 0$), for all pairs $(x_1, x_2)$:
 
 $$
-\Gamma(x_1, x_2) = \big\langle E(x_1) E^*(x_2)\big\rangle .
+\Gamma(x_1, x_2) = \big\langle E(x_1) E^\ast(x_2)\big\rangle .
 $$
 
 **Parameters** — `fields` *(sequence of `(Ny, Nx)` complex arrays)*, the
@@ -618,25 +618,25 @@ I = la.extended_source_image(
 
 LumenAiry keeps the $e^{-i\omega t}$ time convention (see
 [[Theory-and-Conventions]]).  The temporal coherence function is then
-$\Gamma(\tau) = \langle E(t) E^*(t + \tau)\rangle$, whose Fourier
+$\Gamma(\tau) = \langle E(t) E^\ast(t + \tau)\rangle$, whose Fourier
 transform is the (real, non-negative) power spectrum — consistent with
 $\Gamma(\tau) \sim e^{+i\omega\tau}$ for a quasi-monochromatic field.
 Both spatial-correlation builders enforce the matching ordering on the
 *spatial* MCF:
 
 $$
-J(\mathbf{r}_1, \mathbf{r}_2) = \big\langle E(\mathbf{r}_1) E^*(\mathbf{r}_2)\big\rangle ,
+J(\mathbf{r}_1, \mathbf{r}_2) = \big\langle E(\mathbf{r}_1) E^\ast(\mathbf{r}_2)\big\rangle ,
 \qquad
-\Gamma(x_1, x_2) = \big\langle E(x_1) E^*(x_2)\big\rangle ,
+\Gamma(x_1, x_2) = \big\langle E(x_1) E^\ast(x_2)\big\rangle ,
 $$
 
 i.e. the **first** argument is un-conjugated and the **second** is
 conjugated.  `mutual_coherence` builds $\Gamma = \tfrac{1}{n}\,
 \text{rows}^{\mathsf T}\,\text{rows}^*$, which realises exactly this
-ordering ($\Gamma_{ij} = \langle E(x_i) E^*(x_j)\rangle$).  Note that
+ordering ($\Gamma_{ij} = \langle E(x_i) E^\ast(x_j)\rangle$).  Note that
 `PartialCoherenceMCF.from_ensemble` builds
 $J = \tfrac{1}{n_r} E_\mathrm{mat}^{\mathsf H} E_\mathrm{mat}$, i.e.
-$J_{ab} = \langle E^*(\mathbf{r}_a) E(\mathbf{r}_b)\rangle$ — the
+$J_{ab} = \langle E^\ast(\mathbf{r}_a) E(\mathbf{r}_b)\rangle$ — the
 **conjugate transpose** of the convention above (first argument
 conjugated).  This matters only for *phase-sensitive* consumers (the
 argument of $\mu$, Wolf–Mandel imaging): $J$ and $\Gamma$ carry the

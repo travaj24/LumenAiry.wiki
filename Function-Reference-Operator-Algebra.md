@@ -78,8 +78,8 @@ multiply *right-to-left*, the same as composing functions.  In
 LumenAiry,
 
 $$
-A * B \equiv \text{"apply } B \text{ first, then } A\text{"},
-\qquad (A * B).\mathtt{abcd} = A.\mathtt{abcd} @ B.\mathtt{abcd},
+A \ast B \equiv \text{"apply } B \text{ first, then } A\text{"},
+\qquad (A \ast B).\mathtt{abcd} = A.\mathtt{abcd} @ B.\mathtt{abcd},
 $$
 
 and the field-application order is $A(B(\text{field}))$.  So you write

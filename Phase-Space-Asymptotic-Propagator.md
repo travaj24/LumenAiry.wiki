@@ -150,21 +150,21 @@ scalar build and `_compute_M_b_batch` (`asymptotic_maslov.py`) for the
 batched per-pixel twin used by `propagate_modal_asymptotic`:
 
 $$
-E_0(s_2) = C \lvert\det J^*\rvert \frac{\pi}{\sqrt{\det M}} G_0 
-e^{ 2\pi i \Phi^*} e^{ b^\top M^{-1} b/4}
+E_0(s_2) = C \lvert\det J^\ast\rvert \frac{\pi}{\sqrt{\det M}} G_0 
+e^{ 2\pi i \Phi^\ast} e^{ b^\top M^{-1} b/4}
 $$
 
 where
 
-- $J^* = \partial s_1 / \partial v_2$ is the Jacobian of the back-map
-  at the envelope-stationary $v_2^*$,
+- $J^\ast = \partial s_1 / \partial v_2$ is the Jacobian of the back-map
+  at the envelope-stationary $v_2^\ast$,
 - $M$ is the complex-symmetric **beam matrix**
-  $$M = \tfrac{1}{w_s^2} J^{*\top} J^* + \tfrac{1}{w_p^2} I - i\pi H^*,$$
+  $$M = \tfrac{1}{w_s^2} J^{\ast\top} J^\ast + \tfrac{1}{w_p^2} I - i\pi H^\ast,$$
 - $b$ is the linear-coupling term
-  $$b = 2\pi i g - \tfrac{2}{w_s^2} J^{*\top} r^* - \tfrac{2}{w_p^2} (v_2^* - v_{2c}),$$
-- $G_0 = \exp\big(-|r^*|^2/w_s^2 - |v_2^* - v_{2c}|^2/w_p^2\big)$,
-- $\Phi^*, g, H^*$ are the OPD value, gradient, and Hessian at $v_2^*$,
-- $r^* = s_1^* - s_\mathrm{src}$, $\delta v^* = v_2^* - v_{2c}$ are the
+  $$b = 2\pi i g - \tfrac{2}{w_s^2} J^{\ast\top} r^\ast - \tfrac{2}{w_p^2} (v_2^\ast - v_{2c}),$$
+- $G_0 = \exp\big(-|r^\ast|^2/w_s^2 - |v_2^\ast - v_{2c}|^2/w_p^2\big)$,
+- $\Phi^\ast, g, H^\ast$ are the OPD value, gradient, and Hessian at $v_2^\ast$,
+- $r^\ast = s_1^\ast - s_\mathrm{src}$, $\delta v^\ast = v_2^\ast - v_{2c}$ are the
   source and pupil offsets at the stationary point,
 - $w_s, w_p$ are the source-plane and pupil-plane Gaussian waist
   parameters.  $w_s$ has units of length (metres in the LumenAiry
@@ -349,7 +349,7 @@ zero), so any formula carrying a $1/\sqrt{\det M}$ factor blows up.
 
 The LG aberration-tensor path is called *caustic-safe* in the use
 table.  The full stationary-phase Maslov integral breaks down at
-caustics where the Hessian $H^*$ becomes singular and
+caustics where the Hessian $H^\ast$ becomes singular and
 $\det M \to 0$.  LumenAiry's `LGAberrationMerit` handles this in
 two ways: (a) the chief-ray solve is constrained to pre-caustic
 regimes by the parameterisation that the optimiser walks, so the

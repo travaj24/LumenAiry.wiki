@@ -729,7 +729,7 @@ The container returned by the three Schell-model factories when you
 pass `return_kind='mcf'`.  Aliased at the top level as
 `lumenairy.MCF` (`lumenairy/__init__.py`).  It holds the **mutual
 coherence function**
-$J(r_1, r_2) = \langle E(r_1) E^*(r_2)\rangle$ — the two-point
+$J(r_1, r_2) = \langle E(r_1) E^\ast(r_2)\rangle$ — the two-point
 statistic that *is* partial coherence: its diagonal is the
 intensity, and its normalised off-diagonal is how strongly any two
 points stay in step.
@@ -744,7 +744,7 @@ Two storage forms are chosen automatically by
 - **Modal** — a coherent-mode decomposition (Mandel & Wolf §4.7;
   Wolf 1982, *JOSA* 72 343).  Stores the leading `K` eigenmodes and
   eigenvalues so that
-  $J(r_1, r_2) \approx \sum_k \lambda_k \phi_k(r_1) \phi_k^*(r_2)$.
+  $J(r_1, r_2) \approx \sum_k \lambda_k \phi_k(r_1) \phi_k^\ast(r_2)$.
   `K` defaults to the smallest number of modes whose cumulative
   eigenvalue mass exceeds `energy_threshold` (the standard 99%
   Karhunen-Loève truncation).  Used for grids too large to store

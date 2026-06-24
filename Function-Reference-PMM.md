@@ -491,7 +491,7 @@ modal amplitudes, R/T from the Rayleigh far field).  With
 material — by **key name** when the stack was built via
 `SegmentStackGeometry.to_pmm_stack`, else by distinct permittivity — to its
 $(2,)$ absorbed fraction, attributed by the per-element lossy volume
-integral $\mathrm{Im}(E^* \cdot \varepsilon \cdot E)$.  Requires
+integral $\mathrm{Im}(E^\ast \cdot \varepsilon \cdot E)$.  Requires
 `solve(retain_internal=True)`.
 
 ### Dispersive and material sweeps

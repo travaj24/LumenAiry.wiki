@@ -242,9 +242,9 @@ calculus:
 - Right-handed circular polarisation, in the source frame
   (looking *along* the $+z$ propagation direction), is the Jones
   vector $(1, +i)/\sqrt{2}$.  Stokes-V uses the convention
-  $V = -2 \mathrm{Im}\langle E_x E_y^*\rangle$ so that $V > 0$
+  $V = -2 \mathrm{Im}\langle E_x E_y^\ast\rangle$ so that $V > 0$
   for RHC.  *IEEE convention* (used in RF / antenna engineering)
-  uses the opposite-sign optical Stokes $V = +2 \mathrm{Im}\langle E_x E_y^*\rangle$ together with RCP = $(1, -i)/\sqrt{2}$ — both
+  uses the opposite-sign optical Stokes $V = +2 \mathrm{Im}\langle E_x E_y^\ast\rangle$ together with RCP = $(1, -i)/\sqrt{2}$ — both
   conventions then agree on physical handedness.  If you import
   IEEE-convention Jones vectors, conjugate them ($E_y \to -E_y$),
   or equivalently flip $V \to -V$ in the Stokes vector.  See
@@ -399,8 +399,8 @@ $$
 \begin{aligned}
 S_0 &= \langle |E_x|^2 + |E_y|^2 \rangle, \\
 S_1 &= \langle |E_x|^2 - |E_y|^2 \rangle, \\
-S_2 &= 2 \mathrm{Re}\langle E_x E_y^* \rangle, \\
-S_3 &= -2 \mathrm{Im}\langle E_x E_y^* \rangle,
+S_2 &= 2 \mathrm{Re}\langle E_x E_y^\ast \rangle, \\
+S_3 &= -2 \mathrm{Im}\langle E_x E_y^\ast \rangle,
 \end{aligned}
 $$
 
@@ -1146,7 +1146,7 @@ dop    = stokes_to_dop(stokes)                  # {'DOP','DOLP','DOCP'}
 `jones_pupil_to_stokes_unpolarized(J)` returns the output Stokes maps
 for an *unpolarised* input (the Mueller-matrix first column — the
 intensity average of the x-input and y-input output Stokes), under the
-library's $S_3 = -2 \mathrm{Im}(E_x E_y^*)$ sign.  `stokes_to_dop`
+library's $S_3 = -2 \mathrm{Im}(E_x E_y^\ast)$ sign.  `stokes_to_dop`
 then turns that Stokes dict into degree-of-polarisation (`DOP`),
 degree-of-*linear*-polarisation (`DOLP`), and degree-of-*circular*-
 polarisation (`DOCP`) maps.  Because both are plain NumPy, they run

@@ -1156,7 +1156,7 @@ angles and their relative brightness directly.
 mutual_coherence(fields, dx) -> Tuple[ndarray, ndarray]
 ```
 
-Build the $(N_x, N_x)$ mutual-coherence matrix $\Gamma(\mathbf{r}_1, \mathbf{r}_2) = \langle E(\mathbf{r}_1) E^*(\mathbf{r}_2)\rangle$ from a list of complex-field realisations, evaluated along the central row $y = 0$.  Returns
+Build the $(N_x, N_x)$ mutual-coherence matrix $\Gamma(\mathbf{r}_1, \mathbf{r}_2) = \langle E(\mathbf{r}_1) E^\ast(\mathbf{r}_2)\rangle$ from a list of complex-field realisations, evaluated along the central row $y = 0$.  Returns
 $(\Gamma, x)$.  Restricted to 1-D along the central row for
 memory reasons (the full 2-D matrix is
 $N_y N_x N_y N_x$ = up to TBs at $N = 512$); see

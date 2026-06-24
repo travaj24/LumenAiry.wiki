@@ -836,7 +836,7 @@ with one field but with the **mutual coherence function** (MCF)
 
 $$
 J(\mathbf{r}_1, \mathbf{r}_2)
- = \big\langle E(\mathbf{r}_1) E^{*}(\mathbf{r}_2) \big\rangle,
+ = \big\langle E(\mathbf{r}_1) E^{\ast}(\mathbf{r}_2) \big\rangle,
 $$
 
 the ensemble average of how the field at two points moves together.

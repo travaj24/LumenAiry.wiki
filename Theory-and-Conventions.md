@@ -33,7 +33,7 @@ electrical-engineering $e^{+i\omega t}$).  Practical consequences:
   $e^{-ikr^2/(2f)}$ (note the **negative** exponent — opposite
   to the EE convention).
 - A right-handed circularly polarized field is $(1, +i)/\sqrt{2}$,
-  paired with Stokes $V = -2 \mathrm{Im}\langle E_x E_y^*\rangle > 0$
+  paired with Stokes $V = -2 \mathrm{Im}\langle E_x E_y^\ast\rangle > 0$
   for RHC.  This is the **physics / source-frame** convention
   (looking along $+z$ from source to receiver); the IEEE /
   antenna convention swaps the Jones-vector sign and the
@@ -316,7 +316,7 @@ The Stokes parameters use the ordering
 $e^{-i\omega t}$ time-harmonic convention with RHC Jones vector
 $(1, +i)/\sqrt{2}$, the consistent Stokes-V definition is
 
-$$S_3 = V = -2 \mathrm{Im}\langle E_x E_y^* \rangle,$$
+$$S_3 = V = -2 \mathrm{Im}\langle E_x E_y^\ast \rangle,$$
 
 which gives $V > 0$ for RHC.
 
@@ -325,7 +325,7 @@ axis applies $\exp(-i \delta)$ for retardance $\delta$ (the slow axis
 is *delayed* under $e^{-i\omega t}$).  This sign is deliberately
 **decoupled** from the propagator's $e^{+ik \mathrm{OPL}}$ and is
 regression-pinned (CONVENTIONS.md §7, "Waveplate slow-axis phase"): the
-waveplate sign and the $S_3 = -2 \mathrm{Im}\langle E_x E_y^*\rangle$
+waveplate sign and the $S_3 = -2 \mathrm{Im}\langle E_x E_y^\ast\rangle$
 definition above are *mutually consistent*, so a closed Jones pipeline
 gives correct intensities.  If the two signs look inconsistent in
 isolation, that is by design — do not "fix" one without the other.
@@ -346,11 +346,11 @@ with data from another tool.
 
 | | Time convention | RHCP Jones | Stokes $V$ | $V > 0$ means |
 |---|---|---|---|---|
-| **LumenAiry** | $e^{-i\omega t}$ | $(1, +i)/\sqrt{2}$ | $-2 \mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
-| **Born & Wolf, Hecht** (physics optics) | $e^{-i\omega t}$ | $(1, -i)/\sqrt{2}$ | $+2 \mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
-| **IEEE / antennas / RF** | $e^{+j\omega t}$ | $(1, -j)/\sqrt{2}$ | $+2 \mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
-| **POPPy, HCIPy, prysm** | $e^{-i\omega t}$ | $(1, -i)/\sqrt{2}$ | $+2 \mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
-| **Zemax** | $e^{-i\omega t}$ | $(1, +i)/\sqrt{2}$ | $-2 \mathrm{Im}\langle E_x E_y^*\rangle$ | RHCP |
+| **LumenAiry** | $e^{-i\omega t}$ | $(1, +i)/\sqrt{2}$ | $-2 \mathrm{Im}\langle E_x E_y^\ast\rangle$ | RHCP |
+| **Born & Wolf, Hecht** (physics optics) | $e^{-i\omega t}$ | $(1, -i)/\sqrt{2}$ | $+2 \mathrm{Im}\langle E_x E_y^\ast\rangle$ | RHCP |
+| **IEEE / antennas / RF** | $e^{+j\omega t}$ | $(1, -j)/\sqrt{2}$ | $+2 \mathrm{Im}\langle E_x E_y^\ast\rangle$ | RHCP |
+| **POPPy, HCIPy, prysm** | $e^{-i\omega t}$ | $(1, -i)/\sqrt{2}$ | $+2 \mathrm{Im}\langle E_x E_y^\ast\rangle$ | RHCP |
+| **Zemax** | $e^{-i\omega t}$ | $(1, +i)/\sqrt{2}$ | $-2 \mathrm{Im}\langle E_x E_y^\ast\rangle$ | RHCP |
 
 LumenAiry's row matches Zemax (the "source-frame" optical-design
 convention); the other three optical libraries plus IEEE use the
@@ -454,7 +454,7 @@ reference:
 | Lens phase | $\phi = -k n_{\text{sub}} \mathrm{sag}$ | thicker glass *retards* (§5) |
 | OPD sign | $\mathrm{OPD} > 0 \Rightarrow$ phase **advance** | wavefront leads the reference sphere |
 | Waveplate slow axis | $\exp(-i \delta)$ | slow axis delayed; decoupled from the propagator (§7) |
-| Stokes $V$ | $-2 \mathrm{Im}\langle E_x E_y^*\rangle$ | $V>0$ = RHCP (§7) |
+| Stokes $V$ | $-2 \mathrm{Im}\langle E_x E_y^\ast\rangle$ | $V>0$ = RHCP (§7) |
 | Refractive index | $n + i\kappa,\ \kappa > 0$ | $\kappa>0$ = absorption (§6) |
 | Grating polarization | $s == te$, $p == tm$ | E ⟂ / E ∥ plane of incidence (§9) |
 

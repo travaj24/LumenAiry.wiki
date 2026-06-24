@@ -799,7 +799,7 @@ for a 1-D stack), plus the `'z'`, `'x'`, `'y'` axes, in the public
 $e^{-i\omega t}$ convention.  `layer_absorption` attributes the total
 absorptance to each layer (integrating the local loss density
 $\mathrm{Im}(\varepsilon)|E|^2$ for scalar layers, the full quadratic
-form $\mathrm{Im}(E^*\cdot\varepsilon\cdot E)$ for tensor layers),
+form $\mathrm{Im}(E^\ast\cdot\varepsilon\cdot E)$ for tensor layers),
 returning a $(2, n_\text{layers})$ array whose rows sum to
 `absorptance()`.  (Raises for analytic-shape layers.)
 

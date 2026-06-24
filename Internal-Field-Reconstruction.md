@@ -427,7 +427,7 @@ by construction.  The local loss density it integrates is
 
 - **scalar (uniform / isotropic-cell) layer:** $\mathrm{Im}(\varepsilon) |E|^2$;
 - **anisotropic (tensor) layer:** the full quadratic form
-  $\mathrm{Im}\big(E^{*}\cdot\varepsilon\cdot E\big)$ — the rigorous
+  $\mathrm{Im}\big(E^{\ast}\cdot\varepsilon\cdot E\big)$ — the rigorous
   power-loss operator, which reduces to $\mathrm{Im}(\varepsilon) |E|^2$
   for a diagonal medium.  The reconstructed $(E_x, E_y, E_z)$ is
   contracted against the local $\mathrm{Im}(\varepsilon_{\text{tensor}})$.
@@ -462,7 +462,7 @@ The device-engineer feature: **`by_material=True` splits a layer's loss
 *by material***.  This answers "how much of this loss is in the Cu vs in
 the Ta liner?" directly.  It returns `(A, out)` where `out` maps each
 distinct material to its `(2,)` absorbed fraction, attributed by the
-per-element lossy volume integral $\mathrm{Im}\big(E^{*}\cdot\varepsilon\cdot E\big)$
+per-element lossy volume integral $\mathrm{Im}\big(E^{\ast}\cdot\varepsilon\cdot E\big)$
 within each layer (GLL quadrature in x, closed-form in z).  When the
 stack was built via `SegmentStackGeometry.to_pmm_stack`, the split is
 keyed by **material name** (`"Cu"`, `"Ta"`) — so two twin keys with the

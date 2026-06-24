@@ -63,7 +63,7 @@ For a complex field $E(x, y; z)$ at a fixed propagation distance,
 the Wigner distribution along a single transverse axis (say $x$)
 is
 
-$$W(x, k_x; z) = \int E(x + \xi/2, y; z) E^*(x - \xi/2, y; z) e^{-i k_x \xi} d\xi.$$
+$$W(x, k_x; z) = \int E(x + \xi/2, y; z) E^\ast(x - \xi/2, y; z) e^{-i k_x \xi} d\xi.$$
 
 The 2-D version takes a 2-D Wigner transform in both transverse
 coordinates; we'll write it as $W(\mathbf x, \mathbf k_\perp; z)$
@@ -389,11 +389,11 @@ output positions $\mathbf s_2$, there is one such path: the chief
 ray landing on that pixel.  The stationary-phase approximation
 gives
 
-$$E(\mathbf s_2) \approx \frac{2 \pi}{k} \frac{1}{\sqrt{|\det \mathbf J_s|}} E_{\rm in}(\mathbf s_1^{*}) e^{2 \pi i \Phi^{*} + i m \pi/2 + i \pi/4}$$
+$$E(\mathbf s_2) \approx \frac{2 \pi}{k} \frac{1}{\sqrt{|\det \mathbf J_s|}} E_{\rm in}(\mathbf s_1^{\ast}) e^{2 \pi i \Phi^{\ast} + i m \pi/2 + i \pi/4}$$
 
-with $\mathbf s_1^{*}, \Phi^{*}$ evaluated at the stationary
-path (here $\Phi^{*} = \mathrm{OPL}^{*}/\lambda$, so
-$2\pi\Phi^{*} = k \mathrm{OPL}^{*}$), and $m$ the *Maslov index*
+with $\mathbf s_1^{\ast}, \Phi^{\ast}$ evaluated at the stationary
+path (here $\Phi^{\ast} = \mathrm{OPL}^{\ast}/\lambda$, so
+$2\pi\Phi^{\ast} = k \mathrm{OPL}^{\ast}$), and $m$ the *Maslov index*
 (number of caustic crossings between source and image, each
 contributing $-\pi/2$ in phase).
 
@@ -1507,11 +1507,11 @@ which $\partial \mathrm{OPL} / \partial \mathbf s_1 = 0$.  Expand
 $\mathrm{OPL}$ to second order around the stationary point and do
 the Gaussian integral:
 
-$$\psi(\mathbf s_2) \approx \frac{2 \pi}{k \sqrt{|\det M|}} \psi_0(\mathbf s_1^{*}) A_{\rm geom} e^{i k \mathrm{OPL}^{*}}$$
+$$\psi(\mathbf s_2) \approx \frac{2 \pi}{k \sqrt{|\det M|}} \psi_0(\mathbf s_1^{\ast}) A_{\rm geom} e^{i k \mathrm{OPL}^{\ast}}$$
 
 where $M$ is the Hessian of the OPL at the stationary point,
-$\mathbf s_1^{*}$ is the stationary source point (chief ray), and
-$\mathrm{OPL}^{*}$ is the path length along the chief.  This is
+$\mathbf s_1^{\ast}$ is the stationary source point (chief ray), and
+$\mathrm{OPL}^{\ast}$ is the path length along the chief.  This is
 the *geometric-optics formula*: the geometric divergence factor
 $1/\sqrt{|\det M|}$ is the Lagrangian-projection Jacobian.
 
@@ -1619,7 +1619,7 @@ $$\psi(\mathbf s_2) = \sum_k c_k(\mathbf s_2) \mathrm{LG}_k(\mathbf s_2; w_o),$$
 
 with a similar expansion for the pupil amplitude.  Substitute into
 the Maslov integral, perform the integral in a stationary-phase
-expansion around the *envelope-stationary point* $\mathbf v_2^{*}$
+expansion around the *envelope-stationary point* $\mathbf v_2^{\ast}$
 (the point that maximises the joint Gaussian envelope of source
 and pupil amplitudes), and the result is a *Wick-contracted
 Gaussian moment* over a complex-symmetric covariance:

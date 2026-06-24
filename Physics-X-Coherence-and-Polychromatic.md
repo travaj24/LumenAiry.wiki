@@ -17,15 +17,15 @@ stochastic, broadband intensity that real detectors integrate.
 The two enabling ideas are:
 
 1. **Coherence functions**: replace the field $E$ with a
-   second-order correlation function $\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t) E^*(\mathbf{r}_2, t + \tau)\rangle$ that describes how
+   second-order correlation function $\Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t) E^\ast(\mathbf{r}_2, t + \tau)\rangle$ that describes how
    correlated the field is between two space–time points.  For a
    fully coherent monochromatic field, $\Gamma$ factorises:
-   $\Gamma = E(\mathbf{r}_1) E^*(\mathbf{r}_2) e^{+i\omega\tau}$.
+   $\Gamma = E(\mathbf{r}_1) E^\ast(\mathbf{r}_2) e^{+i\omega\tau}$.
    (The $+i\omega\tau$ sign follows directly from the definition
-   $\Gamma(\tau)=\langle E(t) E^*(t+\tau)\rangle$ and the library's
+   $\Gamma(\tau)=\langle E(t) E^\ast(t+\tau)\rangle$ and the library's
    $\exp(-i\omega t)$ time convention: a monochromatic field
    $E\propto e^{-i\omega t}$ gives
-   $E(t)E^*(t+\tau)\propto e^{-i\omega t}e^{+i\omega(t+\tau)} = e^{+i\omega\tau}$.
+   $E(t)E^\ast(t+\tau)\propto e^{-i\omega t}e^{+i\omega(t+\tau)} = e^{+i\omega\tau}$.
    See [[Theory-and-Conventions]] §1.)
    For an arbitrarily partial coherence state, $\Gamma$ carries
    the full statistical content.
@@ -71,7 +71,7 @@ space–time points $(\mathbf{r}_1, t)$ and $(\mathbf{r}_2, t + \tau)$
 the simplest non-trivial moment is the **mutual coherence function**
 
 $$
-\boxed{ \Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t) E^*(\mathbf{r}_2, t + \tau)\rangle, }
+\boxed{ \Gamma(\mathbf{r}_1, \mathbf{r}_2; \tau) = \langle E(\mathbf{r}_1, t) E^\ast(\mathbf{r}_2, t + \tau)\rangle, }
 $$
 
 where the angle brackets denote a time / ensemble average.  Two
@@ -236,7 +236,7 @@ or for a specific cross-correlation pair.
    screens).
 2. Propagate each realisation through the system independently,
    keeping the *complex* field at the observation plane.
-3. Average $E(\mathbf{r}_1) E^*(\mathbf{r}_2)$ over the ensemble.
+3. Average $E(\mathbf{r}_1) E^\ast(\mathbf{r}_2)$ over the ensemble.
 
 Variance of the estimator goes as $1/N$.  For $|\gamma_{12}|$ to
 1% accuracy in the central coherence peak, $N \gtrsim 10^4$
@@ -598,7 +598,7 @@ on your own ensemble) and then `.coherent_modes()` returns
 modes $\phi_k(\mathbf{r})$ and weights $\lambda_k$ such that
 
 $$
-J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_k \lambda_k \phi_k(\mathbf{r}_1) \phi_k^*(\mathbf{r}_2),
+J(\mathbf{r}_1, \mathbf{r}_2) \approx \sum_k \lambda_k \phi_k(\mathbf{r}_1) \phi_k^\ast(\mathbf{r}_2),
 $$
 
 truncated to the smallest $K$ whose cumulative eigenvalue mass
@@ -992,7 +992,7 @@ E(\mathbf{r}, t) = \int d\omega A(\omega) E_\omega(\mathbf{r}) e^{-i\omega t},
 $$
 
 where $A(\omega)$ is the (random) complex amplitude per unit
-frequency.  Under the stationarity assumption $\langle A(\omega) A^*(\omega')\rangle = S(\omega) \delta(\omega - \omega')$, with
+frequency.  Under the stationarity assumption $\langle A(\omega) A^\ast(\omega')\rangle = S(\omega) \delta(\omega - \omega')$, with
 $S(\omega)$ the **power spectral density** of the source, the
 time-averaged intensity at the detector is
 

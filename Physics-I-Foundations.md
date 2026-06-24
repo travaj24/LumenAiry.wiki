@@ -185,7 +185,7 @@ engineering, control theory, and a handful of imaging libraries
 (notably some MATLAB toolboxes) use $e^{+i \omega t}$.  The two are
 related by complex conjugation: any field generated under one
 convention becomes a valid field under the other after replacing
-$E \to E^*$.  Sticking with one choice across an entire library
+$E \to E^\ast$.  Sticking with one choice across an entire library
 is essential; mixing them causes "off by a sign" bugs that look
 like working code right up until a focal-shift measurement comes
 out the wrong way.

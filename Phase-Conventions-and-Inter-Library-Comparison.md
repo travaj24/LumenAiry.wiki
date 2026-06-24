@@ -370,10 +370,10 @@ and [[Physics-IX-Polarization-and-Vector#sign-conventions]] for
 the narrative-form discussion.
 
 Quick summary: LumenAiry uses RHCP = $(1, +i)/\sqrt{2}$ paired
-with Stokes $V = -2 \mathrm{Im}\langle E_x E_y^*\rangle$ (the
+with Stokes $V = -2 \mathrm{Im}\langle E_x E_y^\ast\rangle$ (the
 Zemax / optical-design convention).  Born-Wolf, IEEE, POPPy,
 HCIPy, and prysm use the opposite-handedness Jones label
-$(1, -i)/\sqrt{2}$ with $V = +2 \mathrm{Im}\langle E_x E_y^*\rangle$.
+$(1, -i)/\sqrt{2}$ with $V = +2 \mathrm{Im}\langle E_x E_y^\ast\rangle$.
 Both rows describe the same physical handedness — conjugate the
 imported Jones vector ($E_y \to -E_y$, or flip $V \to -V$) to
 move between them.

@@ -172,7 +172,7 @@ analysis.
 |---|---|
 | `koehler_image(object_field, illumination_NA, ...)` | Köhler-illumination imaging through a system; integrates over an angular spectrum of source angles. |
 | `extended_source_image(source_field, source_angles, ...)` | General partial-coherence imaging from a sampled extended source. |
-| `mutual_coherence(fields, dx)` | Mutual coherence matrix $\Gamma(\mathbf{r}_1, \mathbf{r}_2) = \langle E(\mathbf{r}_1) E^*(\mathbf{r}_2)\rangle$ along the central row $y = 0$.  Returns `(Γ, x)` with `Γ.shape = (N_x, N_x)`.  Restricted to the central row for memory (full 2-D Γ would be `N_y · N_x · N_y · N_x`); see [[Physics-X-Coherence-and-Polychromatic#computing-gamma-from-an-ensemble]] for the rationale. |
+| `mutual_coherence(fields, dx)` | Mutual coherence matrix $\Gamma(\mathbf{r}_1, \mathbf{r}_2) = \langle E(\mathbf{r}_1) E^\ast(\mathbf{r}_2)\rangle$ along the central row $y = 0$.  Returns `(Γ, x)` with `Γ.shape = (N_x, N_x)`.  Restricted to the central row for memory (full 2-D Γ would be `N_y · N_x · N_y · N_x`); see [[Physics-X-Coherence-and-Polychromatic#computing-gamma-from-an-ensemble]] for the rationale. |
 
 ## Detector / wavefront sensing (`lumenairy.detector`)
 
