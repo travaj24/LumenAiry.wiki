@@ -50,9 +50,15 @@ collimated-to-focus case matches ASM to a field correlation of 0.99999 and
 the source plane every beamlet is launched axially, and the field's local
 tilt is carried in the beamlet *amplitude*, not its direction. A source that
 *already* carries steep angles at the input plane (a strongly tilted or
-diverging beam) is therefore not walked off correctly — that needs a
-position-*and*-direction ("Husimi") decomposition, which is on the roadmap;
-until then, prefer HFPI or sub-aperture ASM for such sources.
+diverging beam) is therefore not walked off correctly by the default path —
+pass **`direction_sampling=True`** for the position-*and*-direction
+("Husimi" / Gabor) decomposition: each beamlet is then launched along the
+field's local wavevector $k = \nabla(\arg E) = \mathrm{Im}((\nabla E)/E)$, so
+the tilt lives in the *direction* and walks off correctly. (Validated: a 2°
+tilted Gaussian tracks ASM's centroid to a fraction of a pixel with
+`direction_sampling=True`, where the position-only path lands ~25% short.)
+When the local phase gradient is *not* grid-resolved (change $> \pi$ per
+pixel), fall back to HFPI or sub-aperture ASM.
 
 (Strictly: the per-beamlet ABCD is exact in the paraxial-Gaussian
 sense around the local chief ray.  The leading correction is the
@@ -291,17 +297,21 @@ speedup at little accuracy cost.
   at the surface, which the current GBD path does not do.
   Combine with `apply_doe_phase_traced` (ray-side) for that case.
 * **High-fidelity polarisation.** The current GBD is scalar.
-* **Strongly tilted or diverging *source* fields.** The input
-  decomposition assigns every beamlet an axial `(0, 0, 1)` direction
-  (position-only — no "Husimi" direction sampling), so a source that already
-  carries steep angles at the input plane keeps that tilt in the amplitude
-  phase and is *not* walked off correctly. Measured against ASM for a tilted
-  Gaussian propagated 8 mm, the field correlation falls from 0.997 (collimated)
-  to ~0.96 at 0.5° and continues to degrade with angle, with the intensity
-  centroid landing tens of microns off. Note the directions **are** acquired
-  at lenses / surfaces, so *converging* beams through optics are unaffected —
-  this limitation is specific to a source that is tilted/diverging *before*
-  any optic. Use HFPI or sub-aperture ASM for those.
+* **Strongly tilted or diverging *source* fields — by default.** The
+  *default* (position-only) decomposition assigns every beamlet an axial
+  `(0, 0, 1)` direction, so a source that already carries steep angles at the
+  input plane keeps that tilt in the amplitude phase and is *not* walked off
+  correctly (the field correlation vs ASM falls from 0.997 collimated to ~0.96
+  at 0.5° and degrades further with angle). **Fix: pass
+  `direction_sampling=True`** — the Husimi decomposition launches each beamlet
+  along the local wavevector and tracks ASM to a fraction of a pixel (see
+  "flashlight picture" above). Two residual cases still want HFPI /
+  sub-aperture ASM: (a) the local phase gradient is under-sampled (phase
+  change $> \pi$ per pixel), and (b) *multi-valued* local directions at a
+  point (a field with several overlapping congruences / a fold caustic),
+  which a single direction per beamlet cannot represent. Converging beams
+  through optics are unaffected either way — the directions there come from
+  the lens / ABCD kick, not the input decomposition.
 
 ## API summary
 
@@ -310,7 +320,7 @@ reachable as `la.<name>`.
 
 | Function | Purpose |
 |---|---|
-| `propagate_gbd(E, z, wavelength, dx, **kwargs)` | Canonical-order free-space GBD (recommended). |
+| `propagate_gbd(E, z, wavelength, dx, **kwargs)` | Canonical-order free-space GBD (recommended). Pass `direction_sampling=True` for the Husimi (position+direction) decomposition of a tilted/diverging source. |
 | `propagate_gbd_freespace(E, dx, *, z, wavelength, ...)` | Alternate kwarg-only signature; same physics. |
 | `propagate_gbd_thin_lens(E, dx, *, z_to_lens, focal_length, z_lens_to_output, wavelength, ...)` | Three-leg geometry: source → gap → thin lens → gap → output. |
 | `propagate_gbd_through_prescription(E, dx, prescription, *, wavelength, ...)` | Walk a sequential prescription via its system ABCD (`dx` is positional; `wavelength` keyword-only). |
