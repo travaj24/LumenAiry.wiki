@@ -357,7 +357,7 @@ tolerances:
   aliases — the expanding beam's tails wrap the periodic FFT grid (the
   $Q>1$ regime of [[Physics-III-Free-Space-Propagation]] §1.1). Padding
   the ASM grid removes ASM's error; GBD needs none. So the bullet above
-  is the *low*-$Q$ comparison (ASM exact); **at $Q>1$ GBD is the more
+  is the comparison at low $Q$ (ASM exact); **at $Q>1$ GBD is the more
   accurate reference**, not the other way round. Pinned by
   `test_gbd_vs_analytic_gaussian_Q_gt_1`.
 * **Power conservation.** Total power is conserved through
