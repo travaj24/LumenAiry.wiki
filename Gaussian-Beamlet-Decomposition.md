@@ -40,6 +40,20 @@ sampling never aliases.  You pay for this freedom with a coherent
 sum at the very end (adding up all the flashlights, phase and all,
 so they interfere correctly).
 
+One caveat on that picture: in the current implementation a beamlet's
+*direction* is set by the ray trace **through the system's surfaces** —
+each base ray bends at every lens / ABCD element, so a beam that *acquires*
+its angles from the optics (a collimated input converging to a focus) is
+exactly GBD's sweet spot, and it validates beautifully there (a
+collimated-to-focus case matches ASM to a field correlation of 0.99999 and
+0.5% amplitude RMS). The **input decomposition itself is position-only**: at
+the source plane every beamlet is launched axially, and the field's local
+tilt is carried in the beamlet *amplitude*, not its direction. A source that
+*already* carries steep angles at the input plane (a strongly tilted or
+diverging beam) is therefore not walked off correctly — that needs a
+position-*and*-direction ("Husimi") decomposition, which is on the roadmap;
+until then, prefer HFPI or sub-aperture ASM for such sources.
+
 (Strictly: the per-beamlet ABCD is exact in the paraxial-Gaussian
 sense around the local chief ray.  The leading correction is the
 quartic wavefront term beyond the quadratic (Gaussian) curvature:
@@ -277,6 +291,17 @@ speedup at little accuracy cost.
   at the surface, which the current GBD path does not do.
   Combine with `apply_doe_phase_traced` (ray-side) for that case.
 * **High-fidelity polarisation.** The current GBD is scalar.
+* **Strongly tilted or diverging *source* fields.** The input
+  decomposition assigns every beamlet an axial `(0, 0, 1)` direction
+  (position-only — no "Husimi" direction sampling), so a source that already
+  carries steep angles at the input plane keeps that tilt in the amplitude
+  phase and is *not* walked off correctly. Measured against ASM for a tilted
+  Gaussian propagated 8 mm, the field correlation falls from 0.997 (collimated)
+  to ~0.96 at 0.5° and continues to degrade with angle, with the intensity
+  centroid landing tens of microns off. Note the directions **are** acquired
+  at lenses / surfaces, so *converging* beams through optics are unaffected —
+  this limitation is specific to a source that is tilted/diverging *before*
+  any optic. Use HFPI or sub-aperture ASM for those.
 
 ## API summary
 
