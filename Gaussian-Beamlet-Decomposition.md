@@ -349,6 +349,17 @@ tolerances:
 * **GBD vs ASM agreement.** For a collimated Gaussian propagated
   $0.5 z_R$, the GBD peak matches the exact
   `angular_spectrum_propagate` peak to relative error $< 5$%.
+* **Analytic-Gaussian accuracy where ASM aliases.** Propagated past
+  ~1 Rayleigh range on a grid whose discrete Fresnel ratio
+  $Q = z\lambda/(N dx^2)$ exceeds 1, GBD reproduces the *closed-form*
+  Gaussian beam to sub-percent profile error (and $\to 0$ as the source
+  sampling $w_0/dx$ grows), while plain `angular_spectrum_propagate`
+  aliases — the expanding beam's tails wrap the periodic FFT grid (the
+  $Q>1$ regime of [[Physics-III-Free-Space-Propagation]] §1.1). Padding
+  the ASM grid removes ASM's error; GBD needs none. So the bullet above
+  is the *low*-$Q$ comparison (ASM exact); **at $Q>1$ GBD is the more
+  accurate reference**, not the other way round. Pinned by
+  `test_gbd_vs_analytic_gaussian_Q_gt_1`.
 * **Power conservation.** Total power is conserved through
   free-space GBD to relative error $< 5$%.
 * **Thin-lens focusing.** `propagate_gbd_thin_lens` produces a
