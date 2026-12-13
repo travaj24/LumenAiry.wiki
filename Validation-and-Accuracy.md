@@ -326,9 +326,9 @@ The references:
 | **diffractio** | scalar/vector diffraction toolkit | Rayleigh-Sommerfeld + WPM for inhomogeneous media |
 
 All cross-validation scripts live in the companion repo
-[`OPDPy_Lumenairy_Crosscheck/`](https://github.com/travaj24/OPDPy_Lumenairy_Crosscheck)
+`<crosscheck>/`
 together with the methodology document
-[`CROSS_CHECK_METHODOLOGY.md`](https://github.com/travaj24/OPDPy_Lumenairy_Crosscheck/blob/main/CROSS_CHECK_METHODOLOGY.md)
+`CROSS_CHECK_METHODOLOGY.md`
 which derives the two OPD conventions used in the comparison
 (lens-exit chief-relative OPL vs image-plane reference-sphere
 OPD), the exact ray-sphere conversion that bridges them, and the
@@ -619,7 +619,7 @@ delivers the expected image-plane physics.
 ### How to reproduce
 
 ```bash
-cd OPDPy_Lumenairy_Crosscheck
+cd <crosscheck>
 python xcheck_lens_variety.py    # the 13-lens 5-way comparison
 python xcheck_multilib.py        # the 5-library Gaussian-beam intensity overlay
 ```

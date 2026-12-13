@@ -229,8 +229,8 @@ E = E * doe_mask                            # all orders applied at once
 E = lm.apply_real_lens(E, rx_post, wavelength=wl, dx=dx)
 ```
 
-This is the pattern `tx_design_study_sim.py` follows internally for the
-TX-design experiments.
+This is the pattern `lens_design_study_sim.py` follows internally for the
+lens-design experiments.
 
 > **`load_phase_file` returns phase; `makedammann2d` returns a
 > complex field.**  `load_phase_file` gives you a *real phase array*
@@ -321,7 +321,7 @@ before any light hits it.  (2) *Carrying the diffracted beams* — the
 grid must be able to propagate the steepest outgoing order without it
 "wrapping around" the FFT (Nyquist); get this wrong and a real
 high-angle order silently folds back and lands on top of a fake one.
-In a typical TX design *both* margins are ~20× (see the table), so you
+In a typical lens design *both* margins are ~20× (see the table), so you
 rarely think about it — but a sub-wavelength or very-high-order DOE can
 violate (2) and produce a plausible-looking but physically wrong order
 map.

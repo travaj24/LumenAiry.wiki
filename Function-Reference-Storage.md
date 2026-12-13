@@ -645,7 +645,7 @@ out_path = f'tx_run{la.default_extension()}'
 la.write_sim_metadata(out_path, {
     'wavelength': 1550e-9,
     'source': {'kind': 'gaussian', 'sigma': 1.0e-3},
-    'design': 'TX36',
+    'design': 'TX_ROWAN',
     'commit': 'a1b2c3d',
 })
 

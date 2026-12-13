@@ -1311,5 +1311,5 @@ result = lm.design_optimize(param, merit, wavelength=...,
   optimization / tolerancing workflows; unit tests at
   `tests/unit/test_optimize_merit_terms.py` and
   `tests/unit/test_audit_optimize.py`.  See also the experiment
-  scripts under `Reverse_Symmetric_ASM/output_tx_design/` in the
+  scripts under `<designs>/output_lens_design/` in the
   development tree.

@@ -1052,8 +1052,8 @@ E = E * doe_mask                          # all orders applied at once
 E = la.apply_real_lens(E, prescription=rx_post, wavelength=wl, dx=dx)
 ```
 
-This is the pattern `tx_design_study_sim.py` follows internally for
-the TX-design experiments documented in
+This is the pattern `lens_design_study_sim.py` follows internally for
+the lens-design experiments documented in
 [[Validation-and-Accuracy]].
 
 ### The silent-drop pitfall

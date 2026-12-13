@@ -903,7 +903,7 @@ The residual is the genuinely-higher-order aberration content
 each ray-trace implementation is **actually** computing —
 the realistic apples-to-apples cross-library agreement
 metric.  See the cross-check methodology in the companion
-repo `OPDPy_Lumenairy_Crosscheck/CROSS_CHECK_METHODOLOGY.md`
+repo `<crosscheck>/CROSS_CHECK_METHODOLOGY.md`
 for why best-fit removal works where naive common-sphere
 projection fails.
 

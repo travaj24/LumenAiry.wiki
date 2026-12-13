@@ -1384,7 +1384,7 @@ narrower source region and the fit converges to lower residuals.
 The trade-off is computational cost (one fit per patch instead of
 one global fit) and bookkeeping (the partition-of-unity blend).
 
-For typical Design-71-style multi-emitter problems with a 12x12
+For typical Design-cedar-style multi-emitter problems with a 12x12
 TX array imaged onto a metasurface, the patch grid is set to one
 patch per TX (12x12 = 144 patches), each with a local fit centred
 on its TX coordinate.  The merit function inside

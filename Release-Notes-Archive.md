@@ -198,7 +198,7 @@ internally:
 
 These differences explain almost all of the *raw* per-ray diff
 that the cross-check repo
-`OPDPy_Lumenairy_Crosscheck/xcheck_lens_variety.py` reports
+`<crosscheck>/xcheck_lens_variety.py` reports
 between Lumenairy and the open-source peers (~5-10 % of OPD
 RMS for normal singlets); after best-fit-defocus removal the
 residual drops to < 1 %, but for users who want raw apples-to-
@@ -288,7 +288,7 @@ Both produce essentially identical WFE numbers
 centred reference sphere passes through the chief with zero OPD
 regardless of radius -- so the WFE is invariant to where on
 the chief the sphere is tangent.  See
-`OPDPy_Lumenairy_Crosscheck/CROSS_CHECK_METHODOLOGY.md` for the
+`<crosscheck>/CROSS_CHECK_METHODOLOGY.md` for the
 geometric proof.
 
 The reason to switch is consistency: when reporting `r_sphere_m`
@@ -352,7 +352,7 @@ peer library exactly:
 If you don't pass these, the defaults (`'paraxial'`, `'vertex'`)
 give the same numbers Lumenairy reported in 3.8.0 / 3.8.1, with
 the small raw residual documented in
-[`CROSS_CHECK_METHODOLOGY.md`](https://github.com/travaj24/OPDPy_Lumenairy_Crosscheck/blob/main/CROSS_CHECK_METHODOLOGY.md).
+`CROSS_CHECK_METHODOLOGY.md`.
 
 ---
 
@@ -375,7 +375,7 @@ features that have been missing from the public API up to now:
 
 All three were validated against rayoptics + Optiland + OPDPy
 across 13 lens forms.  See the cross-check methodology in
-`OPDPy_Lumenairy_Crosscheck/CROSS_CHECK_METHODOLOGY.md`
+`<crosscheck>/CROSS_CHECK_METHODOLOGY.md`
 (companion repo) for the design rationale, the per-lens
 agreement table, and the "best-fit removed vs raw" diff
 discussion.
@@ -578,7 +578,7 @@ the existing `compute_pupils`, `system_abcd`,
 `zernike_decompose` helpers.
 
 The companion 13-lens cross-check repo
-`OPDPy_Lumenairy_Crosscheck/` documents the methodology and
+`<crosscheck>/` documents the methodology and
 serves as an integration-level regression baseline for future
 releases.
 
@@ -1209,7 +1209,7 @@ files total).  Runs in ~4 seconds.  Covers:
 * `resizeDocks([200], Vertical)` actually shrinks the layout
   dock below its default size.
 * The layout dock's true minimum is < 80 px.
-* tx71 integration: `run_trace` returns a `TraceResult`;
+* tx_cedar integration: `run_trace` returns a `TraceResult`;
   `SpatialFilter S1` chief-ray world position lands at its
   vertex within 0.1 mm.
 
@@ -1286,7 +1286,7 @@ cosine is `cos(45°) ≈ 0.707`, NOT 1.  Transferring `d` mm "to
 the next surface" in that frame moves the ray `d / 0.707 ≈
 1.41 d` mm in world along the wrong direction (cb-pre-tilted
 +z, not the reflected ray direction).  For
-`tx4designstudy71.zmx` this manifested as the chief ray
+`cedar.zmx` this manifested as the chief ray
 landing 1-2 mm off from each post-fold lens centre.
 
 3.7.6 adds a **second sequential trace path** built on
@@ -1342,7 +1342,7 @@ know which path they're on.
 
 #### Verified on a folded design
 
-`tx4designstudy71.zmx` is a 1× telecentric design with a 45°
+`cedar.zmx` is a 1× telecentric design with a 45°
 fold mirror between the pre-fold leg (six lenses + Metasurface
 + six return-leg lenses + the fold mirror) and the post-fold
 leg (SpatialFilter + three lenses + Detector).  Pre-3.7.6 the
@@ -2363,7 +2363,7 @@ propagator conventions:
   detailed write-up of the convention work.
 * [Validation and Accuracy](Validation-and-Accuracy) -- includes the
   inter-library cross-validation section with all the figures.
-* [`OPDPy_Lumenairy_Crosscheck/`](https://github.com/travaj24/LumenAiry/tree/main/OPDPy_Lumenairy_Crosscheck)
+* `<crosscheck>/`
   -- the cross-validation scripts and figures (one-shot, not in CI).
 
 ---
@@ -2511,7 +2511,7 @@ prescription params as static Python floats.  Making the trace
 JAX-array-aware in the prescription is a separate, multi-day
 extension on the roadmap.
 
-For Andrew's design 71 work specifically, prescription-parameter
+For the author's design cedar work specifically, prescription-parameter
 gradients are the use case -- those are still FD until that
 extension lands.
 
@@ -2531,7 +2531,7 @@ Bench: 3-term composite on a moderate singlet, 50 evals each:
 | Without cache (3 trace+fits) | 67 ms | 1.0x |
 | With cache (1 trace+fit, reused) | 24 ms | **2.8x** |
 
-For the design 71 v5 optimizer (3 LG terms x 1041 evals) this saves
+For the design cedar v5 optimizer (3 LG terms x 1041 evals) this saves
 about 50 s on the 124 s run.
 
 #### #3 - GPU FFT for ``apply_real_lens`` (no implementation needed)
@@ -3231,11 +3231,11 @@ final = pipe.run(
     E_in,
     checkpoint=lambda idx, surf, field: print(idx, surf.label),
     store='runs/today.zarr',
-    label_prefix='exp01',
+    label_prefix='study64',
 )
 
 # Read it back later:
-result = la.replay_run('runs/today.zarr', label_prefix='exp01',
+result = la.replay_run('runs/today.zarr', label_prefix='study64',
                         wavelength=633e-9)
 print(result.labels())
 ```
